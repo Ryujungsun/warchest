@@ -190,6 +190,17 @@ details{font-size:13px;line-height:1.6}
 .introcoins{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
 .introcoins .ic{width:70px}.introcoins .ic svg{margin:0 auto}.introcoins small{display:block;font-size:12px;font-weight:700;margin-top:3px}
 .intro .vs{font-weight:900;letter-spacing:.2em;color:var(--muted);margin:12px 0}
+.clock{font-weight:800;font-size:13px;padding:4px 10px;border-radius:999px;background:#fff;border:1.5px solid var(--line);white-space:nowrap;font-variant-numeric:tabular-nums}
+.clock.me{border-color:var(--me);color:var(--me)}.clock.op{border-color:var(--ai);color:var(--ai)}
+.clock.low{background:#b8372f;border-color:#b8372f;color:#fff}
+button.resign{font-size:12px;font-weight:600;white-space:nowrap;min-height:30px;padding:4px 10px;color:var(--muted);grid-column:2;justify-self:end}
+button.resign.arm{background:#b8372f;border-color:#b8372f;color:#fff}
+@keyframes timeWarn{0%,100%{opacity:1;transform:none}25%,75%{opacity:.25;transform:scale(1.06)}50%{opacity:1;transform:scale(1.06)}}
+@keyframes timeWarnEdge{0%,100%{box-shadow:inset 0 0 0 0 rgba(184,55,47,0)}25%,75%{box-shadow:inset 0 0 0 7px rgba(184,55,47,.85)}50%{box-shadow:inset 0 0 0 2px rgba(184,55,47,.3)}}
+body.timewarn .clock{animation:timeWarn 1.3s ease-in-out}
+body.timewarn::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:60;animation:timeWarnEdge 1.3s ease-in-out}
+@media (prefers-reduced-motion:reduce){body.timewarn .clock,body.timewarn::after{animation:none}}
+button.commit{font-size:15px;padding-inline:18px}
 hr.sep{border:0;border-top:1px solid var(--line);margin:16px 0 12px}
 .netcode{font:800 34px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.22em;text-align:center;margin:14px 0;user-select:all}
 .rooms{list-style:none;margin:10px 0 0;padding:0;border:1px solid var(--line);border-radius:10px;overflow:hidden}
@@ -207,6 +218,7 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:16px 0 12px}
 <header>
   <h1>⚔️ 워체스트 솔로</h1>
   <span class="st" id="status">새 게임을 시작하세요</span>
+  <span class="clock" id="clock" role="timer" hidden></span>
   <span class="sp" style="flex:1"></span>
   <button onclick="showRecord()">기보 보관함</button>
   <button onclick="showSetup()">새 게임</button>
@@ -222,7 +234,7 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:16px 0 12px}
       <p><b>라운드:</b> 각자 주머니에서 코인 3개를 뽑고, 선공 표시를 가진 쪽부터 한 개씩 번갈아 사용. 주머니가 비면 버림 더미를 섞어 다시 넣습니다.</p>
       <p><b>앞면 행동:</b> 배치(내 거점의 빈 칸에 새 유닛) · 증원(같은 유닛 위에 쌓기) · 이동 · 공격(인접 적 코인 1개 제거) · 점령(유닛이 선 거점 차지) · 전술(유닛 고유 능력).<br>
       <b>뒷면 행동(아무 코인이나):</b> 모집(공급처에서 코인 1개를 버림 더미로) · 선공 표시 가져오기(라운드당 1회) · 패스. 국왕 코인은 뒷면 행동과 왕실 근위대 전술에만 쓸 수 있습니다.</p>
-      <p><b>온라인 1대1:</b> 새 게임 화면에서 방을 만들면 방 목록에 뜨고, 상대가 다른 기기에서 골라 들어옵니다(방은 최대 8개). 방장 기기가 게임을 진행하고, 두 기기는 직접 연결됩니다(처음 연결할 때만 공개 중계 서버를 거침). 실행취소는 쓸 수 없습니다.</p>
+      <p><b>온라인 1대1:</b> 새 게임 화면에서 방을 만들면 방 목록에 뜨고, 상대가 다른 기기에서 골라 들어옵니다(방은 최대 8개). 방장 기기가 게임을 진행하고, 두 기기는 직접 연결됩니다(처음 연결할 때만 공개 중계 서버를 거침). 한 수는 <b>착수</b>를 눌러야 확정되고 그 전에는 실행취소할 수 있습니다(전투 사제가 코인을 뽑은 뒤에는 그 앞으로 못 되돌림). 방장이 턴 제한 시간과 타임 뱅크 개수를 정합니다. 4라운드부터 기권할 수 있고, 상대가 끊긴 채 1분이 지나면 남은 쪽이 이깁니다. 재대결은 새 무작위 군사로 밴픽부터 다시 합니다.</p>
       <p><b>AI 공정성:</b> AI는 내 손패·주머니 내용을 보지 않습니다. 공개 정보(보드, 앞면 버림, 모집 기록, 코인 개수)로 확률을 추정해 판단합니다. 어려움·고수는 내 손패를 그 공개 정보 안에서 무작위로 여러 번 가정해 시뮬레이션합니다.</p>
       <p><b>보드:</b> 실물 2인 보드와 같은 7열(4-5-6-7-6-5-4) 37칸, 거점 10곳(각자 기지 2 + 중립 6) 배치입니다. 붉은 바깥 칸은 4인 전용이라 쓰지 않습니다(휴대폰 화면에서는 숨깁니다).</p><p><b>이름·문구:</b> 군사 이름과 능력 문구는 보드게임아레나(BGA) 한국어판을 기준으로 했습니다. 군사 그림은 실물 코인 아트가 아닌 자체 아이콘이라, 게임판의 모든 군사에 이름을 함께 표시합니다.</p><p><b>자동 처리:</b> 왕실 근위대 특성(공급처 코인을 대신 제거)은 공급처에 코인이 있으면 자동 적용됩니다. 선공 표시는 라운드당 한 번만 넘어갑니다.</p>
     </details></div>
@@ -882,7 +894,7 @@ SHORT_MQ.addEventListener('change',()=>renderStatus());
 const px=h=>{const [q,r]=parse(h);return [SZ*1.5*q, SZ*SQ3*(r+q/2)];};
 // 4인 전용(2인에서 미사용) 바깥 열 — 장식용
 const OUTER=[];for(const q of [4,5,-4,-5]){const n=Math.abs(q)===4?3:2;for(let i=0;i<n;i++){const off=Math.abs(q)===4?i-1:i-0.5;OUTER.push(key(q,Math.round(off-q/2)));}}
-let REC=null, GID=0, UNDO=[]; let S=null, LEVEL='normal', ui={coin:null,kind:null,prefix:[]}, lastPath=[], busy=false;
+let REC=null, GID=0, UNDO=[]; let S=null, LEVEL='normal', ui={coin:null,kind:null,prefix:[]}, lastPath=[],lastSegs=[], busy=false;
 
 // ---------------- setup / draft ----------------
 function showSetup(){
@@ -908,14 +920,14 @@ const netSavedName=()=>{ try{ return cleanName(localStorage.getItem('wc_name'));
 const pickLevel=()=>{ const el=document.getElementById('lvl'); LEVEL=NET.on?'pvp':el?el.value:LEVEL; };
 function startRandom(){
   if(NET.on&&(NET.role!=='host'||!NET.linked)) return;
-  pickLevel();
+  pickLevel(); NET.mode='random';
   const k=shuffle([...UNIT_KEYS]); begin(k.slice(0,4),k.slice(4,8));
 }
 let draft=null, FIRST=0;
 const DRAFT_AUTO_MS=700, INTRO_MS=2800; let INTRO_ID=0;
 function startDraft(){
   if(NET.on&&(NET.role!=='host'||!NET.linked)) return;
-  pickLevel();
+  pickLevel(); NET.mode='draft';
   FIRST=Math.random()<.5?0:1; const F=FIRST, X=1-F;
   draft={pool:shuffle([...UNIT_KEYS]).slice(0,10),bans:[],picks:[[],[]],i:0,
     steps:[['ban',F],['ban',X],['pick',F],['pick',X],['pick',X],['pick',F],['pick',F],['pick',X],['pick',X],['pick',F]]};
@@ -962,8 +974,10 @@ function begin(t0,t1,first){
   EW=[WT, LEVEL==='easy'?W0:WT];
   S=newGame(t0,t1,first);
   REC={v:2,id:Date.now(),date:new Date().toISOString(),seed:S.seed,level:LEVEL,t:[t0,t1],first,draft:draft&&draft.i>=10?{pool:draft.pool,bans:draft.bans}:null,a:[]};
-  LOG.push(NET.on?`━━ 1라운드 시작 (선: ${who(first)}) · 온라인 1대1 ━━`:`━━ 1라운드 시작 (선: ${who(first)}) · AI 난이도: ${{easy:'쉬움',normal:'보통',hard:'어려움',expert:'고수',master:'최강'}[LEVEL]} ━━`);
-  ui={coin:null,prefix:[]}; lastPath=[]; UNDO=[];
+  PEND=null; GP=null; NET.rm={me:false,opp:false}; NET.why=''; NET.lostAt=0; RESIGN_ARM=0;
+  if(NET.on){ NET.bank=[NET.cfg.banks,NET.cfg.banks]; netClockStart(NET_START_GRACE_MS); }
+  LOG.push(NET.on?`━━ 1라운드 시작 (선: ${who(first)}) · 온라인 1대1 · ${netCfgText()} ━━`:`━━ 1라운드 시작 (선: ${who(first)}) · AI 난이도: ${{easy:'쉬움',normal:'보통',hard:'어려움',expert:'고수',master:'최강'}[LEVEL]} ━━`);
+  ui={coin:null,prefix:[]}; lastPath=[],lastSegs=[]; UNDO=[];
   netSync(null); render(); showIntro(); loop();
 }
 // 게임 시작 때 양쪽 군사를 잠깐 보여 줌 (누르면 바로 닫힘)
@@ -981,17 +995,22 @@ function hideIntro(id){ const ov=document.getElementById('overlay'); if(id!==INT
 function loop(){
   if(!S||S.winner!=null){ render(); return; }
   if(NET.role==='guest'){ render(); return; }
-  if(S.cur===1&&NET.on){   // 온라인: 상대의 행동을 기다림 (건너뛰기밖에 없으면 자동 처리)
-    const acts=legal(S);
-    if(acts.length===1&&acts[0].kind==='skip'){ recAct(acts[0]); apply(S,acts[0]); netSync(null); return loop(); }
-    busy=false; render(); return;
+  if(NET.role==='host'){   // 온라인 방장: 내 차례면 준비, 아니면 상대의 착수를 기다림
+    busy=false;
+    if(S.cur===0&&!(PEND&&PEND.who===0&&PEND.done)){
+      const acts=legal(S);
+      if(acts.length===1&&acts[0].kind==='skip') return netHostAct(acts[0]);
+      const pd=S.pq[0], want=pd&&pd.type==='forced'?pd.coin:pd&&pd.type==='man'?'__fu':null;
+      if(want&&ui.coin!==want){ ui.coin=want; autoSelect(); }
+    }
+    render(); return;
   }
   if(S.cur===1){
     busy=true; render();
     const deep=!!(SEARCH_PLAN[LEVEL]||MCTS_CFG[LEVEL]), g=GID, S0=S;
     setTimeout(()=>{ if(g!==GID||S0!==S) return; runAI(S0,LEVEL,a=>{
       if(g!==GID||S0!==S) return;   // 그사이 새 게임이 시작됐으면 버림
-      LOG.push(describe(S,a)); lastPath=a.path||[];
+      LOG.push(describe(S,a)); lastPath=a.path||[]; lastSegs=a.path&&a.path.length?[a.path]:[];
       recAct(a); const fb=fxSnap(S), actor=S.cur, bers=a.fu&&S.pq[0]&&S.pq[0].cost==='bers'&&a.kind!=='skip'?S.pq[0].uid:null; apply(S,a); busy=false; render(); playFx(fb,fxSnap(S),a,actor,bers); loop();
     }); }, deep?150:(S.pq.length?450:750));
   } else {
@@ -1099,23 +1118,25 @@ function playFx(B,A,a,actor,bers){
   }catch(e){}
 }
 function doHuman(a){
-  if(NET.role==='guest'){ netSend({t:'act',key:netKeyFlip(actKey(a))}); busy=true; ui={coin:null,prefix:[]}; render(); return; }
+  if(NET.role==='guest'){ if(GP&&GP.done) return; netSend({t:'act',key:netKeyFlip(actKey(a))}); busy=true; ui={coin:null,prefix:[]}; render(); return; }
+  if(NET.role==='host') return netHostAct(a);
   if(!NET.on) UNDO.push({S:structuredClone(S),log:LOG.length,rec:REC?REC.a.length:0,lastPath:[...lastPath]});
   if(UNDO.length>300) UNDO.shift();
-  LOG.push(describe(S,a)); lastPath=[];
+  LOG.push(describe(S,a)); lastPath=[],lastSegs=[];
   recAct(a); const fb=fxSnap(S), bers=a.fu&&S.pq[0]&&S.pq[0].cost==='bers'&&a.kind!=='skip'?S.pq[0].uid:null; apply(S,a); ui={coin:null,prefix:[]}; render(); playFx(fb,fxSnap(S),a,0,bers); netSync({a,actor:0,bers}); loop();
 }
 function undo(){
-  if(!UNDO.length||NET.on) return;
+  if(NET.on) return netUndo();
+  if(!UNDO.length) return;
   const u=UNDO.pop(); S=u.S; LOG.length=u.log; if(REC){ REC.a.length=u.rec; saveRec(); }
-  lastPath=u.lastPath; busy=false; ui={coin:null,prefix:[]};
+  lastPath=u.lastPath; lastSegs=[]; busy=false; ui={coin:null,prefix:[]};
   document.getElementById('overlay').style.display='none';
   loop();
 }
 
 // ---------------- action selection (맵 클릭 방식) ----------------
 function curActs(){
-  if(!S||S.cur!==0||busy||S.winner!=null||!ui.coin) return [];
+  if(!S||S.cur!==0||busy||S.winner!=null||!ui.coin||netAwait()) return [];
   const acts=legal(S);
   if(ui.coin==='__fu') return acts;
   return acts.filter(a=>a.coin===ui.coin);
@@ -1131,7 +1152,7 @@ function autoSelect(){
   if(firsts.length===1&&unitAt(S,firsts[0])) ui.prefix=[firsts[0]];
 }
 function selectCoin(c){
-  if(!S||S.cur!==0||busy||S.pq.length) return;
+  if(!S||S.cur!==0||busy||S.pq.length||netAwait()) return;
   if(ui.coin===c){ ui={coin:null,prefix:[]}; render(); return; }
   ui={coin:c,prefix:[]}; autoSelect(); render();
 }
@@ -1143,7 +1164,7 @@ function myCoinUnit(h){
   return null;
 }
 function clickHex(h){
-  if(!S||S.cur!==0||busy||S.winner!=null) return;
+  if(!S||S.cur!==0||busy||S.winner!=null||netAwait()) return;
   ui.choice=null;
   if(!ui.coin){ const c=myCoinUnit(h); if(!c) return; ui={coin:c,prefix:[]}; }
   const last=ui.prefix[ui.prefix.length-1];
@@ -1237,16 +1258,16 @@ function renderBoard(){
     g+=`<circle cx="${x}" cy="${y}" r="${SZ*0.82}" fill="none" stroke="#f2b705" stroke-width="4" pointer-events="none"/>`;
     if(c.length){ const lab=[...new Set(c.map(a=>a.kind==='control'?'점령':a.kind==='bolster'?'증원':hexTag(a,c[0].path.length-1)||'확정'))].join('·')+' (한 번 더)'; const w=lab.length*10+8;
       g+=`<g pointer-events="none"><rect x="${x-w/2}" y="${y+SZ*0.66}" width="${w}" height="15" rx="7" fill="#2e7d4f"/><text x="${x}" y="${y+SZ*0.66+11.5}" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">${lab}</text></g>`; } }
-  svg.innerHTML=g+pileG(1)+bagG(1)+bagG(0)+pileG(0);
+  svg.innerHTML=g+lastG()+pileG(1)+bagG(1)+bagG(0)+pileG(0);
 }
 // 판 귀퉁이 표시. 좌상 = 상대 버림, 우상 = 상대 주머니, 좌하 = 내 주머니, 우하 = 내 버림
 const cornerXY=(sx,sy)=>CMP?[sx*165,sy*168]:[sx*236,sy*174];
 const CAPCOL=pl=>pl===0?'#e3eefb':'#fde8e4';
 const PILE_R=10, PILE_SHOW=3;   // 버림 더미 코인 크기(뒷면·앞면 공통), 앞면으로 보여 줄 최근 코인 수
 // 뒷면 코인 한 개 (n을 주면 가운데에 숫자)
-function backCoinG(x,y,r,oc,n){
-  return `<circle cx="${x}" cy="${y}" r="${r}" fill="#6b5238" stroke="${oc}" stroke-width="${r>6?2:1.4}"/>`
-    +(r>6?`<circle cx="${x}" cy="${y}" r="${r*0.68}" fill="none" stroke="#c9b79a" stroke-width="1" stroke-dasharray="2.5 2"/>`:'')
+function backCoinG(x,y,r,oc,n,fill){
+  return `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill||'#6b5238'}" stroke="${oc}" stroke-width="${r>6?2:1.4}"/>`
+    +(r>6?`<circle cx="${x}" cy="${y}" r="${r*0.68}" fill="none" stroke="${fill?'#a8895a':'#c9b79a'}" stroke-width="1" stroke-dasharray="2.5 2"/>`:'')
     +(n!=null?`<text x="${x}" y="${y+r*0.4}" text-anchor="middle" font-size="${r*1.15}" font-weight="800" fill="#fff6e0">${n}</text>`:'');
 }
 function pileG(pl){
@@ -1259,7 +1280,7 @@ function pileG(pl){
   if(more>0) g+=`<text x="${x+20}" y="${y+18.5}" text-anchor="middle" font-size="9" font-weight="700" fill="${CAPCOL(pl)}">+${more}</text>`;
   return g+`<text x="${x}" y="${y+38}" text-anchor="middle" font-size="9.5" fill="${CAPCOL(pl)}">앞면 ${up.length}</text></g>`;
 }
-const HAND_R=6.5, HAND_STEP=10.5;   // 주머니 옆 손패 코인 크기·간격
+const HAND_R=6.5, HAND_STEP=10.5, HAND_FILL='#f6e7c3';   // 주머니 옆 손패 코인 크기·간격
 function bagG(pl){
   const P=S.p[pl], n=P.bag.length, h=P.hand.length, s=pl===0?1:-1, [x,y]=cornerXY(-s,s), oc=ownCol(pl);
   let g=`<g pointer-events="none"><text x="${x}" y="${y-27}" text-anchor="middle" font-size="10.5" font-weight="700" fill="${CAPCOL(pl)}">${pl===0?'내':OPPN()} 주머니</text>
@@ -1268,7 +1289,7 @@ function bagG(pl){
      <path d="M-11 -9H11" stroke="#f3dcc6" stroke-width="2.4" stroke-linecap="round"/>
      <text x="0" y="12" text-anchor="middle" font-size="16" font-weight="800" fill="#fff6e0">${n}</text></g>`;
   // 손패: 주머니 옆에 들고 있는 코인 수만큼 뒷면 코인을 세로로
-  for(let i=0;i<h;i++) g+=backCoinG(x+16,y-3+(i-(h-1)/2)*HAND_STEP,HAND_R,oc,null);
+  for(let i=0;i<h;i++) g+=backCoinG(x+16,y-3+(i-(h-1)/2)*HAND_STEP,HAND_R,oc,null,HAND_FILL);
   g+=`<text x="${x+16}" y="${y+22}" text-anchor="middle" font-size="9.5" font-weight="700" fill="${CAPCOL(pl)}">손패 ${h}</text>`;
   // 선공 표시: 주머니 아래의 금색 왕관 토큰
   if(S.init===pl){ const tx=x-12, ty=y+31;
@@ -1301,7 +1322,7 @@ function renderPanels(){
   const A=S.p[1], M=S.p[0];
   ap.innerHTML=`<h3><span>${NET.on?'🧑 상대':'🤖 AI'} ${S.init===1?'· 👑 선공':''}</span><span class="score">거점 ${ctrl(1)}/${WIN}</span></h3>${unitCards(1)}
     <div class="meta">손패 ${A.hand.length}개 · 주머니 ${A.bag.length}개 · 버림: ${discView(1)}</div>`;
-  const pd=S.pq[0], myTurn=S.cur===0&&!busy&&S.winner==null;
+  const pd=S.pq[0], waitCommit=netAwait()&&S.winner==null, myTurn=S.cur===0&&!busy&&S.winner==null&&!waitCommit;
   const handHtml=M.hand.map(c=>`<div class="coin ${ui.coin===c?'sel':''} ${pd?'locked':''}" onclick="selectCoin('${c}')" title="${c==='royal'?'국왕 코인: 뒷면 행동(모집/선공 표시/패스)과 왕실 근위대 전술에만 사용':U[c].d}">${coinSVG(c,62)}<small>${c==='royal'?'국왕 코인':U[c].n}</small></div>`).join('')||'<span class="meta">손패 없음</span>';
   let hint='', btns='';
   if(myTurn){
@@ -1320,10 +1341,11 @@ function renderPanels(){
       if(!pd) btns+=`<button class="ghost" onclick="cancelSel()">선택 해제</button>`;
       if(ui.coin!=='__fu') hint+=`<div class="abil"><b>${ui.coin==='royal'?'국왕 코인':U[ui.coin].n}</b> · ${ui.coin==='royal'?'뒷면 행동(모집/선공 표시/패스)과 왕실 근위대 전술에만 사용':U[ui.coin].d}</div>`;
     }
-  } else if(S.winner==null) hint=NET.on?(NET.linked?(busy?'보내는 중…':'상대가 두는 중…'):'상대와 연결이 끊겼어요. 다시 들어오기를 기다리는 중…'):LEVEL==='master'?'AI가 깊게 수를 읽는 중…':SEARCH_PLAN[LEVEL]?'AI가 수를 읽는 중…':'AI가 생각 중…';
+  } else if(waitCommit){ hint=busy?'보내는 중…':'<b>착수</b>를 누르면 이 수가 확정돼요. 바꾸려면 <b>실행취소</b>.'; btns=`<button class="pri commit" onclick="netCommit()" ${busy?'disabled':''}>✔ 착수</button>`; }
+  else if(S.winner==null) hint=NET.on?(NET.linked?(busy?'보내는 중…':'상대가 두는 중…'):'상대와 연결이 끊겼어요. 1분 안에 돌아오지 않으면 승리로 처리돼요.'):LEVEL==='master'?'AI가 깊게 수를 읽는 중…':SEARCH_PLAN[LEVEL]?'AI가 수를 읽는 중…':'AI가 생각 중…';
   document.getElementById('handBar').innerHTML=`<div id="hand">${handHtml}</div>
      <div class="hside"><div id="hint">${hint}</div><div id="acts">${btns}</div></div>
-     <button class="undo" onclick="undo()" ${UNDO.length&&!NET.on?'':'disabled'} ${NET.on?'hidden':''} title="내 마지막 행동 이전으로 되돌리기(그 뒤 AI 행동도 함께 취소)">↶ 실행취소</button>`;
+     <button class="undo" onclick="undo()" ${(NET.on?netCanUndo()&&!busy:UNDO.length)?'':'disabled'} title="내 마지막 행동 이전으로 되돌리기(그 뒤 AI 행동도 함께 취소)">↶ 실행취소</button>${NET.on&&S.winner==null?`<button class="resign${Date.now()<RESIGN_ARM?' arm':''}" onclick="netResign()" ${canResign()&&!busy?'':'disabled'} title="${RESIGN_MIN_ROUND}라운드부터 기권할 수 있어요">${Date.now()<RESIGN_ARM?'한 번 더 누르면 기권':S.round<RESIGN_MIN_ROUND?`기권(${RESIGN_MIN_ROUND}R부터)`:'🏳 기권'}</button>`:''}`;
   mp.innerHTML=`<h3><span>🙂 나 ${S.init===0?'· 👑 선공':''}</span><span class="score">거점 ${ctrl(0)}/${WIN}</span></h3>${unitCards(0)}
     <div class="legend"><span><i class="pip brd"></i> 보드</span><span><i class="pip cyc"></i> 보유(주머니·손·버림)</span><span><i class="pip sup"></i> 공급(모집 가능)</span><span><i class="pip dead"></i> 제거됨</span><span>· 군사 이름을 누르면 능력 설명</span></div>
     <div class="meta">손패 ${M.hand.length}개 · 주머니 ${M.bag.length}개 · 버림: ${discView(0)}</div>`;
@@ -1335,14 +1357,16 @@ function renderLog(){
 function renderStatus(){
   const st=document.getElementById('status');
   if(!S){st.textContent='새 게임을 시작하세요';return;}
-  const turn=S.winner!=null?'게임 종료':S.cur===0?'내 차례':OPPN()+' 차례', lost=NET.on&&!NET.linked?' · 연결 끊김':'';
+  const turn=S.winner!=null?'게임 종료':netAwait()?'내 차례 · 착수 대기':S.cur===0?'내 차례':OPPN()+' 차례', lost=NET.on&&!NET.linked?' · 연결 끊김':'';
   st.textContent=(SHORT_MQ.matches?`${S.round}R · ${turn} · 나 ${ctrl(0)}:${ctrl(1)} ${OPPN()}`:`${S.round}라운드 · ${turn} · 거점 나 ${ctrl(0)} : ${ctrl(1)} ${OPPN()}`)+lost;
 }
 function showEnd(){
   const ov=document.getElementById('overlay'); ov.style.display='flex'; INTRO_ID++; ov.onclick=null;
+  const rm=NET.on?(NET.rm.me?`<p class="meta">재대결을 요청했어요. 상대의 답을 기다리는 중…</p>`:NET.rm.opp?`<p class="meta" style="color:var(--me)"><b>상대가 재대결을 요청했어요.</b></p>`:''):'';
+  const rmBtn=NET.on?`<button class="pri" onclick="netRematch()" ${NET.rm.me||!NET.linked?'disabled':''}>${NET.rm.opp&&!NET.rm.me?'재대결 수락':'재대결 요청'}</button>`:'';
   ov.innerHTML=`<div class="box" style="max-width:420px;text-align:center"><h2>${S.winner===0?'🎉 승리!':'😵 패배'}</h2>
-   <p>${S.round}라운드 · 거점 나 ${ctrl(0)} : ${ctrl(1)} ${OPPN()}</p>
-   <div class="bar" style="justify-content:center"><button onclick="showRecord()">기보 보관함</button><button onclick="document.getElementById('overlay').style.display='none'">보드 보기</button><button class="pri" onclick="showSetup()">${NET.role==='guest'?'대기실':'새 게임'}</button></div></div>`;
+   <p>${S.round}라운드 · 거점 나 ${ctrl(0)} : ${ctrl(1)} ${OPPN()}</p>${endWhyText()?`<p><b>${endWhyText()}</b></p>`:''}${rm}
+   <div class="bar" style="justify-content:center">${rmBtn}<button onclick="document.getElementById('overlay').style.display='none'">보드 보기</button>${NET.role==='guest'?'':`<button onclick="showRecord()">기보 보관함</button>`}<button class="${NET.on?'':'pri'}" onclick="showSetup()">${NET.role==='guest'?'대기실':NET.on?'설정 바꾸기':'새 게임'}</button></div></div>`;
 }
 
 // ---------------- 온라인 1대1 (기기끼리 직접 연결, PeerJS) ----------------
@@ -1373,7 +1397,9 @@ const netKeyFlip=k=>{ const p=k.split('/'); p[5]=(p[5]||'').split('|').filter(Bo
 const netDraftView=d=>({pool:d.pool,bans:d.bans.map(b=>({t:b.t,pl:1-b.pl})),picks:[d.picks[1],d.picks[0]],i:d.i,steps:d.steps.map(([ph,pl])=>[ph,1-pl])});
 function netSend(o){ try{ if(NET.conn&&NET.conn.open) NET.conn.send(o); }catch(e){ NET.err='전송에 실패했어요.'; } }
 function netSync(fx){ if(NET.role!=='host'||!S) return; NET.phase='game';
-  netSend({t:'state',gid:GID,S:netView(S),log:LOG.slice(-NET_LOG_MAX),fx:fx?{a:netActView(fx.a),actor:1-fx.actor,bers:fx.bers}:null}); }
+  const own=PEND&&PEND.who===0, base=own?PEND.start.S:S, log=own?LOG.slice(0,PEND.start.log):LOG;   // 방장이 아직 착수하지 않은 수는 보내지 않음
+  netSend({t:'state',gid:GID,S:netView(base),log:log.slice(-NET_LOG_MAX),fx:fx&&fx.a?{a:netActView(fx.a),actor:1-fx.actor,bers:fx.bers}:null,
+    paths:fx&&fx.paths?fx.paths.map(neg):null,segs:fx&&fx.segs?fx.segs.map(sg=>sg.map(neg)):null,why:NET.why,pend:null,clock:netClockView()}); }
 function netDraftSync(){ if(NET.role!=='host'||!draft) return; NET.phase='draft'; netSend({t:'draft',draft:netDraftView(draft),first:1-FIRST}); }
 // 받은 데이터는 믿지 않고 형식을 확인한다 (화면에 그대로 넣는 값이 있어서)
 const isType=t=>t==='royal'||UNIT_KEYS.includes(t);
@@ -1394,36 +1420,54 @@ function netValidDraft(d){
 }
 function netOnData(msg){
   if(!msg||typeof msg.t!=='string') return;
+  NET.seen=Date.now();
+  if(NET.stale){ NET.stale=false; NET.linked=true; toast('상대와 다시 연결됐어요'); if(NET.role==='host'&&NET.phase==='game'&&S) netResync(); render(); }   // 신호가 다시 옴
+  if(msg.t==='ping') return;
   if(NET.role==='host'){
     if(msg.t==='act'){
-      if(typeof msg.key!=='string'||msg.key.length>NET_KEY_MAX||!S||S.cur!==1||S.winner!=null) return netSync(null);
-      const a=findAct(S,msg.key); if(!a) return netSync(null);   // 참가자가 이미 방장 좌표로 바꿔 보냄
-      LOG.push(describe(S,a)); lastPath=a.path||[];
-      recAct(a); const fb=fxSnap(S), bers=a.fu&&S.pq[0]&&S.pq[0].cost==='bers'&&a.kind!=='skip'?S.pq[0].uid:null;
-      apply(S,a); busy=false; render(); playFx(fb,fxSnap(S),a,1,bers); netSync({a,actor:1,bers}); loop();
+      if(typeof msg.key!=='string'||msg.key.length>NET_KEY_MAX||!S||S.winner!=null||S.cur!==1||(PEND&&PEND.who!==1)) return netResync();
+      if(!PEND) netGuestStart();
+      if(PEND.done) return netResync();
+      const a=findAct(PEND.T,msg.key); if(!a) return netResync();   // 참가자가 이미 방장 좌표로 바꿔 보냄
+      netGuestApply(a);
+    } else if(msg.t==='undo'){ netGuestUndo();
+    } else if(msg.t==='commit'){ if(PEND&&PEND.who===1&&PEND.done) netGuestCommit(); else netResync();
+    } else if(msg.t==='rematch'){ NET.rm.opp=true; netRematchCheck();
+    } else if(msg.t==='resign'){ if(canResign()) netEnd(0,'resign'); else netResync();
     } else if(msg.t==='pick'){
       const st=draft&&draft.steps[draft.i];
       if(st&&st[1]===1&&draft.pool.includes(msg.unit)&&!draftTaken(msg.unit)) draftDo(msg.unit);
     }
     return;
   }
-  if(msg.t==='welcome'){ NET.on=true; NET.linked=true; NET.err=''; NET.oppName=cleanName(msg.name); netNames(true); if(!S) showSetup(); else renderStatus(); return; }
+  if(msg.t==='welcome'){ NET.on=true; NET.linked=true; NET.stale=false; NET.seen=Date.now(); NET.err=''; NET.oppName=cleanName(msg.name); netNames(true); if(!S) showSetup(); else renderStatus(); return; }
   if(msg.t==='full') return netFail({type:'full'});
+  if(msg.t==='rematch'){ NET.rm.opp=true; return netRematchCheck(); }
+  if(msg.clock) netClockTake(msg.clock);
+  if(msg.t==='clock'){ if(msg.bank===0||msg.bank===1) toast(`${msg.bank===0?'나':'상대'}: 타임 뱅크 사용 (+${NET_BANK_SEC}초)`,msg.bank); return renderClock(); }
   if(msg.t==='draft'&&netValidDraft(msg.draft)){
-    draft=msg.draft; FIRST=msg.first===1?1:0; NET.phase='draft';
+    draft=msg.draft; FIRST=msg.first===1?1:0; NET.phase='draft'; NET.rm={me:false,opp:false}; GP=null;
     INTRO_ID++; document.getElementById('overlay').onclick=null; document.getElementById('overlay').style.display='flex'; renderDraft();
   } else if(msg.t==='state'&&netValidState(msg.S)){
     const fresh=msg.gid!==NET.gid, fb=S&&!fresh?fxSnap(S):null, fx=msg.fx;
     S=msg.S; NET.gid=msg.gid; NET.phase='game'; LEVEL='pvp'; REC=null; UNDO=[];
+    GP=msg.pend&&typeof msg.pend==='object'?{done:!!msg.pend.done,undo:!!msg.pend.undo}:null;
+    if(fresh) NET.rm={me:false,opp:false};
     LOG.length=0; for(const l of (Array.isArray(msg.log)?msg.log:[]).slice(-NET_LOG_MAX)) LOG.push(String(l));
     if(fresh){ document.getElementById('overlay').style.display='none'; INTRO_ID++; }
     const opening=fresh&&S.round===1&&!S.units.length&&S.winner==null;
-    busy=false; lastPath=fx&&fx.actor===1&&fx.a&&Array.isArray(fx.a.path)?fx.a.path.filter(h=>HEXES.includes(h)):[]; ui={coin:null,prefix:[]};
-    if(S.cur===0&&S.winner==null){ const pd=S.pq[0], want=pd&&pd.type==='forced'?pd.coin:pd&&pd.type==='man'?'__fu':null; if(want){ ui.coin=want; autoSelect(); } }
+    NET.why=msg.why==='resign'||msg.why==='left'?msg.why:'';
+    lastSegs=fx&&fx.actor===1?cleanSegs(msg.segs):[];
+    busy=false; lastPath=(fx&&fx.actor===1?(Array.isArray(msg.paths)?msg.paths:fx.a&&Array.isArray(fx.a.path)?fx.a.path:[]):[]).filter(h=>HEXES.includes(h)); ui={coin:null,prefix:[]};
+    if(S.cur===0&&S.winner==null&&!(GP&&GP.done)){ const pd=S.pq[0], want=pd&&pd.type==='forced'?pd.coin:pd&&pd.type==='man'?'__fu':null; if(want){ ui.coin=want; autoSelect(); } }
     render();
     if(fb&&fx&&fx.a) playFx(fb,fxSnap(S),fx.a,fx.actor===1?1:0,fx.bers);
     if(opening) showIntro();
   }
+}
+function netClockTake(c){
+  const n=v=>Number.isFinite(+v)?+v:0, lim=n(c.limit);
+  CLK={limit:lim,banks:[n(c.banks&&c.banks[0]),n(c.banks&&c.banks[1])],turn:c.turn===0||c.turn===1?c.turn:null,left:n(c.left),end:Date.now()+n(c.left),paused:!!c.paused};
 }
 function netLoadLib(){
   return new Promise((ok,no)=>{ if(window.Peer) return ok();
@@ -1441,7 +1485,8 @@ function netClientId(){ try{ let v=sessionStorage.getItem('wc_cid'); if(!v){ v=M
 function netReset(){
   clearTimeout(NET.listTimer);
   try{ if(NET.conn) NET.conn.close(); }catch(e){} try{ if(NET.peer) NET.peer.destroy(); }catch(e){}
-  Object.assign(NET,{on:false,role:null,me:0,peer:null,conn:null,slot:0,ready:false,linked:false,phase:'idle',gid:null,listing:false,guestId:null,oppName:''});
+  Object.assign(NET,{on:false,role:null,me:0,peer:null,conn:null,slot:0,ready:false,linked:false,phase:'idle',gid:null,listing:false,guestId:null,oppName:'',clk:null,rm:{me:false,opp:false},stale:false,seen:0,lostAt:0,why:''});
+  PEND=null; GP=null; CLK=null;
   netNames(false);
 }
 function netClose(){ netReset(); NET.err=''; NET.rooms=null; S=null; draft=null; GID++; busy=false; ui={coin:null,prefix:[]}; LOG.length=0; render(); showSetup(); }
@@ -1510,9 +1555,9 @@ function netIncoming(c){
     if((NET.linked||NET.phase!=='idle')&&!back){ try{ c.send({t:'full'}); }catch(e){} return; }   // 이미 상대가 있음(끊겼던 그 상대만 다시 받음)
     const old=NET.conn; NET.conn=c; NET.guestId=id; NET.oppName=cleanName(d.name);
     if(old&&old!==c){ try{ old.close(); }catch(e){} }
-    NET.on=true; NET.linked=true; NET.err=''; netNames(true);
+    NET.on=true; NET.linked=true; NET.stale=false; NET.seen=Date.now(); NET.err=''; netNames(true);
     netSend({t:'welcome',name:NET.name});
-    if(NET.phase==='game'&&S){ netSync(null); render(); } else if(NET.phase==='draft'&&draft) netDraftSync(); else showSetup();
+    if(NET.phase==='game'&&S){ netResync(); render(); } else if(NET.phase==='draft'&&draft) netDraftSync(); else showSetup();
     toast(`${NET.oppName||'상대'}님이 들어왔어요`);
   });
   c.on('close',()=>{ if(NET.conn!==c) return; NET.linked=false; toast('상대와 연결이 끊겼어요'); renderStatus(); if(NET.phase==='idle') showSetup(); else render(); });
@@ -1546,8 +1591,10 @@ function showNetSetup(ov){
         <p class="meta">방 목록에 <b>방 ${NET.slot} · ${esc(NET.name)}</b>(으)로 보입니다. 상대가 같은 게임 화면의 방 목록에서 골라 들어오면 시작할 수 있어요.</p>
         ${link?`<div class="bar"><button onclick="netCopy('${link}')">초대 링크 복사</button></div>`:''}
         <p class="meta" id="netMsg">${NET.phase==='idle'?'상대가 들어오기를 기다리는 중…':'상대가 다시 들어오기를 기다리는 중… (판은 그대로 남아 있어요)'}</p>`; }
-    else body=`<p><b style="color:var(--me)">${opp}님과 연결됐어요.</b> 군사 구성 방식을 골라 시작하세요.</p>
-        <p class="meta"><b>드래프트</b>는 16종 중 무작위 10종을 공개하고, 선부터 1개씩 밴한 뒤 남은 8종을 선-후-후-선-선-후-후-선 순서로 4종씩 뽑습니다. 선은 무작위로 정해집니다.</p>
+    else body=`<p><b style="color:var(--me)">${opp}님과 연결됐어요.</b></p>
+        <div class="bar"><label for="cfgLimit"><b>턴 제한</b></label><select id="cfgLimit" onchange="netCfg()">${NET_LIMITS.map(v=>`<option value="${v}" ${v===NET.cfg.limit?'selected':''}>${v?v+'초':'무제한'}</option>`).join('')}</select>
+         <label for="cfgBanks"><b>타임 뱅크</b></label><select id="cfgBanks" onchange="netCfg()">${NET_BANKS.map(v=>`<option value="${v}" ${v===NET.cfg.banks?'selected':''}>${v}개</option>`).join('')}</select></div>
+        <p class="meta">제한 시간이 끝나면 타임 뱅크 1개를 써서 ${NET_BANK_SEC}초를 더 받습니다. 뱅크도 없으면 임의의 수가 자동으로 두어집니다.</p>
         <div class="bar"><button class="pri" onclick="startRandom()">랜덤 배정으로 시작</button><button onclick="startDraft()">드래프트로 시작</button></div>`;
   } else {
     body=!NET.linked?`<p>방 ${NET.slot}에 연결하는 중…</p><div class="bar"><button onclick="netJoin(${NET.slot})">다시 연결</button></div>`
@@ -1556,6 +1603,202 @@ function showNetSetup(ov){
   ov.innerHTML=`<div class="box" style="max-width:520px"><h2 style="margin-top:0">온라인 1대1 ${NET.role==='host'?'· 방장':'· 참가자'}</h2>${err}${body}<div class="bar" style="margin-top:14px">${quit}</div></div>`;
 }
 
+// ---- 온라인: 착수(확정)·실행취소·제한 시간·타임 뱅크·재대결 ----
+// 한 차례(코인 1개와 그에 딸린 추가 작전)는 '착수'를 눌러야 확정되고, 그 전에는 상대에게 보이지 않는다.
+// 새 정보가 드러난 지점(전투 사제가 코인을 뽑음)보다 앞으로는 되돌릴 수 없고, 새 라운드가 시작되거나 승부가 나면 바로 확정된다.
+const NET_LIMITS=[30,60,90,120,0], NET_BANKS=[1,2,3,4,5,7,10], NET_BANK_SEC=30, NET_START_GRACE_MS=3000, NET_AUTO_GUARD=30, NET_TICK_MS=250, NET_LOW_MS=10000;
+let PEND=null, GP=null, CLK=null;   // PEND: 방장이 들고 있는 '아직 착수 전인 차례' / GP·CLK: 참가자가 방장에게서 받은 착수 상태·시계
+NET.cfg={limit:60,banks:3}; NET.bank=[3,3]; NET.clk=null; NET.rm={me:false,opp:false}; NET.mode='random';
+try{ const c=JSON.parse(localStorage.getItem('wc_netcfg')||'null'); if(c&&NET_LIMITS.includes(c.limit)&&NET_BANKS.includes(c.banks)) NET.cfg={limit:c.limit,banks:c.banks}; }catch(e){}
+function netCfg(){ const l=+document.getElementById('cfgLimit').value, b=+document.getElementById('cfgBanks').value;
+  if(NET_LIMITS.includes(l)&&NET_BANKS.includes(b)){ NET.cfg={limit:l,banks:b}; try{ localStorage.setItem('wc_netcfg',JSON.stringify(NET.cfg)); }catch(e){} } }
+const netCfgText=()=>NET.cfg.limit?`제한 ${NET.cfg.limit}초 · 타임 뱅크 ${NET.cfg.banks}개(+${NET_BANK_SEC}초)`:'시간 제한 없음';
+const netAwait=()=>NET.on&&!!(NET.role==='host'?(PEND&&PEND.who===0&&PEND.done):(GP&&GP.done));
+const netCanUndo=()=>NET.on&&!!(NET.role==='host'?(PEND&&PEND.who===0&&PEND.n>0):(GP&&GP.undo));
+const netSnap=()=>({S:structuredClone(S),log:LOG.length,rec:REC?REC.a.length:0});
+const bersOf=(St,a)=>a.fu&&St.pq[0]&&St.pq[0].cost==='bers'&&a.kind!=='skip'?St.pq[0].uid:null;
+// ---- 시계 (방장이 기준) ----
+function netClockStart(extra){ const L=NET.cfg.limit; NET.clk=L&&S&&S.winner==null?{pl:S.cur,end:Date.now()+L*1000+(extra||0),left:null}:null; }
+function netClockView(){ const k=NET.clk;
+  return {limit:NET.cfg.limit,banks:[NET.bank[1],NET.bank[0]],turn:k?1-k.pl:null,left:k?(k.left!=null?k.left:Math.max(0,k.end-Date.now())):0,paused:!!(k&&k.left!=null)}; }
+function clockInfo(){
+  if(NET.role==='host'){ const k=NET.clk; return {limit:NET.cfg.limit,banks:NET.bank,turn:k?k.pl:null,left:k?(k.left!=null?k.left:k.end-Date.now()):0,paused:!!(k&&k.left!=null)}; }
+  const c=CLK; return c?{limit:c.limit,banks:c.banks,turn:c.turn,left:c.paused?c.left:c.end-Date.now(),paused:c.paused}:null;
+}
+function renderClock(){
+  const el=document.getElementById('clock'); if(!el) return;
+  const live=NET.on&&S&&S.winner==null&&NET.phase==='game';
+  if(live&&!NET.linked&&NET.lostAt){   // 상대가 끊김: 승리 처리까지 남은 시간
+    el.hidden=false; el.className='clock low'; el.textContent=`연결 끊김 · ${Math.max(0,Math.ceil((NET_LEFT_MS-(Date.now()-NET.lostAt))/1000))}초 뒤 승리 처리`; return netWarnCheck(null); }
+  const c=live?clockInfo():null; netWarnCheck(c);
+  if(!c||!c.limit||c.turn==null){ el.hidden=true; return; }
+  const sec=Math.max(0,Math.ceil(c.left/1000)), t=`${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}`;
+  el.hidden=false; el.className='clock '+(c.turn===0?'me':'op')+(c.left<NET_LOW_MS?' low':'');
+  el.textContent=`⏱ ${c.turn===0?'내':'상대'} 시간 ${t}${c.paused?' (멈춤)':''} · 뱅크 나 ${c.banks[0]} / 상대 ${c.banks[1]}`;
+}
+function netTick(){
+  const k=NET.clk;
+  if(NET.role==='host'&&k&&S&&S.winner==null&&NET.phase==='game'){
+    if(!NET.linked){ if(k.left==null) k.left=Math.max(0,k.end-Date.now()); }                        // 상대가 끊겨 있으면 시계를 멈춤
+    else {
+      if(k.left!=null){ k.end=Date.now()+k.left; k.left=null; netSend({t:'clock',clock:netClockView()}); }
+      if(Date.now()>=k.end){
+        if(NET.bank[k.pl]>0){ NET.bank[k.pl]--; k.end+=NET_BANK_SEC*1000; toast(`${k.pl===0?'나':'상대'}: 타임 뱅크 사용 (+${NET_BANK_SEC}초)`,k.pl); netSend({t:'clock',clock:netClockView(),bank:1-k.pl}); }
+        else { const pl=k.pl; NET.clk=null; netTimeout(pl); if(!NET.clk) netClockStart(); }
+      }
+    }
+  }
+  netPulse(); netLeftTick(); renderClock();
+}
+setInterval(netTick,NET_TICK_MS);
+// 시간 초과: 남은 부분을 임의의 코인·임의의 수(패스 포함)로 채우고 바로 착수
+function netRandomAct(St){ const L=legal(St); if(!L.length) return null;
+  const coins=[...new Set(L.map(a=>a.coin||''))], c=coins[Math.floor(Math.random()*coins.length)], pool=L.filter(a=>(a.coin||'')===c);
+  return pool[Math.floor(Math.random()*pool.length)]; }
+function netTimeout(pl){
+  toast(`${pl===0?'나':'상대'}: 시간 초과 — 자동으로 둡니다`,pl);
+  let g=0;
+  if(pl===0){
+    while(S.winner==null&&S.cur===0&&!(PEND&&PEND.who===0&&PEND.done)&&g++<NET_AUTO_GUARD){ const a=netRandomAct(S); if(!a) break; netHostAct(a); if(!PEND) return; }
+    if(PEND&&PEND.who===0) netHostCommit();
+  } else {
+    if(!PEND) netGuestStart();
+    while(PEND&&PEND.who===1&&!PEND.done&&g++<NET_AUTO_GUARD){ const a=netRandomAct(PEND.T); if(!a) break; netGuestApply(a); }
+    if(PEND&&PEND.who===1) netGuestCommit();
+  }
+}
+// ---- 방장 자신의 차례 ----
+function netHostAct(a){
+  if(!S||S.winner!=null||S.cur!==0) return;
+  if(!PEND){ const st=netSnap(); PEND={who:0,start:st,base:st,n:0,done:false,paths:[],segs:[],last:null}; }
+  if(PEND.who!==0||PEND.done) return;
+  const r0=S.round; LOG.push(describe(S,a)); lastPath=[],lastSegs=[];
+  recAct(a); const fb=fxSnap(S), bers=bersOf(S,a); apply(S,a);
+  PEND.n++; PEND.last=a; PEND.paths.push(...(a.path||[])); if(a.path&&a.path.length) PEND.segs.push(a.path); ui={coin:null,prefix:[]};
+  render(); playFx(fb,fxSnap(S),a,0,bers);
+  if(S.winner!=null||S.round!==r0) return netHostCommit();                       // 승부가 났거나 새 라운드(새 손패가 보임) → 바로 확정
+  if(S.pq[0]&&S.pq[0].type==='forced'){ PEND.base=netSnap(); PEND.n=0; }         // 전투 사제가 코인을 뽑음 → 그 앞으로는 못 되돌림
+  if(S.cur!==0||!S.pq.length){ PEND.done=true; render(); return; }
+  loop();
+}
+function netHostUndo(){
+  const P=PEND; if(!P||P.who!==0||!P.n) return;
+  S=structuredClone(P.base.S); LOG.length=P.base.log; if(REC){ REC.a.length=P.base.rec; saveRec(); }
+  P.n=0; P.done=false; lastPath=[],lastSegs=[]; ui={coin:null,prefix:[]};
+  if(P.base===P.start) PEND=null;
+  loop();
+}
+function netHostCommit(){
+  const P=PEND; if(!P||P.who!==0) return;
+  PEND=null; netClockStart(); netSync({a:P.last,actor:0,bers:null,paths:P.paths,segs:P.segs}); render(); loop();
+}
+// ---- 참가자의 차례 (방장이 따로 들고 있는 임시 판 T에 적용) ----
+function netGuestStart(){ PEND={who:1,T:structuredClone(S),baseT:structuredClone(S),tlog:[],tkeys:[],bl:0,bk:0,n:0,done:false,paths:[],segs:[],last:null}; }
+function netGuestApply(a){
+  const P=PEND, T=P.T, r0=T.round, n0=LOG.length;
+  LOG.push(describe(T,a)); const bers=bersOf(T,a); apply(T,a); P.tlog.push(...LOG.splice(n0));
+  P.tkeys.push(actKey(a)); P.n++; P.last=a; P.paths.push(...(a.path||[])); if(a.path&&a.path.length) P.segs.push(a.path);
+  if(T.winner!=null||T.round!==r0) return netGuestCommit();
+  if(T.pq[0]&&T.pq[0].type==='forced'){ P.baseT=structuredClone(T); P.bl=P.tlog.length; P.bk=P.tkeys.length; P.n=0; }
+  if(T.cur!==1||!T.pq.length) P.done=true;
+  else { const L=legal(T); if(L.length===1&&L[0].kind==='skip') return netGuestApply(L[0]); }
+  netSendTent({a,bers});
+}
+function netGuestUndo(){
+  const P=PEND; if(!P||P.who!==1||!P.n) return netResync();
+  P.T=structuredClone(P.baseT); P.tlog.length=P.bl; P.tkeys.length=P.bk; P.n=0; P.done=false;
+  if(!P.bl&&!P.bk) PEND=null;
+  netResync();
+}
+function netGuestCommit(){
+  const P=PEND; if(!P||P.who!==1) return;
+  const fb=fxSnap(S); PEND=null; S=P.T; LOG.push(...P.tlog);
+  if(REC){ REC.a.push(...P.tkeys); setTimeout(saveRec,0); }
+  lastPath=P.paths; lastSegs=P.segs; busy=false; ui={coin:null,prefix:[]}; netClockStart();
+  render(); if(P.last) playFx(fb,fxSnap(S),P.last,1,null);
+  netSync({a:P.last,actor:1,bers:null,paths:P.paths,segs:P.segs}); loop();
+}
+function netSendTent(fx){ const P=PEND;
+  netSend({t:'state',gid:GID,S:netView(P.T),log:LOG.concat(P.tlog).slice(-NET_LOG_MAX),fx:fx?{a:netActView(fx.a),actor:0,bers:fx.bers}:null,pend:{done:P.done,undo:P.n>0},clock:netClockView()}); }
+function netResync(){ if(PEND&&PEND.who===1) netSendTent(null); else netSync(null); }
+// ---- 버튼 ----
+function netCommit(){ if(!netAwait()) return; if(NET.role==='host') netHostCommit(); else { netSend({t:'commit'}); busy=true; render(); } }
+function netUndo(){ if(!netCanUndo()) return; if(NET.role==='host') netHostUndo(); else { netSend({t:'undo'}); busy=true; render(); } }
+// ---- 재대결 ----
+function netRematch(){ if(!NET.on||!S||S.winner==null||NET.rm.me) return; NET.rm.me=true; netSend({t:'rematch'}); netRematchCheck(); }
+function netRematchCheck(){
+  if(NET.role==='host'&&NET.rm.me&&NET.rm.opp&&NET.linked){ NET.rm={me:false,opp:false}; document.getElementById('overlay').style.display='flex'; return startDraft(); }   // 재대결은 새 무작위 군사로 밴픽부터
+  if(NET.rm.opp&&!NET.rm.me) toast('상대가 재대결을 요청했어요');
+  if(S&&S.winner!=null) showEnd();
+}
+// ---- 온라인: 기권 · 연결 끊김 승리 · 시간 경고 ----
+const RESIGN_MIN_ROUND=4, RESIGN_ARM_MS=3000, NET_LEFT_MS=60000, WARN_SECS=[10,5], WARN_BLINK_MS=1300, SEG_MAX=12;
+let RESIGN_ARM=0, WARNED={key:null,done:new Set()};
+NET.why=''; NET.lostAt=0;
+const canResign=()=>NET.on&&NET.phase==='game'&&!!S&&S.winner==null&&S.round>=RESIGN_MIN_ROUND;
+// 방장만 호출: 승부를 강제로 끝냄 (기권·연결 끊김). 착수 전이던 수는 버림
+function netEnd(winner,why){
+  if(NET.role!=='host'||!S||S.winner!=null) return;
+  if(PEND&&PEND.who===0){ S=structuredClone(PEND.start.S); LOG.length=PEND.start.log; if(REC) REC.a.length=PEND.start.rec; }
+  PEND=null; NET.clk=null; NET.why=why; S.winner=winner; busy=false; ui={coin:null,prefix:[]};
+  LOG.push(`‹${1-winner}›: ${why==='resign'?'기권':'연결이 끊긴 채 1분이 지나 패배'}`);
+  if(REC) saveRec();
+  netSync(null); render();
+}
+function netResign(){
+  if(!canResign()) return;
+  if(Date.now()>RESIGN_ARM){ RESIGN_ARM=Date.now()+RESIGN_ARM_MS; renderPanels(); setTimeout(()=>{ if(S) renderPanels(); },RESIGN_ARM_MS+50); return; }   // 한 번 더 눌러야 기권
+  RESIGN_ARM=0;
+  if(NET.role==='host') netEnd(1,'resign'); else { netSend({t:'resign'}); busy=true; render(); }
+}
+const endWhyText=()=>!NET.on?'':NET.why==='resign'?(S.winner===0?'상대가 기권했어요.':'기권했어요.'):NET.why==='left'?(S.winner===0?'상대가 1분 동안 돌아오지 않았어요.':'연결이 끊긴 채 1분이 지났어요.'):'';
+// 상대가 끊긴 채 1분이 지나면 남아 있는 쪽의 승리
+// 탭을 닫거나 통신이 죽어도 연결 종료 신호가 바로 오지 않으므로, 서로 주기적으로 신호를 보내 끊김을 알아챔
+const NET_PING_MS=2000, NET_STALE_MS=8000;
+function netPulse(){
+  if(!NET.on||!NET.conn) return;
+  const now=Date.now();
+  if(now-(NET.pinged||0)>=NET_PING_MS){ NET.pinged=now; netSend({t:'ping'}); }
+  if(NET.linked&&NET.seen&&now-NET.seen>NET_STALE_MS){ NET.linked=false; NET.stale=true; toast('상대와 연결이 끊겼어요'); if(S) render(); }
+}
+function netLeftTick(){
+  const live=NET.on&&NET.phase==='game'&&S&&S.winner==null;
+  if(!live||NET.linked){ NET.lostAt=0; return; }
+  if(!NET.lostAt){ NET.lostAt=Date.now(); return; }
+  if(Date.now()-NET.lostAt<NET_LEFT_MS) return;
+  NET.lostAt=0; toast('상대가 돌아오지 않아 승리로 처리했어요',0);
+  if(NET.role==='host') netEnd(0,'left'); else { S.winner=0; NET.why='left'; GP=null; busy=false; render(); }
+}
+// 내 시간이 10초·5초 남았을 때 한 번씩 소리·진동·깜빡임
+function netWarn(sec){
+  try{ const AC=window.AudioContext||window.webkitAudioContext; if(AC){ const ac=netWarn.ac||(netWarn.ac=new AC()), o=ac.createOscillator(), g=ac.createGain();
+    o.frequency.value=sec<=5?1040:780; g.gain.setValueAtTime(0.16,ac.currentTime); g.gain.exponentialRampToValueAtTime(0.001,ac.currentTime+0.35);
+    o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime+0.36); } }catch(e){}
+  try{ if(navigator.vibrate) navigator.vibrate(sec<=5?[120,80,120]:120); }catch(e){}
+  toast(`⏱ ${sec}초 남았어요`,0);
+  document.body.classList.add('timewarn'); setTimeout(()=>document.body.classList.remove('timewarn'),WARN_BLINK_MS);
+}
+function netWarnCheck(c){
+  if(!c||c.turn!==0||c.paused||!c.limit){ WARNED.done.clear(); return; }
+  const sec=Math.ceil(c.left/1000);
+  if(sec>WARN_SECS[0]){ WARNED.done.clear(); return; }
+  for(const th of WARN_SECS) if(sec<=th&&sec>0&&!WARNED.done.has(th)){ WARN_SECS.filter(x=>x>=th).forEach(x=>WARNED.done.add(x)); netWarn(th); break; }
+}
+// 직전에 상대가 둔 수(이동 경로·공격 방향·배치 칸)를 판에 남겨 표시
+function lastG(){
+  let g=''; const col='#e07a1f';
+  for(const seg of lastSegs){ const pts=seg.map(px);
+    if(pts.length===1){ const [x,y]=pts[0]; g+=`<circle cx="${x}" cy="${y}" r="${SZ*0.86}" fill="none" stroke="${col}" stroke-width="3" stroke-dasharray="5 4"/>`; continue; }
+    if(pts.length<2) continue;
+    const [ax,ay]=pts[pts.length-2], [bx,by]=pts[pts.length-1], d=Math.hypot(bx-ax,by-ay)||1, ux=(bx-ax)/d, uy=(by-ay)/d, ex=bx-ux*SZ*0.42, ey=by-uy*SZ*0.42;
+    const line=pts.slice(0,-1).map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).concat(ex.toFixed(1)+','+ey.toFixed(1)).join(' ');
+    g+=`<polyline points="${line}" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" opacity=".8"/><polyline points="${line}" fill="none" stroke="${col}" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>`
+      +`<polygon points="${(ex+ux*9).toFixed(1)},${(ey+uy*9).toFixed(1)} ${(ex-uy*6).toFixed(1)},${(ey+ux*6).toFixed(1)} ${(ex+uy*6).toFixed(1)},${(ey-ux*6).toFixed(1)}" fill="${col}" stroke="#fff" stroke-width="1.2"/>`
+      +`<circle cx="${pts[0][0]}" cy="${pts[0][1]}" r="4.5" fill="${col}" stroke="#fff" stroke-width="1.4"/>`;
+  }
+  return g?`<g pointer-events="none" opacity=".92">${g}</g>`:'';
+}
+const cleanSegs=v=>Array.isArray(v)?v.slice(0,SEG_MAX).filter(Array.isArray).map(s=>s.slice(0,6).filter(h=>HEXES.includes(h))).filter(s=>s.length):[];
 // 초대 링크(?join=방 번호)로 열었으면 그 방으로 바로 들어감
 const JOIN_SLOT=+(new URLSearchParams(location.search).get('join')||0);
 if(JOIN_SLOT>=1&&JOIN_SLOT<=NET_SLOTS&&Number.isInteger(JOIN_SLOT)) netJoin(JOIN_SLOT); else showSetup();
