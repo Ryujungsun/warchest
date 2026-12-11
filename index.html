@@ -147,7 +147,8 @@ details{font-size:13px;line-height:1.6}
   #acts .albl{display:flex;align-items:center;font-size:12px;font-weight:700;color:var(--muted);flex:none}
   #acts button.rc{flex-direction:column;gap:1px;padding:4px 2px;font-size:11.5px;font-weight:700;line-height:1.2}
   #acts button.rc svg{width:28px;height:28px}
-  button.rc .pre{display:none}
+  button.rc .pre,button.rc .cnt{display:none}
+  #acts button.rc .cb{display:flex;position:absolute;top:2px;right:3px;min-width:17px;height:17px;padding:0 3px;border-radius:9px;background:var(--ink);color:#fff;font-size:11px;font-weight:800;align-items:center;justify-content:center;line-height:1}
   button.rc span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
   #acts button.skip{width:100%;min-height:46px;font-weight:700}
   #acts .commitrow>button.redo{display:block;flex:1 1 0;min-height:54px}
@@ -180,16 +181,11 @@ details{font-size:13px;line-height:1.6}
   .abil{display:none}
   .hside{max-height:none;overflow:visible}
   #hint{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;font-size:12.5px;line-height:1.35}
-  #acts{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-top:4px;padding-right:28px;
-    -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
-  #acts::-webkit-scrollbar{display:none}
-  #acts button{flex:none}
-  #acts .actrow{display:contents} #acts .albl{display:none}
-  #acts button.rc{flex-direction:row;gap:4px;padding:6px 9px;font-size:13px}
-  #acts button.rc svg{width:20px;height:20px}
-  #acts .actrow.commitrow{display:flex;flex:1 0 100%}
-  #handBar.committing #acts{padding-right:0;-webkit-mask-image:none;mask-image:none}
-  #acts .commitrow>button{flex:1 1 0;min-height:46px} #acts .commitrow>button.commit{flex:2 1 0;min-height:46px}
+  #acts{margin-top:4px;gap:5px}
+  #acts button{min-height:38px;padding:6px 8px}
+  #acts button.rc{padding:3px 2px;font-size:11px;min-height:44px}
+  #acts button.rc svg{width:22px;height:22px}
+  #acts .commitrow>button.redo,#acts .commitrow>button.commit{min-height:46px}
 }
 /* ---- 휴대폰 가로: 왼쪽에 화면 높이에 맞춘 게임판, 오른쪽에 손패·행동 ---- */
 @media(orientation:landscape) and (max-height:520px) and (min-width:561px){
@@ -215,7 +211,7 @@ details{font-size:13px;line-height:1.6}
 .clock{font-weight:800;font-size:13px;padding:4px 10px;border-radius:999px;background:#fff;border:1.5px solid var(--line);white-space:nowrap;font-variant-numeric:tabular-nums}
 .clock.me{border-color:var(--me);color:var(--me)}.clock.op{border-color:var(--ai);color:var(--ai)}
 .clock.low{background:#b8372f;border-color:#b8372f;color:#fff}
-button.resign{font-size:12px;font-weight:600;white-space:nowrap;min-height:30px;padding:4px 10px;color:var(--muted);grid-column:2;justify-self:end}
+button.resign{font-size:14px;font-weight:600;white-space:nowrap;min-height:var(--tap);padding:6px 14px;color:var(--muted)}
 button.resign.arm{background:#b8372f;border-color:#b8372f;color:#fff}
 @keyframes timeWarn{0%,100%{opacity:1;transform:none}25%,75%{opacity:.25;transform:scale(1.06)}50%{opacity:1;transform:scale(1.06)}}
 @keyframes timeWarnEdge{0%,100%{box-shadow:inset 0 0 0 0 rgba(184,55,47,0)}25%,75%{box-shadow:inset 0 0 0 7px rgba(184,55,47,.85)}50%{box-shadow:inset 0 0 0 2px rgba(184,55,47,.3)}}
@@ -226,7 +222,9 @@ button.commit{font-size:15px;padding-inline:18px;background:#2f7d4f;border-color
 button.commit:disabled{opacity:.6}
 .actrow{display:contents}
 .albl{display:none}
-button.rc{display:inline-flex;align-items:center;gap:4px}
+button.rc{display:inline-flex;align-items:center;gap:4px;position:relative}
+button.rc i{font-style:normal}
+button.rc .cb{display:none}
 button.rc svg{width:18px;height:18px;flex:none}
 button.redo{font-weight:600;display:none}
 .modes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:0}
@@ -1488,7 +1486,7 @@ function renderPanels(){
       // 버튼 묶음: (추가 작전 생략) / 뒷면으로 쓰기(패스·선공) / 모집(군사 아이콘) — 휴대폰에서는 묶음마다 한 줄
       let rowA='', rowR='';
       btnActs().forEach((a,i)=>{
-        if(a.kind==='recruit') rowR+=`<button class="fd rc" onclick="doBtn(${i})" title="모집: ${U[a.rt].n}">${coinSVG(a.rt,26)}<span><i class="pre">모집: </i>${U[a.rt].n}</span></button>`;
+        if(a.kind==='recruit') rowR+=`<button class="fd rc" onclick="doBtn(${i})" title="모집: ${U[a.rt].n} (공급 ${M.supply[a.rt]}개 남음)">${coinSVG(a.rt,26)}<span><i class="pre">모집: </i>${U[a.rt].n}<i class="cnt">(${M.supply[a.rt]})</i></span><b class="cb">${M.supply[a.rt]}</b></button>`;
         else if(a.kind==='pass'||a.kind==='init') rowA+=`<button class="fd" onclick="doBtn(${i})">${a.kind==='init'?'선공 표시 가져오기':'패스'}</button>`;
         else btns+=`<button class="${a.kind==='skip'?'skip':''}" onclick="doBtn(${i})">${a.kind==='skip'?'추가 작전 건너뛰기':a.kind}</button>`; });
       if(!pd) rowA+=`<button class="ghost" onclick="cancelSel()">선택 해제</button>`;
@@ -1501,7 +1499,7 @@ function renderPanels(){
   document.getElementById('handBar').classList.toggle('committing',!!waitCommit);
   document.getElementById('handBar').innerHTML=`<div id="hand">${handHtml}</div>
      <div class="hside"><div id="hint">${hint}</div><div id="acts">${btns}</div></div>
-     <button class="undo" onclick="undo()" ${(NET.on?netCanUndo()&&!busy:UNDO.length)?'':'disabled'} title="내 마지막 행동 이전으로 되돌리기(그 뒤 AI 행동도 함께 취소)">↶ 실행취소</button>${NET.on&&S.winner==null?`<button class="resign${Date.now()<RESIGN_ARM?' arm':''}" onclick="netResign()" ${canResign()&&!busy?'':'disabled'} title="${RESIGN_MIN_ROUND}라운드부터 기권할 수 있어요">${Date.now()<RESIGN_ARM?'한 번 더 누르면 기권':S.round<RESIGN_MIN_ROUND?`기권(${RESIGN_MIN_ROUND}R부터)`:'🏳 기권'}</button>`:''}`;
+     <button class="undo" onclick="undo()" ${(NET.on?netCanUndo()&&!busy:UNDO.length)?'':'disabled'} title="내 마지막 행동 이전으로 되돌리기(그 뒤 AI 행동도 함께 취소)">↶ 실행취소</button>`;
   mp.innerHTML=`<h3><span>🙂 나 ${S.init===0?'· 👑 선공':''}</span><span class="score">거점 ${ctrl(0)}/${WIN}</span></h3>${unitCards(0)}
     <div class="legend"><span><i class="pip brd"></i> 보드</span><span><i class="pip cyc"></i> 보유(주머니·손·버림)</span><span><i class="pip sup"></i> 공급(모집 가능)</span><span><i class="pip dead"></i> 제거됨</span><span>· 군사 이름을 누르면 능력 설명</span></div>
     <div class="meta">손패 ${M.hand.length}개 · 주머니 ${M.bag.length}개 · 버림: ${discView(0)}</div>`;
@@ -1776,7 +1774,7 @@ function showNetSetup(ov){
     body=!NET.linked?`<p>방 ${NET.slot}에 연결하는 중…</p><div class="bar"><button onclick="netJoin(${NET.slot})">다시 연결</button></div>`
       :`<p><b style="color:var(--me)">방 ${NET.slot}(${opp}님의 방)에 들어왔어요.</b></p><p class="meta">방장이 게임을 시작하기를 기다리는 중…</p>`;
   }
-  if(live) body=`<p><b>대결이 진행 중이에요.</b></p><p class="meta">나가면 상대는 1분 뒤 승리로 처리됩니다. 계속하려면 돌아가기를 누르세요.</p>`;   // 진행 중에는 새로 시작하는 버튼을 보이지 않음
+  if(live) body=`<p><b>대결이 진행 중이에요.</b></p><p class="meta">나가면 상대는 1분 뒤 승리로 처리됩니다. 계속하려면 돌아가기를 누르세요.</p>${NET.phase==='game'&&S&&S.winner==null?`<div class="bar"><button class="resign${Date.now()<RESIGN_ARM?' arm':''}" onclick="netResign()" ${canResign()&&!busy?'':'disabled'}>${Date.now()<RESIGN_ARM?'한 번 더 누르면 기권':S.round<RESIGN_MIN_ROUND?`🏳 기권 (${RESIGN_MIN_ROUND}라운드부터)`:'🏳 기권'}</button></div>`:''}`;   // 진행 중에는 새로 시작하는 버튼을 보이지 않음
   ov.innerHTML=`<div class="box setup net" style="max-width:520px"><div class="nethead">👥 온라인 1대1 · 방 ${NET.slot} ${NET.role==='host'?'· 방장':'· 참가자'}</div>${err}${body}<div class="bar" style="margin-top:14px">${quit}</div></div>`;
 }
 
@@ -1925,8 +1923,8 @@ function netEnd(winner,why){
 }
 function netResign(){
   if(!canResign()) return;
-  if(Date.now()>RESIGN_ARM){ RESIGN_ARM=Date.now()+RESIGN_ARM_MS; renderPanels(); setTimeout(()=>{ if(S) renderPanels(); },RESIGN_ARM_MS+50); return; }   // 한 번 더 눌러야 기권
-  RESIGN_ARM=0;
+  if(Date.now()>RESIGN_ARM){ RESIGN_ARM=Date.now()+RESIGN_ARM_MS; showSetup(); setTimeout(()=>{ const o=document.getElementById('overlay'); if(S&&S.winner==null&&o.style.display!=='none'&&o.querySelector('.box.net .resign')) showSetup(); },RESIGN_ARM_MS+50); return; }   // 한 번 더 눌러야 기권
+  RESIGN_ARM=0; document.getElementById('overlay').style.display='none';
   if(NET.role==='host') netEnd(1,'resign'); else { netSend({t:'resign'}); busy=true; render(); }
 }
 const endWhyText=()=>!NET.on?'':NET.why==='resign'?(S.winner===0?'상대가 기권했어요.':'기권했어요.'):NET.why==='left'?(S.winner===0?'상대가 1분 동안 돌아오지 않았어요.':'연결이 끊긴 채 1분이 지났어요.'):'';
