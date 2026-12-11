@@ -1240,29 +1240,37 @@ function renderBoard(){
   svg.innerHTML=g+pileG(1)+bagG(1)+bagG(0)+pileG(0);
 }
 // 판 귀퉁이 표시. 좌상 = 상대 버림, 우상 = 상대 주머니, 좌하 = 내 주머니, 우하 = 내 버림
-const cornerXY=(sx,sy)=>CMP?[sx*165,sy*172]:[sx*236,sy*176];
+const cornerXY=(sx,sy)=>CMP?[sx*165,sy*168]:[sx*236,sy*174];
 const CAPCOL=pl=>pl===0?'#e3eefb':'#fde8e4';
+const PILE_R=10, PILE_SHOW=3;   // 버림 더미 코인 크기(뒷면·앞면 공통), 앞면으로 보여 줄 최근 코인 수
+// 뒷면 코인 한 개 (n을 주면 가운데에 숫자)
+function backCoinG(x,y,r,oc,n){
+  return `<circle cx="${x}" cy="${y}" r="${r}" fill="#6b5238" stroke="${oc}" stroke-width="${r>6?2:1.4}"/>`
+    +(r>6?`<circle cx="${x}" cy="${y}" r="${r*0.68}" fill="none" stroke="#c9b79a" stroke-width="1" stroke-dasharray="2.5 2"/>`:'')
+    +(n!=null?`<text x="${x}" y="${y+r*0.4}" text-anchor="middle" font-size="${r*1.15}" font-weight="800" fill="#fff6e0">${n}</text>`:'');
+}
 function pileG(pl){
   const P=S.p[pl], up=P.disc.filter(d=>d.up), dn=P.disc.length-up.length, s=pl===0?1:-1, [x,y]=cornerXY(s,s), oc=ownCol(pl);
-  const show=up.slice(-3), more=up.length-show.length;
+  const show=up.slice(-PILE_SHOW), more=up.length-show.length, step=PILE_R*1.5;
   let g=`<g pointer-events="none"><text x="${x}" y="${y-27}" text-anchor="middle" font-size="10.5" font-weight="700" fill="${CAPCOL(pl)}">${pl===0?'내':OPPN()} 버림</text>
-    <circle cx="${x-3}" cy="${y-5}" r="14" fill="#4a3826" stroke="#2c2015" stroke-width="1"/>
-    <circle cx="${x}" cy="${y-8}" r="14" fill="#6b5238" stroke="${oc}" stroke-width="2.4"/>
-    <circle cx="${x}" cy="${y-8}" r="10" fill="none" stroke="#c9b79a" stroke-width="1.2" stroke-dasharray="3 2.5"/>
-    <text x="${x}" y="${y-3}" text-anchor="middle" font-size="14" font-weight="800" fill="#fff6e0">${dn}</text>
-    <text x="${x}" y="${y+17}" text-anchor="middle" font-size="9" fill="${CAPCOL(pl)}">뒷면 ${dn} · 앞면 ${up.length}</text>`;
-  show.forEach((d,i)=>{ g+=coinG(d.t,x+(i-(show.length-1)/2)*15-(more>0?5:0),y+28,7,null,null); });
-  if(more>0) g+=`<text x="${x+25}" y="${y+31}" text-anchor="middle" font-size="9" font-weight="700" fill="${CAPCOL(pl)}">+${more}</text>`;
-  return g+`</g>`;
+    ${backCoinG(x-13,y-10,PILE_R,oc,dn)}<text x="${x+2}" y="${y-6.5}" font-size="9.5" fill="${CAPCOL(pl)}">뒷면</text>`;
+  show.forEach((d,i)=>{ g+=coinG(d.t,x+(i-(show.length-1)/2)*step-(more>0?9:0),y+15,PILE_R,null,null); });
+  if(!show.length) g+=`<circle cx="${x}" cy="${y+15}" r="${PILE_R}" fill="none" stroke="${CAPCOL(pl)}" stroke-width="1" stroke-dasharray="3 3" opacity=".6"/>`;
+  if(more>0) g+=`<text x="${x+20}" y="${y+18.5}" text-anchor="middle" font-size="9" font-weight="700" fill="${CAPCOL(pl)}">+${more}</text>`;
+  return g+`<text x="${x}" y="${y+38}" text-anchor="middle" font-size="9.5" fill="${CAPCOL(pl)}">앞면 ${up.length}</text></g>`;
 }
 function bagG(pl){
-  const n=S.p[pl].bag.length, s=pl===0?1:-1, [x,y]=cornerXY(-s,s), oc=ownCol(pl);
-  return `<g pointer-events="none"><text x="${x}" y="${y-27}" text-anchor="middle" font-size="10.5" font-weight="700" fill="${CAPCOL(pl)}">${pl===0?'내':OPPN()} 주머니</text>
-    <g transform="translate(${x},${y+4})"><path d="M-10 -9L-14 -20L-5 -17L0 -21L5 -17L14 -20L10 -9Z" fill="#5e3d22" stroke="#2c2015" stroke-width="1"/>
-     <path d="M-10 -9C-24 2 -22 22 0 22C22 22 24 2 10 -9Z" fill="#5e3d22" stroke="${oc}" stroke-width="2.4"/>
+  const P=S.p[pl], n=P.bag.length, h=P.hand.length, s=pl===0?1:-1, [x,y]=cornerXY(-s,s), oc=ownCol(pl);
+  let g=`<g pointer-events="none"><text x="${x}" y="${y-27}" text-anchor="middle" font-size="10.5" font-weight="700" fill="${CAPCOL(pl)}">${pl===0?'내':OPPN()} 주머니</text>
+    <g transform="translate(${x-(S.init===pl?7:0)},${y-2}) scale(.82)"><path d="M-10 -9L-14 -20L-5 -17L0 -21L5 -17L14 -20L10 -9Z" fill="#5e3d22" stroke="#2c2015" stroke-width="1"/>
+     <path d="M-10 -9C-24 2 -22 22 0 22C22 22 24 2 10 -9Z" fill="#5e3d22" stroke="${oc}" stroke-width="2.6"/>
      <path d="M-11 -9H11" stroke="#f3dcc6" stroke-width="2.4" stroke-linecap="round"/>
-     <text x="0" y="12" text-anchor="middle" font-size="15" font-weight="800" fill="#fff6e0">${n}</text></g>
-    <text x="${x}" y="${y+38}" text-anchor="middle" font-size="9" fill="${CAPCOL(pl)}">코인 ${n}개</text></g>`;
+     <text x="0" y="12" text-anchor="middle" font-size="16" font-weight="800" fill="#fff6e0">${n}</text></g>`;
+  // 선공 표시: 주머니 옆의 금색 왕관 토큰
+  if(S.init===pl) g+=`<circle cx="${x+17}" cy="${y-4}" r="10" fill="#e9b93a" stroke="#8a6410" stroke-width="1.6"/><path d="M${x+11} ${y-0.5}L${x+10.5} ${y-8}L${x+14} ${y-5}L${x+17} ${y-9.5}L${x+20} ${y-5}L${x+23.5} ${y-8}L${x+23} ${y-0.5}Z" fill="#5a3f06"/><text x="${x+17}" y="${y+15.5}" text-anchor="middle" font-size="8.5" font-weight="800" fill="#ffe08a">선공</text>`;
+  // 손패: 들고 있는 코인 수만큼 작은 뒷면 코인
+  for(let i=0;i<h;i++) g+=backCoinG(x+(i-(h-1)/2)*11,y+27,4.6,oc,null);
+  return g+`<text x="${x}" y="${y+41}" text-anchor="middle" font-size="9.5" fill="${CAPCOL(pl)}">손패 ${h}</text></g>`;
 }
 function ctrl(pl){return LOCS.filter(l=>S.control[l]===pl).length;}
 const INFO=new Set();   // 능력 설명을 펼쳐 둔 군사 (터치 화면에는 툴팁이 없어서)
