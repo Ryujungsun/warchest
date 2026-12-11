@@ -184,6 +184,12 @@ details{font-size:13px;line-height:1.6}
   #acts button{padding:7px 10px;min-height:36px}
   #side{flex:1 1 100%}
 }
+.help{margin-top:12px}.help summary{cursor:pointer;font-size:13px;color:var(--muted);min-height:28px}
+.intro{max-width:440px;text-align:center;cursor:pointer}
+.introrow b{display:block;margin-bottom:8px;font-size:15px}
+.introcoins{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+.introcoins .ic{width:70px}.introcoins .ic svg{margin:0 auto}.introcoins small{display:block;font-size:12px;font-weight:700;margin-top:3px}
+.intro .vs{font-weight:900;letter-spacing:.2em;color:var(--muted);margin:12px 0}
 hr.sep{border:0;border-top:1px solid var(--line);margin:16px 0 12px}
 .netcode{font:800 34px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.22em;text-align:center;margin:14px 0;user-select:all}
 .rooms{list-style:none;margin:10px 0 0;padding:0;border:1px solid var(--line);border-radius:10px;overflow:hidden}
@@ -880,20 +886,21 @@ let REC=null, GID=0, UNDO=[]; let S=null, LEVEL='normal', ui={coin:null,kind:nul
 
 // ---------------- setup / draft ----------------
 function showSetup(){
-  const ov=document.getElementById('overlay'); ov.style.display='flex';
+  const ov=document.getElementById('overlay'); ov.style.display='flex'; INTRO_ID++; ov.onclick=null;
   if(NET.role) return showNetSetup(ov);
-  ov.innerHTML=`<div class="box"><h2 style="margin-top:0">새 게임</h2>
+  ov.innerHTML=`<div class="box" style="max-width:480px"><h2 style="margin-top:0">새 게임</h2>
   <div class="bar"><b>AI 난이도</b>
-   <select id="lvl"><option value="easy">쉬움</option><option value="normal">보통</option><option value="hard">어려움</option><option value="expert">고수</option><option value="master" selected>최강</option></select></div>
-  <p class="meta"><b>쉬움</b>: 연습용 · <b>보통</b>: 한 수 앞을 보는 AI(자기대전으로 다듬은 판세 평가) · <b>어려움</b>: 상대 손패를 여러 번 가정해 다음 라운드까지 가상으로 둬 보고 고름 · <b>고수</b>: 어려움보다 약 8배 많이 읽음(한 수에 1~2초) · <b>최강</b>: 가상 대국을 다다음 라운드까지 길게, 고수의 약 4배 횟수로 둬 봄(한 수에 약 4~7초).</p>
-  <p class="meta">유닛 구성 방식을 고르세요. <b>드래프트</b>는 16종 중 무작위 10종을 공개하고, 선부터 1개씩 밴한 뒤 남은 8종을 스네이크(선-후-후-선-선-후-후-선)로 4종씩 뽑습니다. 선은 첫 라운드 주도권을 가집니다.</p>
-  <div class="bar"><button class="pri" onclick="startRandom()">랜덤 배정으로 시작</button><button onclick="startDraft()">드래프트로 시작</button></div>
-  <hr class="sep"><h3 style="margin:0 0 6px">온라인 1대1</h3>
-  <p class="meta">다른 기기의 상대와 둡니다. 각자 자기 진영이 아래로 보이고, 손패는 자기 것만 보입니다. 방을 만들면 아래 목록에 뜨고, 상대가 골라 들어옵니다. (인터넷 필요 · 방은 이 게임을 여는 누구에게나 보입니다)</p>
+   <select id="lvl" aria-label="AI 난이도"><option value="easy">쉬움</option><option value="normal">보통</option><option value="hard">어려움</option><option value="expert">고수</option><option value="master" selected>최강</option></select></div>
+  <div class="bar"><button class="pri" onclick="startRandom()">랜덤 배정</button><button onclick="startDraft()">드래프트(밴픽)</button></div>
+  <hr class="sep"><h3 style="margin:0 0 8px">온라인 1대1</h3>
   ${NET.err?`<p class="meta" style="color:var(--ai)">${esc(NET.err)}</p>`:''}
-  <div class="bar"><label for="nick"><b>이름</b></label><input id="nick" class="codein" maxlength="${NET_NAME_MAX}" placeholder="방 목록에 보일 이름" autocomplete="off" spellcheck="false" value="${esc(netSavedName())}">
-   <button class="pri" onclick="netHost()">방 만들기</button><button onclick="netList()">방 목록 새로고침</button></div>
-  <div id="roomList"></div></div>`;
+  <div class="bar"><input id="nick" class="codein" maxlength="${NET_NAME_MAX}" placeholder="이름" aria-label="방 목록에 보일 이름" autocomplete="off" spellcheck="false" value="${esc(netSavedName())}">
+   <button class="pri" onclick="netHost()">방 만들기</button><button onclick="netList()" aria-label="방 목록 새로고침">↻ 목록</button></div>
+  <div id="roomList"></div>
+  <details class="help"><summary>도움말</summary>
+   <p class="meta"><b>난이도</b> · 쉬움: 연습용 / 보통: 한 수 앞을 봄 / 어려움: 내 손패를 여러 번 가정해 가상으로 둬 봄 / 고수: 어려움의 약 8배(한 수 1~2초) / 최강: 더 길고 많이 읽음(한 수 4~7초).</p>
+   <p class="meta"><b>드래프트</b> · 16종 중 무작위 10종 공개 → 선부터 1개씩 밴 → 남은 8종을 선-후-후-선-선-후-후-선 순서로 4종씩. 마지막 1종은 자동으로 정해집니다.</p>
+   <p class="meta"><b>온라인</b> · 방을 만들면 목록에 뜨고 상대가 골라 들어옵니다. 각자 자기 진영이 아래로 보입니다. 방은 이 화면을 여는 누구에게나 보입니다.</p></details></div>`;
   renderRooms();
   if(!NET.rooms&&!NET.listing&&navigator.onLine&&/^https?:$/.test(location.protocol)) netList();   // 웹에서 열었으면 방 목록을 바로 불러옴
 }
@@ -905,6 +912,7 @@ function startRandom(){
   const k=shuffle([...UNIT_KEYS]); begin(k.slice(0,4),k.slice(4,8));
 }
 let draft=null, FIRST=0;
+const DRAFT_AUTO_MS=700, INTRO_MS=2800; let INTRO_ID=0;
 function startDraft(){
   if(NET.on&&(NET.role!=='host'||!NET.linked)) return;
   pickLevel();
@@ -917,7 +925,7 @@ function draftTaken(t){return draft.bans.some(b=>b.t===t)||draft.picks[0].includ
 function renderDraft(){
   const ov=document.getElementById('overlay');
   const st=draft.steps[draft.i]; const [ph,pl]=st||[];
-  const msg=!st?'드래프트 완료! 게임을 시작합니다…':pl===0?`<b style="color:var(--me)">내 차례</b> — ${ph==='ban'?'<b>밴</b>할 군사를 고르세요 (아무도 못 씀)':'가져올 군사를 고르세요'}`:`<b style="color:var(--ai)">${OPPN()}가 ${ph==='ban'?'밴':'선택'} 중…</b>`;
+  const msg=!st?'드래프트 완료! 게임을 시작합니다…':draft.i===draft.steps.length-1?'마지막 군사는 자동으로 정해집니다…':pl===0?`<b style="color:var(--me)">내 차례</b> — ${ph==='ban'?'<b>밴</b>할 군사를 고르세요 (아무도 못 씀)':'가져올 군사를 고르세요'}`:`<b style="color:var(--ai)">${OPPN()}가 ${ph==='ban'?'밴':'선택'} 중…</b>`;
   const dn=pl=>pl===0?'나':OPPN();
   const bans=draft.bans.map(b=>`${dn(b.pl)}: ${U[b.t].n}`).join(', ')||'-';
   ov.innerHTML=`<div class="box"><h2 style="margin-top:0">드래프트 — ${draft.i<2?'밴 단계':'선택 단계'} (${draft.i}/10)</h2>
@@ -940,6 +948,10 @@ function draftPick(t){
 function advanceDraft(){
   if(draft.i>=draft.steps.length){ setTimeout(()=>begin(draft.picks[0],draft.picks[1],FIRST),700); return; }
   const [ph,pl]=draft.steps[draft.i];
+  if(draft.i===draft.steps.length-1){   // 마지막 1종은 고를 것이 없으므로 자동 확정
+    if(NET.role==='guest') return;       // 온라인에서는 방장 쪽이 처리
+    const d=draft; setTimeout(()=>{ if(draft!==d||d.i!==d.steps.length-1) return; const left=d.pool.filter(t=>!draftTaken(t)); if(left.length) draftDo(left[0]); },DRAFT_AUTO_MS); return;
+  }
   if(pl===1&&!NET.on) setTimeout(()=>{ const avail=draft.pool.filter(t=>!draftTaken(t)); draftDo(aiDraftPick(avail,{phase:ph,aiFirst:FIRST===1,mine:draft.picks[1],theirs:draft.picks[0]})); },600);
 }
 function begin(t0,t1,first){
@@ -952,8 +964,18 @@ function begin(t0,t1,first){
   REC={v:2,id:Date.now(),date:new Date().toISOString(),seed:S.seed,level:LEVEL,t:[t0,t1],first,draft:draft&&draft.i>=10?{pool:draft.pool,bans:draft.bans}:null,a:[]};
   LOG.push(NET.on?`━━ 1라운드 시작 (선: ${who(first)}) · 온라인 1대1 ━━`:`━━ 1라운드 시작 (선: ${who(first)}) · AI 난이도: ${{easy:'쉬움',normal:'보통',hard:'어려움',expert:'고수',master:'최강'}[LEVEL]} ━━`);
   ui={coin:null,prefix:[]}; lastPath=[]; UNDO=[];
-  netSync(null); render(); loop();
+  netSync(null); render(); showIntro(); loop();
 }
+// 게임 시작 때 양쪽 군사를 잠깐 보여 줌 (누르면 바로 닫힘)
+function showIntro(){
+  if(!S) return;
+  const ov=document.getElementById('overlay'), id=++INTRO_ID;
+  const row=(pl,name,col)=>`<div class="introrow"><b style="color:var(${col})">${name}${S.init===pl?' · 👑 선공':''}</b><div class="introcoins">${S.p[pl].types.map(t=>`<div class="ic">${coinSVG(t,58)}<small>${U[t].n}</small></div>`).join('')}</div></div>`;
+  ov.innerHTML=`<div class="box intro" onclick="hideIntro(${id})">${row(1,OPPN(),'--ai')}<div class="vs">VS</div>${row(0,'나','--me')}<p class="meta" style="text-align:center;margin:10px 0 0">화면을 누르면 바로 시작</p></div>`;
+  ov.style.display='flex'; ov.onclick=()=>hideIntro(id);
+  setTimeout(()=>hideIntro(id),INTRO_MS);
+}
+function hideIntro(id){ const ov=document.getElementById('overlay'); if(id!==INTRO_ID) return; INTRO_ID++; ov.onclick=null; ov.style.display='none'; }
 
 // ---------------- turn loop ----------------
 function loop(){
@@ -1012,7 +1034,7 @@ try{ const old=localStorage.getItem('wc_last_record'); if(old){ const r=JSON.par
 function showRecord(){
   const list=loadRecs().slice().reverse();
   if(!recSel.size) list.forEach(r=>recSel.add(r.id));
-  const ov=document.getElementById('overlay'); ov.style.display='flex';
+  const ov=document.getElementById('overlay'); ov.style.display='flex'; INTRO_ID++; ov.onclick=null;
   const res=r=>r.winner===0?'<b style="color:var(--me)">승</b>':r.winner===1?'<b style="color:var(--ai)">패</b>':'<span class="meta">진행 중</span>';
   const dt=d=>{const x=new Date(d);return `${x.getMonth()+1}/${x.getDate()} ${String(x.getHours()).padStart(2,'0')}:${String(x.getMinutes()).padStart(2,'0')}`;};
   ov.innerHTML=`<div class="box"><h2 style="margin-top:0">기보 보관함 <span class="meta">(${list.length}판 · 이 브라우저에 자동 저장, 최근 100판)</span></h2>
@@ -1215,8 +1237,32 @@ function renderBoard(){
     g+=`<circle cx="${x}" cy="${y}" r="${SZ*0.82}" fill="none" stroke="#f2b705" stroke-width="4" pointer-events="none"/>`;
     if(c.length){ const lab=[...new Set(c.map(a=>a.kind==='control'?'점령':a.kind==='bolster'?'증원':hexTag(a,c[0].path.length-1)||'확정'))].join('·')+' (한 번 더)'; const w=lab.length*10+8;
       g+=`<g pointer-events="none"><rect x="${x-w/2}" y="${y+SZ*0.66}" width="${w}" height="15" rx="7" fill="#2e7d4f"/><text x="${x}" y="${y+SZ*0.66+11.5}" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">${lab}</text></g>`; } }
-  svg.innerHTML=g+(CMP?`<text x="-186" y="-194" font-size="14" font-weight="700" fill="#fde8e4">▲ ${OPPN()}</text><text x="-186" y="204" font-size="14" font-weight="700" fill="#e3eefb">▼ 나</text>`
-    :`<text x="-270" y="-200" font-size="13" font-weight="700" fill="#fde8e4">▲ ${OPPN()}</text><text x="-270" y="210" font-size="13" font-weight="700" fill="#e3eefb">▼ 나</text><text x="270" y="210" text-anchor="end" font-size="10" fill="#f3dcc6">붉은 칸: 4인 전용(미사용)</text>`);
+  svg.innerHTML=g+pileG(1)+bagG(1)+bagG(0)+pileG(0);
+}
+// 판 귀퉁이 표시. 좌상 = 상대 버림, 우상 = 상대 주머니, 좌하 = 내 주머니, 우하 = 내 버림
+const cornerXY=(sx,sy)=>CMP?[sx*165,sy*172]:[sx*236,sy*176];
+const CAPCOL=pl=>pl===0?'#e3eefb':'#fde8e4';
+function pileG(pl){
+  const P=S.p[pl], up=P.disc.filter(d=>d.up), dn=P.disc.length-up.length, s=pl===0?1:-1, [x,y]=cornerXY(s,s), oc=ownCol(pl);
+  const show=up.slice(-3), more=up.length-show.length;
+  let g=`<g pointer-events="none"><text x="${x}" y="${y-27}" text-anchor="middle" font-size="10.5" font-weight="700" fill="${CAPCOL(pl)}">${pl===0?'내':OPPN()} 버림</text>
+    <circle cx="${x-3}" cy="${y-5}" r="14" fill="#4a3826" stroke="#2c2015" stroke-width="1"/>
+    <circle cx="${x}" cy="${y-8}" r="14" fill="#6b5238" stroke="${oc}" stroke-width="2.4"/>
+    <circle cx="${x}" cy="${y-8}" r="10" fill="none" stroke="#c9b79a" stroke-width="1.2" stroke-dasharray="3 2.5"/>
+    <text x="${x}" y="${y-3}" text-anchor="middle" font-size="14" font-weight="800" fill="#fff6e0">${dn}</text>
+    <text x="${x}" y="${y+17}" text-anchor="middle" font-size="9" fill="${CAPCOL(pl)}">뒷면 ${dn} · 앞면 ${up.length}</text>`;
+  show.forEach((d,i)=>{ g+=coinG(d.t,x+(i-(show.length-1)/2)*15-(more>0?5:0),y+28,7,null,null); });
+  if(more>0) g+=`<text x="${x+25}" y="${y+31}" text-anchor="middle" font-size="9" font-weight="700" fill="${CAPCOL(pl)}">+${more}</text>`;
+  return g+`</g>`;
+}
+function bagG(pl){
+  const n=S.p[pl].bag.length, s=pl===0?1:-1, [x,y]=cornerXY(-s,s), oc=ownCol(pl);
+  return `<g pointer-events="none"><text x="${x}" y="${y-27}" text-anchor="middle" font-size="10.5" font-weight="700" fill="${CAPCOL(pl)}">${pl===0?'내':OPPN()} 주머니</text>
+    <g transform="translate(${x},${y+4})"><path d="M-10 -9L-14 -20L-5 -17L0 -21L5 -17L14 -20L10 -9Z" fill="#5e3d22" stroke="#2c2015" stroke-width="1"/>
+     <path d="M-10 -9C-24 2 -22 22 0 22C22 22 24 2 10 -9Z" fill="#5e3d22" stroke="${oc}" stroke-width="2.4"/>
+     <path d="M-11 -9H11" stroke="#f3dcc6" stroke-width="2.4" stroke-linecap="round"/>
+     <text x="0" y="12" text-anchor="middle" font-size="15" font-weight="800" fill="#fff6e0">${n}</text></g>
+    <text x="${x}" y="${y+38}" text-anchor="middle" font-size="9" fill="${CAPCOL(pl)}">코인 ${n}개</text></g>`;
 }
 function ctrl(pl){return LOCS.filter(l=>S.control[l]===pl).length;}
 const INFO=new Set();   // 능력 설명을 펼쳐 둔 군사 (터치 화면에는 툴팁이 없어서)
@@ -1282,7 +1328,7 @@ function renderStatus(){
   st.textContent=(SHORT_MQ.matches?`${S.round}R · ${turn} · 나 ${ctrl(0)}:${ctrl(1)} ${OPPN()}`:`${S.round}라운드 · ${turn} · 거점 나 ${ctrl(0)} : ${ctrl(1)} ${OPPN()}`)+lost;
 }
 function showEnd(){
-  const ov=document.getElementById('overlay'); ov.style.display='flex';
+  const ov=document.getElementById('overlay'); ov.style.display='flex'; INTRO_ID++; ov.onclick=null;
   ov.innerHTML=`<div class="box" style="max-width:420px;text-align:center"><h2>${S.winner===0?'🎉 승리!':'😵 패배'}</h2>
    <p>${S.round}라운드 · 거점 나 ${ctrl(0)} : ${ctrl(1)} ${OPPN()}</p>
    <div class="bar" style="justify-content:center"><button onclick="showRecord()">기보 보관함</button><button onclick="document.getElementById('overlay').style.display='none'">보드 보기</button><button class="pri" onclick="showSetup()">${NET.role==='guest'?'대기실':'새 게임'}</button></div></div>`;
@@ -1354,16 +1400,18 @@ function netOnData(msg){
   if(msg.t==='full') return netFail({type:'full'});
   if(msg.t==='draft'&&netValidDraft(msg.draft)){
     draft=msg.draft; FIRST=msg.first===1?1:0; NET.phase='draft';
-    document.getElementById('overlay').style.display='flex'; renderDraft();
+    INTRO_ID++; document.getElementById('overlay').onclick=null; document.getElementById('overlay').style.display='flex'; renderDraft();
   } else if(msg.t==='state'&&netValidState(msg.S)){
     const fresh=msg.gid!==NET.gid, fb=S&&!fresh?fxSnap(S):null, fx=msg.fx;
     S=msg.S; NET.gid=msg.gid; NET.phase='game'; LEVEL='pvp'; REC=null; UNDO=[];
     LOG.length=0; for(const l of (Array.isArray(msg.log)?msg.log:[]).slice(-NET_LOG_MAX)) LOG.push(String(l));
-    if(fresh) document.getElementById('overlay').style.display='none';
+    if(fresh){ document.getElementById('overlay').style.display='none'; INTRO_ID++; }
+    const opening=fresh&&S.round===1&&!S.units.length&&S.winner==null;
     busy=false; lastPath=fx&&fx.actor===1&&fx.a&&Array.isArray(fx.a.path)?fx.a.path.filter(h=>HEXES.includes(h)):[]; ui={coin:null,prefix:[]};
     if(S.cur===0&&S.winner==null){ const pd=S.pq[0], want=pd&&pd.type==='forced'?pd.coin:pd&&pd.type==='man'?'__fu':null; if(want){ ui.coin=want; autoSelect(); } }
     render();
     if(fb&&fx&&fx.a) playFx(fb,fxSnap(S),fx.a,fx.actor===1?1:0,fx.bers);
+    if(opening) showIntro();
   }
 }
 function netLoadLib(){
