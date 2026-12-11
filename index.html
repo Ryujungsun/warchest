@@ -1,0 +1,1438 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#efe6d4">
+<title>워체스트 솔로 — AI 대전</title>
+<style>
+:root{--tap:40px;--dock-room:250px;--bg:#f4efe4;--ink:#2b2620;--muted:#7a7064;--card:#fffaf0;--line:#d9cfbd;--me:#2f6fb3;--ai:#b8372f;--neu:#8a9a5b;--hl:#f2b705}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;font-size:14px;-webkit-tap-highlight-color:transparent}
+button,select,summary,svg,.coin,.pick,.ut tr{touch-action:manipulation}
+header{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line);background:#efe6d4;flex-wrap:wrap}
+header h1{font-size:18px;margin:0;letter-spacing:.5px}
+header .st{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1 1 120px}
+button{font:inherit;border:1px solid #bfb29b;background:#fff;border-radius:8px;padding:6px 10px;cursor:pointer;color:var(--ink)}
+button.pri{background:var(--ink);color:#fff;border-color:var(--ink)}
+button:active{background:#ffe2a0}
+button.pri:active{background:#5a5145}
+button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--hl);outline-offset:2px}
+@media(hover:hover){button:hover{background:#fff3d6} button.pri:hover{background:#4a4238} .coin:hover svg{transform:translateY(-2px)}}
+button:disabled{opacity:.45;cursor:default}
+select{font:inherit;padding:5px;border-radius:8px;border:1px solid #bfb29b}
+main{display:flex;gap:16px;padding:14px;flex-wrap:wrap;align-items:flex-start}
+/* ---- 행동 효과 (짧고 은은하게) ---- */
+.bwrap{position:relative}
+#fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+#fx *{transform-box:fill-box;transform-origin:center}
+.fx-ring{animation:fxRing .75s ease-out forwards}
+.fx-flash{animation:fxFlash .65s ease-out forwards}
+.fx-float{animation:fxFloat 1s ease-out forwards}
+.fx-trail{animation:fxTrail .8s ease-out forwards}
+.fx-pop{animation:fxPop .45s ease-out forwards}
+@keyframes fxRing{from{transform:scale(.55);opacity:.95}to{transform:scale(1.35);opacity:0}}
+@keyframes fxFlash{from{opacity:.55}to{opacity:0}}
+@keyframes fxFloat{0%{transform:translateY(4px);opacity:0}15%{opacity:1}100%{transform:translateY(-20px);opacity:0}}
+@keyframes fxTrail{from{opacity:.75}to{opacity:0}}
+@keyframes fxPop{0%{transform:scale(.4);opacity:.9}70%{transform:scale(1.1);opacity:.6}100%{transform:scale(1.2);opacity:0}}
+#toasts{position:absolute;left:0;right:0;top:10px;display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none}
+.toast{background:rgba(43,38,32,.82);color:#fff;font-size:13px;font-weight:700;padding:5px 12px;border-radius:999px;animation:fxToast 1.6s ease forwards;white-space:nowrap}
+.toast.me{background:rgba(47,111,179,.9)} .toast.ai{background:rgba(184,55,47,.9)}
+@keyframes fxToast{0%{opacity:0;transform:translateY(-4px)}12%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion: reduce){.fx-ring,.fx-flash,.fx-float,.fx-trail,.fx-pop,.toast{animation-duration:.01s}}
+#boardWrap{flex:1 1 520px;max-width:640px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px}
+svg{width:100%;height:auto;display:block}
+#board{overflow:visible}
+#side{flex:1 1 340px;display:flex;flex-direction:column;gap:10px;min-width:300px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.panel h3{margin:0 0 6px;font-size:14px;display:flex;justify-content:space-between;align-items:center}
+.me h3{color:var(--me)} .ai h3{color:var(--ai)}
+.units{display:flex;flex-wrap:wrap;gap:6px}
+.ucard{border:1px solid var(--line);border-radius:8px;padding:4px 7px;font-size:12px;background:#fff;cursor:help;display:flex;align-items:center;gap:5px}
+.dot{width:12px;height:12px;border-radius:50%;display:inline-block;border:1px solid rgba(0,0,0,.25)}
+.badge{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.2);flex:none;vertical-align:middle}
+.ut{width:100%;border-collapse:collapse;font-size:13px}
+.ut th{font-weight:600;color:var(--muted);font-size:11.5px;text-align:center;padding:2px 4px;border-bottom:1px solid var(--line)}
+.ut th:first-child{text-align:left}
+.ut td{padding:3px 4px;border-bottom:1px dashed #eadfcc;vertical-align:middle}
+.ut td.nm{display:flex;align-items:center;gap:6px;white-space:nowrap;font-weight:600}
+.ut td.n{text-align:center;font-weight:700;font-variant-numeric:tabular-nums;width:38px}
+.ut td.n.b{color:var(--ink)} .ut td.n.c{color:#6b5a3a} .ut td.n.s{color:#2e7d4f} .ut td.n.d{color:#b8372f} .ut td.n.zero{color:#cfc4b2;font-weight:400}
+.ut td.pips{white-space:nowrap}
+.pip{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:2px;vertical-align:middle;box-sizing:border-box}
+.pip.brd{background:var(--c);box-shadow:0 0 0 1.5px #2b2620}
+.pip.cyc{background:var(--c);opacity:.55}
+.pip.sup{border:2px solid var(--c);background:transparent}
+.pip.dead{background:#d8d0c4;position:relative}
+.pip.dead::after{content:'✕';position:absolute;inset:0;font-size:9px;line-height:11px;text-align:center;color:#b8372f;font-style:normal;font-weight:700}
+.legend{font-size:11.5px;color:var(--muted);display:flex;gap:10px;flex-wrap:wrap;margin-top:4px}
+.legend .pip{--c:#8a7a60}
+.ut tbody tr{cursor:pointer}
+.ut tr.open td{border-bottom-color:transparent}
+.ut tr.desc td{font-size:12px;line-height:1.45;color:#5b4f3f;background:#fbf4e4;padding:5px 8px;border-radius:8px;cursor:default}
+.abil{font-size:12px;color:var(--muted);margin-top:2px}
+.abil b{color:var(--ink)}
+.pick.ban{opacity:.45;cursor:default;text-decoration:line-through;background:#eee}
+.pick .hd{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.meta{color:var(--muted);font-size:12px;margin-top:6px;line-height:1.6}
+.chips{display:inline-flex;flex-wrap:wrap;gap:3px;vertical-align:middle}
+.chip{font-size:11px;padding:1px 6px;border-radius:10px;color:#fff}
+.chip.down{background:#9a9082}
+#handBar{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:start;height:112px;padding:4px 6px 6px;overflow:hidden}
+#hand{display:flex;gap:6px;flex-wrap:nowrap}
+.hside{height:100%;overflow-y:auto;min-width:0}
+button.undo{font-weight:600;white-space:nowrap}
+button.fd{background:#f3ede1}
+button.ghost{border-style:dashed;color:var(--muted)}
+.coin{display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;user-select:none;font-weight:700;font-size:12px;color:var(--ink);border-radius:12px;padding:2px 4px}
+.coin svg{filter:drop-shadow(0 2px 2px rgba(0,0,0,.35));transition:transform .12s}
+.coin:active svg{transform:scale(.94)}
+.badge2{display:inline-flex;flex:none;vertical-align:middle}
+.chip2{display:inline-flex}
+.coin small{font-weight:700;font-size:11.5px}
+.coin.sel{background:#ffe9a8;box-shadow:0 0 0 3px var(--hl)}
+.coin.locked{cursor:default}
+#acts{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+#acts:empty{display:none}
+#acts button{padding:4px 8px;font-size:13px}
+#hint{font-size:13px;color:#5b4f3f;margin-top:2px;line-height:1.45}
+#log{max-height:220px;overflow:auto;font-size:12.5px;line-height:1.55;margin:0;padding-left:0;list-style:none}
+#log li{border-bottom:1px dashed #e6dccb;padding:2px 0}
+#log li.ai{color:var(--ai)} #log li.me{color:var(--me)} #log li.sys{color:var(--muted);font-weight:600}
+.hex{stroke:#cbbfa8;stroke-width:1.2}
+.hex.sel{stroke:var(--hl);stroke-width:4;cursor:pointer}
+.hex.last{stroke:#e07a1f;stroke-width:3;stroke-dasharray:6 3}
+#overlay{position:fixed;inset:0;background:rgba(43,38,32,.55);display:flex;align-items:center;justify-content:center;z-index:5;padding:16px}
+#overlay .box{background:var(--card);border-radius:16px;padding:20px 22px;max-width:760px;width:100%;max-height:92vh;max-height:92dvh;overflow:auto;overscroll-behavior:contain}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin:10px 0}
+.pick{border:2px solid var(--line);border-radius:10px;padding:8px;background:#fff;cursor:pointer;font-size:12px;line-height:1.45}
+.pick b{font-size:14px}
+.pick.mine{border-color:var(--me);background:#e8f0fa}
+.pick.ais{border-color:var(--ai);background:#fbe9e7;cursor:default}
+.pick.off{opacity:.5;cursor:default}
+details{font-size:13px;line-height:1.6}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.score{font-weight:700}
+
+/* ---- 휴대폰 세로: 게임판을 화면 폭에 꽉 채우고, 손패·행동은 엄지가 닿는 아래쪽 고정 바 ---- */
+@media(max-width:560px){
+  body{padding-bottom:calc(var(--dock-room) + env(safe-area-inset-bottom))}
+  header{gap:6px 8px;padding:max(6px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) 6px max(10px,env(safe-area-inset-left))}
+  header h1{font-size:15px;white-space:nowrap}
+  header .st{order:3;flex:1 1 100%;font-size:12.5px;font-weight:600;color:var(--ink)}
+  header button{padding:6px 10px;font-size:13px;min-height:36px;white-space:nowrap}
+  main{padding:6px;gap:8px}
+  #boardWrap{flex:1 1 100%;padding:4px;border-radius:12px}
+  #side{flex:1 1 100%;min-width:0;gap:8px}
+  .panel{padding:9px 10px;border-radius:12px}
+  #handBar{position:fixed;left:0;right:0;bottom:0;z-index:4;height:auto;overflow:visible;
+    grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;gap:4px 8px;
+    padding:8px max(10px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
+    background:var(--card);border-top:1px solid var(--line);border-radius:16px 16px 0 0;box-shadow:0 -6px 18px rgba(43,38,32,.18)}
+  #hand{gap:4px}
+  .coin svg{width:54px;height:54px}
+  .hside{grid-column:1/-1;height:auto;max-height:30vh;max-height:30dvh}
+  button.undo{grid-row:1;grid-column:2;align-self:start;min-height:var(--tap)}
+  #hint{font-size:13px;min-height:1.45em}
+  #acts{gap:6px}
+  #acts button{padding:8px 11px;font-size:14px;min-height:var(--tap)}
+  select{font-size:16px;min-height:var(--tap)}
+  #overlay{padding:10px;z-index:6}
+  #overlay .box{padding:16px 14px}
+  #overlay .box h2{font-size:18px}
+  #overlay .bar button{min-height:var(--tap)}
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .pick{padding:6px}
+  .pick .hd{gap:6px}
+  .pick .hd svg{width:38px;height:38px}
+  .rec td,.rec th{padding:6px 3px}
+  .rec input[type=checkbox]{width:20px;height:20px}
+  #log{max-height:180px}
+}
+/* ---- 세로가 짧은 휴대폰: 아래 바가 게임판(내 기지 쪽)을 가리지 않게 한 줄씩으로 줄임 ---- */
+@media(max-width:560px) and (max-height:720px){
+  :root{--dock-room:190px}
+  header{flex-wrap:nowrap}
+  header h1{display:none}
+  header .st{order:0;flex:1 1 0}
+  header .sp{display:none}
+  header button{padding:6px 8px}
+  .coin svg{width:46px;height:46px}
+  .coin small{font-size:11px}
+  .abil{display:none}
+  .hside{max-height:none;overflow:visible}
+  #hint{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;font-size:12.5px;line-height:1.35}
+  #acts{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-top:4px;padding-right:28px;
+    -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
+  #acts::-webkit-scrollbar{display:none}
+  #acts button{flex:none}
+}
+/* ---- 휴대폰 가로: 왼쪽에 화면 높이에 맞춘 게임판, 오른쪽에 손패·행동 ---- */
+@media(orientation:landscape) and (max-height:520px) and (min-width:561px){
+  header{padding:4px max(12px,env(safe-area-inset-right)) 4px max(12px,env(safe-area-inset-left));flex-wrap:nowrap}
+  header h1{font-size:15px;white-space:nowrap}
+  header button{white-space:nowrap}
+  main{padding:6px max(6px,env(safe-area-inset-right)) 6px max(6px,env(safe-area-inset-left));gap:8px}
+  #boardWrap{flex:1 1 100%;max-width:none;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;padding:4px}
+  .bwrap{grid-column:1;grid-row:1;width:calc((100vh - 62px)*.916);width:calc((100dvh - 62px)*.916)}
+  #handBar{grid-column:2;grid-row:1;height:calc(100vh - 62px);height:calc(100dvh - 62px);grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr)}
+  .coin svg{width:54px;height:54px}
+  .hside{grid-column:1/-1;height:100%}
+  button.undo{grid-row:1;grid-column:2;align-self:start;min-height:36px}
+  #acts button{padding:7px 10px;min-height:36px}
+  #side{flex:1 1 100%}
+}
+hr.sep{border:0;border-top:1px solid var(--line);margin:16px 0 12px}
+.netcode{font:800 34px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.22em;text-align:center;margin:14px 0;user-select:all}
+.codein{font:700 16px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.14em;text-transform:uppercase;width:7.5em;min-height:var(--tap);padding:0 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:inherit}
+.codein:focus-visible{outline:2px solid var(--me);outline-offset:1px}
+</style>
+</head>
+<body>
+<header>
+  <h1>⚔️ 워체스트 솔로</h1>
+  <span class="st" id="status">새 게임을 시작하세요</span>
+  <span class="sp" style="flex:1"></span>
+  <button onclick="showRecord()">기보 보관함</button>
+  <button onclick="showSetup()">새 게임</button>
+</header>
+<main>
+  <div id="boardWrap"><div id="handBar"></div><div class="bwrap"><svg id="board" viewBox="-300 -240 600 480"></svg><svg id="fx" viewBox="-300 -240 600 480"></svg><div id="toasts"></div></div></div>
+  <div id="side">
+    <div class="panel ai" id="aiPanel"></div>
+    <div class="panel me" id="mePanel"></div>
+    <div class="panel"><h3>기록</h3><ul id="log"></ul></div>
+    <div class="panel"><details><summary><b>규칙 요약 · 이 버전의 차이점</b></summary>
+      <p><b>목표:</b> 거점 6곳에 내 점령 마커를 놓으면 승리 (시작 시 2곳 보유).</p>
+      <p><b>라운드:</b> 각자 주머니에서 코인 3개를 뽑고, 선공 표시를 가진 쪽부터 한 개씩 번갈아 사용. 주머니가 비면 버림 더미를 섞어 다시 넣습니다.</p>
+      <p><b>앞면 행동:</b> 배치(내 거점의 빈 칸에 새 유닛) · 증원(같은 유닛 위에 쌓기) · 이동 · 공격(인접 적 코인 1개 제거) · 점령(유닛이 선 거점 차지) · 전술(유닛 고유 능력).<br>
+      <b>뒷면 행동(아무 코인이나):</b> 모집(공급처에서 코인 1개를 버림 더미로) · 선공 표시 가져오기(라운드당 1회) · 패스. 국왕 코인은 뒷면 행동과 왕실 근위대 전술에만 쓸 수 있습니다.</p>
+      <p><b>온라인 1대1:</b> 새 게임 화면에서 방을 만들고 코드를 알려 주면 상대가 다른 기기에서 참가합니다. 방장 기기가 게임을 진행하고, 두 기기는 직접 연결됩니다(처음 연결할 때만 공개 중계 서버를 거침). 실행취소는 쓸 수 없습니다.</p>
+      <p><b>AI 공정성:</b> AI는 내 손패·주머니 내용을 보지 않습니다. 공개 정보(보드, 앞면 버림, 모집 기록, 코인 개수)로 확률을 추정해 판단합니다. 어려움·고수는 내 손패를 그 공개 정보 안에서 무작위로 여러 번 가정해 시뮬레이션합니다.</p>
+      <p><b>보드:</b> 실물 2인 보드와 같은 7열(4-5-6-7-6-5-4) 37칸, 거점 10곳(각자 기지 2 + 중립 6) 배치입니다. 붉은 바깥 칸은 4인 전용이라 쓰지 않습니다(휴대폰 화면에서는 숨깁니다).</p><p><b>이름·문구:</b> 군사 이름과 능력 문구는 보드게임아레나(BGA) 한국어판을 기준으로 했습니다. 군사 그림은 실물 코인 아트가 아닌 자체 아이콘이라, 게임판의 모든 군사에 이름을 함께 표시합니다.</p><p><b>자동 처리:</b> 왕실 근위대 특성(공급처 코인을 대신 제거)은 공급처에 코인이 있으면 자동 적용됩니다. 선공 표시는 라운드당 한 번만 넘어갑니다.</p>
+    </details></div>
+  </div>
+</main>
+<div id="overlay"></div>
+<script>
+// ===================== War Chest engine =====================
+// 이름·문구는 보드게임아레나(BGA) 한국어판 기준
+const U = {
+  archer:    {n:'궁수',     s:'궁수', c:4, d:'전술: 2칸 떨어진 곳에 공격(사이에 다른 군사가 있어도 됨). 궁수는 오직 전술로만 공격할 수 있음.'},
+  berserker: {n:'광전사',   s:'광전', c:5, d:'광전사에게 작전을 지시한 후, 증원했던 코인을 버리며 작전을 추가로 지시할 수 있음. 광전사의 코인이 1개 남을 때까지 반복 가능.'},
+  cavalry:   {n:'기병',     s:'기병', c:4, d:'전술: 이동한 후 공격.'},
+  crossbow:  {n:'석궁사수', s:'석궁', c:5, d:'전술: 직선상으로 2칸 떨어진 곳에 공격(사이에 다른 군사가 있으면 안 됨). 일반 공격도 가능.'},
+  ensign:    {n:'신호수',   s:'신호', c:5, d:'전술: 신호수로부터 2칸 안의 아군을 선택. 그 아군은 신호수로부터 2칸 안에 있는 칸으로 일반 이동.'},
+  footman:   {n:'보병',     s:'보병', c:5, d:'두 보병 군사를 한 번에 배치할 수 있음. 전술: 게임판의 보병마다 각각 작전 행동을 한 번씩 함.'},
+  knight:    {n:'기사',     s:'기사', c:4, d:'기사는 증원되어 있는 군사에게만 공격받을 수 있음.'},
+  lancer:    {n:'창기병',   s:'창기', c:4, d:'전술: 직선상으로 1~2칸 이동한 후 직선상으로 공격. 창기병은 오직 전술로만 공격할 수 있음.'},
+  lightcav:  {n:'경기병',   s:'경기', c:5, d:'전술: 2칸 이동.'},
+  marshall:  {n:'사령관',   s:'사령', c:5, d:'전술: 사령관으로부터 2칸 안에 있는 아군을 선택. 그 아군은 가능하다면 공격.'},
+  mercenary: {n:'용병',     s:'용병', c:5, d:'용병을 모집하면 게임판 위에 있는 용병에게 작전을 지시할 수 있음.'},
+  pikeman:   {n:'파이크병', s:'파이크', c:4, d:'파이크병이 인접한 군사에게 공격받으면 공격한 군사도 코인을 하나 제거.'},
+  royalguard:{n:'왕실 근위대', s:'근위', c:5, d:'왕실 근위대가 공격받았을 때, 군사 대신 공급처에서 왕실 근위대 코인을 제거할 수 있음. 전술: 국왕 코인을 버리고 자신이 점령한 거점으로 왕실 근위대를 1~2칸 이동.'},
+  scout:     {n:'정찰병',   s:'정찰', c:5, d:'정찰병은 아군 근처(인접한 빈 칸)에 배치할 수 있음.'},
+  swordsman: {n:'검사',     s:'검사', c:5, d:'검사는 공격한 뒤 이동할 수 있음.'},
+  priest:    {n:'전투 사제', s:'사제', c:4, d:'전투 사제가 공격하거나 거점을 점령하면, 주머니에서 코인 하나를 뽑아 즉시 행동에 사용.'},
+};
+const UNIT_KEYS = Object.keys(U);
+// 드래프트 기본 티어(사람 고수 의견 기준). 절대 기준이 아니라 참고값: 상성·궁합·무작위성이 함께 선택을 정함.
+// 최상 = 광전사·전투 사제·용병·검사·경기병, 상 = 신호수·정찰병, 최하 = 보병
+const AI_PICK = {berserker:8,priest:8,mercenary:8,swordsman:8,lightcav:8,ensign:7,scout:7,cavalry:6.5,knight:6,crossbow:6,royalguard:6,marshall:6,archer:6,lancer:5.5,pikeman:5.5,footman:3};
+const DRAFT_PIKE_PREY=['priest','berserker'], DRAFT_RANGED=['archer','crossbow'];   // 파이크병이 잡는 군사 / 파이크병이 약한 원거리
+const DRAFT_SYNERGY=[['berserker','ensign',1.5]];                                   // 같이 가지면 좋은 궁합 [군사, 군사, 가산점] — 여기에 추가
+const DRAFT_COUNTER=1.5, DRAFT_TEMP=0.9, DRAFT_DUD=4.5, DRAFT_DUD_BAN=9, DRAFT_OWN_FIRST=1.5;
+
+// ---- board ----
+const R = 3;
+const DIRS = [[1,0],[1,-1],[0,-1],[-1,0],[-1,1],[0,1]];
+const key = (q,r)=>q+','+r;
+const parse = k=>k.split(',').map(Number);
+const HEXES = [];
+for (let q=-R;q<=R;q++) for (let r=-R;r<=R;r++) if (Math.abs(q+r)<=R) HEXES.push(key(q,r));
+const HEXSET = new Set(HEXES);
+const NB = {};
+for (const h of HEXES){ const [q,r]=parse(h); NB[h]=DIRS.map(([a,b])=>key(q+a,r+b)).filter(x=>HEXSET.has(x)); }
+// 거리·직선·한칸이동을 미리 계산해 둠 (속도)
+const _D={}, _L={}, _ST={};
+for(const a of HEXES){ const [q1,r1]=parse(a); _D[a]={}; _L[a]={}; _ST[a]=[];
+  for(const b of HEXES){ const [q2,r2]=parse(b); _D[a][b]=(Math.abs(q1-q2)+Math.abs(r1-r2)+Math.abs(q1+r1-q2-r2))/2; _L[a][b]=q1===q2||r1===r2||(q1+r1)===(q2+r2); }
+  for(let d=0;d<6;d++){ _ST[a][d]=[]; for(let n=1;n<=3;n++) _ST[a][d][n]=key(q1+DIRS[d][0]*n, r1+DIRS[d][1]*n); } }
+function dist(a,b){ return _D[a][b]; }
+function step(h,d,n){ return _ST[h][d][n]; }
+function inLine(a,b){ return _L[a][b]; }
+// 실물 2인 보드: 평평한 윗변 육각형, 7열(4-5-6-7-6-5-4) 37칸, 기지 2+2, 중립 6
+const BASES = [[key(1,2),key(-2,3)],[key(-1,-2),key(2,-3)]];   // 0 = 나(아래), 1 = AI(위)
+const NEUTRAL = [key(-2,0),key(2,0),key(-3,2),key(3,-2),key(-1,1),key(1,-1)];
+const LOCS = [...BASES[0],...BASES[1],...NEUTRAL];
+const LOCSET = new Set(LOCS);
+const WIN = 6;
+const ALL = ['move','attack','control'];
+
+let LOG = [];
+function L(S,msg){ if(!S.sim&&!S.quiet) LOG.push(msg); }
+// 게임 진행(주머니 섞기·뽑기)은 시드 고정 난수 → 기보로 똑같이 재생 가능. AI 내부 계산은 Math.random.
+// 난수 상태를 S.rs에 저장 → 실행취소/기보 재생 시 똑같은 순서로 뽑힘
+function srand(S){ let a=S.rs|0; a=a+0x6D2B79F5|0; S.rs=a; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return((t^t>>>14)>>>0)/4294967296; }
+function shuffle(a,rnd=Math.random){ for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
+const nm = t => t==='royal' ? '국왕 코인' : U[t].n;
+let NAMES=['나','AI'], HIDE_FD=false;   // 온라인 1대1에서는 화면 쪽이 이름 표지와 뒷면 코인 비공개 여부를 바꿈
+const who = pl => NAMES[pl];
+
+function newGame(types0, types1, firstInit, seed){
+  if(seed==null) seed=(Math.random()*2**31)|0;
+  const S = {seed,rs:seed,dead:[{},{}],units:[],nid:1,control:{},p:[],init:firstInit,initClaimed:false,cur:firstInit,pq:[],round:1,winner:null,bonus:[0,0],sim:false};
+  for (const l of LOCS) S.control[l]=-1;
+  for (const pl of [0,1]) for (const b of BASES[pl]) S.control[b]=pl;
+  [types0,types1].forEach((types,pl)=>{
+    const P={types:[...types],bag:['royal'],hand:[],disc:[],supply:{}};
+    for (const t of types){ P.bag.push(t,t); P.supply[t]=U[t].c-2; }
+    shuffle(P.bag,()=>srand(S)); S.p.push(P);
+  });
+  draw(S,0,3); draw(S,1,3);
+  return S;
+}
+function draw(S,pl,n){
+  const P=S.p[pl]; let got=[];
+  for(let i=0;i<n;i++){
+    if(!P.bag.length){ if(!P.disc.length) break; P.bag=shuffle(P.disc.map(d=>d.t),(S.sim||S.quiet)?Math.random:()=>srand(S)); P.disc=[]; }
+    const c=P.bag.pop(); P.hand.push(c); got.push(c);
+  }
+  return got;
+}
+const getU = (S,id)=>S.units.find(u=>u.id===id);
+const unitAt = (S,h)=>S.units.find(u=>u.h===h);
+const isEmpty = (S,h)=>!S.units.some(u=>u.h===h);
+const myUnits = (S,pl,t)=>S.units.filter(u=>u.owner===pl&&u.type===t);
+const canHit = (a,t)=>t.type!=='knight'||a.coins>=2;
+
+function maneuvers(S,u,allowed){
+  const out=[];
+  if(allowed.includes('move')) for(const n of NB[u.h]) if(isEmpty(S,n)) out.push({kind:'move',uid:u.id,to:n,path:[u.h,n]});
+  if(allowed.includes('control')&&LOCSET.has(u.h)&&S.control[u.h]!==u.owner) out.push({kind:'control',uid:u.id,path:[u.h]});
+  if(allowed.includes('attack')&&u.type!=='archer'&&u.type!=='lancer')
+    for(const n of NB[u.h]){ const t=unitAt(S,n); if(t&&t.owner!==u.owner&&canHit(u,t)) out.push({kind:'attack',uid:u.id,tid:t.id,path:[u.h,n]}); }
+  return out;
+}
+
+function legal(S){
+  const pl=S.cur, P=S.p[pl], pd=S.pq[0];
+  if(pd&&pd.type==='man'){
+    const u=getU(S,pd.uid);
+    const acts=u?maneuvers(S,u,pd.allowed).map(a=>Object.assign(a,{fu:true})):[];
+    acts.push({kind:'skip',fu:true,path:[]});
+    return acts;
+  }
+  const coins = pd&&pd.type==='forced' ? [pd.coin] : [...new Set(P.hand)];
+  const out=[];
+  for(const c of coins) out.push(...coinActions(S,pl,c));
+  return out;
+}
+
+function coinActions(S,pl,c){
+  const P=S.p[pl], out=[];
+  const A=o=>{o.coin=c; out.push(o);};
+  A({kind:'pass',path:[]});
+  if(S.init!==pl&&!S.initClaimed) A({kind:'init',path:[]});
+  for(const t of P.types) if(P.supply[t]>0) A({kind:'recruit',rt:t,path:[]});
+  if(c==='royal'){
+    const rg=myUnits(S,pl,'royalguard')[0];
+    if(rg){ const seen=new Set();
+      for(const n of NB[rg.h]) if(isEmpty(S,n)){ seen.add(n); for(const m of NB[n]) if(m!==rg.h&&isEmpty(S,m)) seen.add(m); }
+      for(const h of seen) if(LOCSET.has(h)&&S.control[h]===pl) A({kind:'rgmove',uid:rg.id,to:h,path:[rg.h,h]}); }
+    return out;
+  }
+  const us=myUnits(S,pl,c);
+  if(us.length < (c==='footman'?2:1)){
+    const cand=new Set();
+    for(const l of LOCS) if(S.control[l]===pl&&isEmpty(S,l)) cand.add(l);
+    if(c==='scout') for(const f of S.units) if(f.owner===pl) for(const n of NB[f.h]) if(isEmpty(S,n)) cand.add(n);
+    for(const h of cand) A({kind:'deploy',h,path:[h]});
+  }
+  if(c==='footman'&&us.length===2) A({kind:'tac',tk:'footman',path:[]});
+  for(const u of us){
+    A({kind:'bolster',uid:u.id,path:[u.h]});
+    for(const m of maneuvers(S,u,ALL)) A(m);
+    switch(c){
+      case 'archer':
+        for(const t of S.units) if(t.owner!==pl&&dist(u.h,t.h)===2&&canHit(u,t)) A({kind:'tac',tk:'ranged',uid:u.id,tid:t.id,path:[u.h,t.h]});
+        break;
+      case 'crossbow':
+        for(let d=0;d<6;d++){ const m=step(u.h,d,1), f=step(u.h,d,2);
+          if(HEXSET.has(f)&&isEmpty(S,m)){ const t=unitAt(S,f); if(t&&t.owner!==pl&&canHit(u,t)) A({kind:'tac',tk:'ranged',uid:u.id,tid:t.id,path:[u.h,f]}); } }
+        break;
+      case 'cavalry':
+        for(const n of NB[u.h]) if(isEmpty(S,n)) for(const m of NB[n]){ const t=unitAt(S,m);
+          if(t&&t.owner!==pl&&canHit(u,t)) A({kind:'tac',tk:'moveatk',uid:u.id,to:n,tid:t.id,path:[u.h,n,m]}); }
+        break;
+      case 'lancer':
+        for(let d=0;d<6;d++) for(let k=1;k<=2;k++){
+          const to=step(u.h,d,k); if(!HEXSET.has(to)||!isEmpty(S,to)) break;
+          const m=step(u.h,d,k+1); const t=HEXSET.has(m)&&unitAt(S,m);
+          if(t&&t.owner!==pl&&canHit(u,t)) A({kind:'tac',tk:'moveatk',uid:u.id,to,tid:t.id,path:[u.h,to,m]});
+        }
+        break;
+      case 'lightcav': {
+        const seen=new Set();
+        for(const n of NB[u.h]) if(isEmpty(S,n)){ seen.add(n); for(const m of NB[n]) if(m!==u.h&&isEmpty(S,m)) seen.add(m); }
+        for(const h of seen) A({kind:'tac',tk:'move',uid:u.id,to:h,path:[u.h,h]});
+        break; }
+      case 'ensign':
+        for(const f of S.units) if(f.owner===pl&&f.id!==u.id&&dist(f.h,u.h)<=2)
+          for(const n of NB[f.h]) if(isEmpty(S,n)&&dist(n,u.h)<=2) A({kind:'tac',tk:'ensign',uid:u.id,mid:f.id,to:n,path:[f.h,n]});
+        break;
+      case 'marshall':
+        for(const f of S.units) if(f.owner===pl&&f.id!==u.id&&dist(f.h,u.h)<=2&&f.type!=='archer'&&f.type!=='lancer')
+          for(const n of NB[f.h]){ const t=unitAt(S,n); if(t&&t.owner!==pl&&canHit(f,t)) A({kind:'tac',tk:'marshall',uid:u.id,aid:f.id,tid:t.id,path:[f.h,n]}); }
+        break;
+    }
+  }
+  return out;
+}
+
+function fastClone(S){
+  return {seed:S.seed,rs:S.rs,dead:[Object.assign({},S.dead[0]),Object.assign({},S.dead[1])],
+    units:S.units.map(u=>({id:u.id,owner:u.owner,type:u.type,h:u.h,coins:u.coins})),nid:S.nid,control:Object.assign({},S.control),
+    p:S.p.map(P=>({types:P.types,bag:P.bag.slice(),hand:P.hand.slice(),disc:P.disc.slice(),supply:Object.assign({},P.supply)})),
+    init:S.init,initClaimed:S.initClaimed,cur:S.cur,pq:S.pq.slice(),round:S.round,winner:S.winner,bonus:S.bonus.slice(),sim:S.sim,quiet:S.quiet};
+}
+function clone(S){ const c=fastClone(S); c.sim=true; return c; }
+
+function dmg(S,u,fromPike){
+  const P=S.p[u.owner];
+  if(!fromPike&&u.type==='royalguard'&&P.supply.royalguard>0){
+    P.supply.royalguard--; S.dead[u.owner].royalguard=(S.dead[u.owner].royalguard||0)+1; L(S,`  ↳ ${who(u.owner)}의 왕실 근위대: 공급처 코인을 대신 제거`); return;
+  }
+  u.coins--; S.dead[u.owner][u.type]=(S.dead[u.owner][u.type]||0)+1;
+  if(u.coins<=0){ S.units=S.units.filter(x=>x!==u); L(S,`  ↳ ${who(u.owner)}의 ${U[u.type].n} 격파!`); }
+}
+function hit(S,a,t){
+  if(t.type==='pikeman'&&dist(a.h,t.h)===1){ L(S,`  ↳ 파이크병 반격: ${who(a.owner)}의 ${U[a.type].n} 코인 -1`); dmg(S,a,true); }
+  dmg(S,t,false);
+}
+
+function trig(S,u,what,newP,noTrig){
+  if(noTrig||!S.units.includes(u)) return;
+  if(u.type==='berserker'&&u.coins>=2) newP.push({type:'man',uid:u.id,allowed:ALL,cost:'bers',why:'광전사 추가 작전 (증원 코인 1개를 버림)'});
+  if(u.type==='swordsman'&&what==='attack') newP.push({type:'man',uid:u.id,allowed:['move'],noTrig:true,why:'검사: 공격 후 이동'});
+  if(u.type==='priest'&&(what==='attack'||what==='control')){
+    if(S.sim){ S.bonus[u.owner]+=14; return; }
+    const got=draw(S,u.owner,1);
+    if(got.length){ newP.push({type:'forced',coin:got[0]}); L(S,`  ↳ 전투 사제: 코인 1개를 뽑아 즉시 사용`); }
+  }
+}
+
+function doManeuver(S,a,newP,noTrig){
+  const u=a.uid!=null?getU(S,a.uid):null;
+  switch(a.kind){
+    case 'move': u.h=a.to; trig(S,u,'move',newP,noTrig); break;
+    case 'control': S.control[u.h]=u.owner; trig(S,u,'control',newP,noTrig); break;
+    case 'attack': hit(S,u,getU(S,a.tid)); trig(S,u,'attack',newP,noTrig); break;
+    case 'tac':
+      switch(a.tk){
+        case 'ranged': hit(S,u,getU(S,a.tid)); break;
+        case 'moveatk': u.h=a.to; hit(S,u,getU(S,a.tid)); break;
+        case 'move': u.h=a.to; break;
+        case 'ensign': { const m=getU(S,a.mid); m.h=a.to; trig(S,m,'move',newP,false); break; }
+        case 'marshall': { const f=getU(S,a.aid); hit(S,f,getU(S,a.tid)); trig(S,f,'attack',newP,false); break; }
+        case 'footman': for(const f of myUnits(S,S.cur,'footman')) newP.push({type:'man',uid:f.id,allowed:ALL,noTrig:true,why:'보병 전술: 보병마다 작전 1회'}); break;
+      }
+  }
+}
+
+function apply(S,a){
+  const pl=S.cur, P=S.p[pl], newP=[];
+  if(a.fu){
+    const pd=S.pq.shift();
+    if(a.kind!=='skip'){
+      const u=getU(S,a.uid);
+      if(pd.cost==='bers'){ u.coins--; P.disc.push({t:'berserker',up:true}); }  // 공식 FAQ: 앞면으로 버림 더미로
+      doManeuver(S,a,newP,!!pd.noTrig);
+    }
+  } else {
+    if(S.pq[0]&&S.pq[0].type==='forced') S.pq.shift();
+    P.hand.splice(P.hand.indexOf(a.coin),1);
+    switch(a.kind){
+      case 'pass': P.disc.push({t:a.coin,up:false}); break;
+      case 'init': P.disc.push({t:a.coin,up:false}); S.init=pl; S.initClaimed=true; break;
+      case 'recruit':
+        P.disc.push({t:a.coin,up:false}); P.supply[a.rt]--; P.disc.push({t:a.rt,up:true});
+        if(a.rt==='mercenary'){ const m=myUnits(S,pl,'mercenary')[0]; if(m) newP.push({type:'man',uid:m.id,allowed:ALL,noTrig:true,why:'용병 모집: 용병에게 작전 지시'}); }
+        break;
+      case 'deploy': S.units.push({id:S.nid++,owner:pl,type:a.coin,h:a.h,coins:1}); break;
+      case 'bolster': getU(S,a.uid).coins++; break;
+      case 'rgmove': P.disc.push({t:'royal',up:true}); getU(S,a.uid).h=a.to; break;
+      default: P.disc.push({t:a.coin,up:true}); doManeuver(S,a,newP,false);
+    }
+  }
+  S.pq.unshift(...newP);
+  while(S.pq.length&&S.pq[0].type==='man'&&!getU(S,S.pq[0].uid)) S.pq.shift();
+  for(const p of [0,1]) if(LOCS.filter(l=>S.control[l]===p).length>=WIN) S.winner=p;
+  if(!S.sim&&S.winner==null&&!S.pq.length) nextTurn(S);
+}
+
+function nextTurn(S){
+  const o=1-S.cur;
+  if(S.p[o].hand.length) S.cur=o;
+  else if(S.p[S.cur].hand.length) {}
+  else {
+    S.round++; S.initClaimed=false; draw(S,0,3); draw(S,1,3); S.cur=S.init;
+    L(S,`━━ ${S.round}라운드 시작 (선공: ${who(S.init)}) ━━`);
+  }
+}
+
+function describe(S,a){
+  const pl=S.cur, w=who(pl), g=id=>{const u=getU(S,id);return u?U[u.type].n:'?';};
+  const hidden = pl===1||HIDE_FD; // AI(온라인에서는 양쪽 모두)의 뒷면 코인은 공개하지 않음
+  const fd = hidden||!a.coin ? '코인 1개를 뒷면으로 버리고' : `${a.coin==='royal'?'국왕 코인':nm(a.coin)+' 코인'}을 뒷면으로 버리고`;
+  switch(a.kind){
+    case 'pass': return `${w}: ${fd} 패스`;
+    case 'init': return `${w}: ${fd} 선공 표시를 가져옴`;
+    case 'recruit': return `${w}: ${fd} ${U[a.rt].n} 모집`;
+    case 'deploy': return `${w}: ${U[a.coin].n} 배치`;
+    case 'bolster': return `${w}: ${U[a.coin].n} 증원`;
+    case 'rgmove': return `${w}: 국왕 코인으로 왕실 근위대 이동`;
+    case 'move': return `${w}: ${g(a.uid)} 이동`;
+    case 'control': return `${w}: ${g(a.uid)} 거점 점령`;
+    case 'attack': return `${w}: ${g(a.uid)} → ${g(a.tid)} 공격`;
+    case 'skip': return `${w}: 추가 행동 생략`;
+    case 'tac':
+      switch(a.tk){
+        case 'ranged': return `${w}: ${g(a.uid)} 원거리 공격 → ${g(a.tid)}`;
+        case 'moveatk': return `${w}: ${g(a.uid)} 돌격(이동 후 공격) → ${g(a.tid)}`;
+        case 'move': return `${w}: 경기병 2칸 이동`;
+        case 'ensign': return `${w}: 기수 전술로 ${g(a.mid)} 이동`;
+        case 'marshall': return `${w}: 원수 지휘 — ${g(a.aid)} → ${g(a.tid)} 공격`;
+        case 'footman': return `${w}: 보병 전술 (보병마다 작전)`;
+      }
+  }
+  return w+': ?';
+}
+
+// ===================== 기보 =====================
+const actKey=a=>[a.kind,a.coin||'',a.rt||'',a.tk||'',a.fu?1:0,(a.path||[]).join('|')].join('/');
+function findAct(S,k){ return legal(S).find(a=>actKey(a)===k); }
+
+// ===================== AI =====================
+function pHas(S,me,owner,t){
+  const P=S.p[owner];
+  if(owner===me){
+    if(P.hand.includes(t)) return 0.95;
+    if(!EW[me].ownPool) return 0.3;
+    // 코인이 순환 중에 없으면 그 군사는 사실상 못 움직임(모집해야 함) → 낮게
+    const pool=[...P.bag,...P.disc.map(d=>d.t)], N=pool.length; if(!N) return 0.05;
+    const k=pool.filter(x=>x===t).length;
+    return Math.max(0.05,(1-Math.pow(1-k/N,3))*0.6);
+  }
+  // 공개 정보만 사용: (보유 코인 - 보드 - 앞면 버림) = 주머니+손+뒷면버림 속 개수
+  const pool=[...P.bag,...P.hand,...P.disc.filter(d=>!d.up).map(d=>d.t)];
+  const N=pool.length; if(!N) return 0;
+  const k=pool.filter(x=>x===t).length;
+  const h=P.hand.length||3, f=P.hand.length?1:0.6;
+  return (1-Math.pow(1-k/N,h))*f;
+}
+// 이 군사를 다음 차례에 움직일 수 있을 확률 (용병은 아무 코인으로 모집해도 작전 가능)
+function pAct(S,me,u,W){
+  let p=pHas(S,me,u.owner,u.type);
+  if(W.mercFix&&u.type==='mercenary'&&S.p[u.owner].supply.mercenary>0){
+    const P=S.p[u.owner]; const any= u.owner===me ? (P.hand.length?0.95:0.35) : (P.hand.length?0.95:0.6);
+    p=Math.max(p,any*W.mercP);
+  }
+  return p;
+}
+function threatTargets(S,A,W){
+  const res=[];
+  for(const t of S.units){
+    if(t.owner===A.owner||!canHit(A,t)) continue;
+    const d=dist(A.h,t.h); let ok;
+    switch(A.type){
+      case 'archer': ok=d===2; break;
+      case 'crossbow': ok=d===1||(d===2&&inLine(A.h,t.h)); break;
+      case 'cavalry': ok=d<=2; break;
+      case 'lancer': ok=(d===2||d===3)&&inLine(A.h,t.h); break;
+      case 'berserker': ok=d===1||(W&&W.bersReach&&A.coins>=2&&d===2); break;
+      default: ok=d===1;
+    }
+    if(ok) res.push(t);
+  }
+  return res;
+}
+// 평가 가중치 (자기대전으로 튜닝)
+const W0={ctrl:300,win5me:250,win5op:450,coin:22,coinX:8,unit:20,capBase:55,capP:170,capEnemy:1.4,capOp:1.15,distW:9,defend:25,
+  lossBase:22,lossKill:45,lossLoc:40,pike:24,thrMe:0.5,thrOp:0.9,circ:14,circX:5,init:12,vuln:0,types:0,handUse:0,center:0};
+// 자기대전 약 1000판×수백 회 튜닝 결과 (보통/어려움/고수가 사용, 쉬움은 W0)
+const WT={"ctrl":463.19,"win5me":610.67,"win5op":331.47,"coin":14.06,"coinX":10.08,"unit":38.87,"capBase":55,"capP":169.72,"capEnemy":1.4,"capOp":0.89,"distW":14.54,"defend":13.71,"lossBase":16.65,"lossKill":43.34,"lossLoc":40,"pike":26.67,"thrMe":0.5,"thrOp":0.9,"circ":6.21,"circX":5,"init":10.26,"vuln":106.67,"types":9.98,"handUse":5.06,"center":2,"mercFix":1,"bersReach":1,"mercP":0.9,"capOwn":150,"lossHold":150,"vuln2":0.5,"dev":30,"bersStack":1,"dead":20,"frozen":60,"priest2":1,"bersVuln":0.5,"mpVuln":3};
+let EW=[WT,WT];
+function evaluate(S,me){
+  const op=1-me, W=EW[me];
+  if(S.winner===me) return 1e6; if(S.winner===op) return -1e6;
+  let sc=0; const cnt=[0,0];
+  for(const l of LOCS) if(S.control[l]>=0) cnt[S.control[l]]++;
+  sc+=W.ctrl*(cnt[me]-cnt[op]);
+  if(cnt[op]>=WIN-1) sc-=W.win5op; if(cnt[me]>=WIN-1) sc+=W.win5me;
+  const occ={}; for(const u of S.units) occ[u.h]=u;
+  const typesOn=[new Set(),new Set()];
+  let circT=null;
+  if(W.frozen){ circT=[new Set(),new Set()]; for(const pl of [0,1]){ const P=S.p[pl]; for(const c of P.hand) circT[pl].add(c); for(const c of P.bag) circT[pl].add(c); for(const d of P.disc) circT[pl].add(d.t); } }
+  for(const u of S.units){
+    if(circT&&!circT[u.owner].has(u.type)) sc-=(u.owner===me?1:-1)*W.frozen;
+    const s=u.owner===me?1:-1; typesOn[u.owner].add(u.type);
+    sc+=s*(W.coin*Math.min(u.coins,3)+W.coinX*Math.max(0,u.coins-3)+W.unit);
+    if(LOCSET.has(u.h)&&S.control[u.h]!==u.owner){
+      const p=pAct(S,me,u,W);
+      sc+=s*(S.control[u.h]===1-u.owner?W.capEnemy:1)*(W.capBase+W.capP*p)*(u.owner===op?W.capOp:1)*(W.mpX&&cnt[u.owner]>=WIN-1?W.mpX:1);
+      if(W.capOwn&&S.control[u.h]===1-u.owner) sc+=s*W.capOwn*p;
+    } else {
+      let dm=8; for(const l of LOCS) if(S.control[l]!==u.owner){ const x=occ[l]; if(!x||x.owner!==u.owner) dm=Math.min(dm,dist(u.h,l)); }
+      sc-=s*W.distW*dm;
+    }
+    if(LOCSET.has(u.h)&&S.control[u.h]===u.owner){
+      if(S.units.some(e=>e.owner!==u.owner&&dist(e.h,u.h)<=2)) sc+=s*W.defend;
+    }
+    if(W.center) sc-=s*W.center*dist(u.h,'0,0');
+    const pu=pAct(S,me,u,W);
+    for(const t of threatTargets(S,u,W)){
+      const p=pu;
+      let hits=1;
+      if(W.bersStack&&u.type==='berserker') hits=Math.max(1,Math.min(t.coins,u.coins-(dist(u.h,t.h)===2?1:0)));
+      if(W.priest2&&u.type==='priest') hits=Math.min(t.coins,2);
+      const kill=hits>=t.coins;
+      let loss=W.lossBase*hits+(hits-1)*W.coin+(kill?W.lossKill+(LOCSET.has(t.h)?W.lossLoc:0):0);
+      if(W.lossHold&&kill&&LOCSET.has(t.h)&&S.control[t.h]===t.owner) loss+=W.lossHold;
+      if(W.priestThr&&u.type==='priest') loss+=W.priestThr;
+      if(t.type==='pikeman'&&dist(u.h,t.h)===1) loss-=W.pike;
+      sc+=s*p*loss*(u.owner===me?W.thrMe:W.thrOp);
+    }
+  }
+  // 비어 있는 내 거점 옆에 적 유닛 → 빼앗길 위험
+  if(W.vuln) for(const l of LOCS){ const c=S.control[l]; if(c<0||occ[l]) continue;
+    let risk=0; for(const e of S.units){ if(e.owner===c) continue; const d=dist(e.h,l);
+      if(d===1) risk=Math.max(risk,pAct(S,me,e,W));
+      else if(W.bersVuln&&e.type==='berserker'&&d<=e.coins) risk=Math.max(risk,(d<e.coins?1:W.bersVuln)*pAct(S,me,e,W));
+      else if(d===2&&W.vuln2) risk=Math.max(risk,W.vuln2*pAct(S,me,e,W)); }
+    sc+=(c===me?-1:1)*W.vuln*risk*(cnt[1-c]>=WIN-1?(W.mpX||W.mpVuln||1):1); }   // 상대가 승리 1곳 전이면 빈 거점을 내주는 것이 곧 패배
+  if(W.types) sc+=W.types*(typesOn[me].size-typesOn[op].size);
+  if(W.dev){ const n=[0,0]; for(const u of S.units) n[u.owner]++; sc+=W.dev*(Math.min(n[me],4)-Math.min(n[op],4)); }
+  if(W.handUse){ let k=0; for(const c of S.p[me].hand) if(typesOn[me].has(c)) k++; sc+=W.handUse*k; }
+  for(const pl of [0,1]){ const P=S.p[pl]; const circ=P.bag.length+P.hand.length+P.disc.length-1; sc+=(pl===me?1:-1)*(W.circ*Math.min(circ,7)+W.circX*Math.max(0,circ-7)); }
+  if(W.dead&&S.dead){ const dn=pl=>{ let n=0; const d=S.dead[pl]; if(d) for(const k in d) n+=d[k]; return n; }; sc+=W.dead*(dn(op)-dn(me)); }
+  if(S.init===me) sc+=W.init;
+  return sc+S.bonus[me]-S.bonus[op];
+}
+function simApply(S,a,me){
+  const c=clone(S); apply(c,a);
+  let guard=0;
+  while(c.pq.length&&c.pq[0].type==='man'&&c.winner==null&&guard++<8){
+    let best=null,bv=-Infinity;
+    for(const f of legal(c)){ const d=clone(c); apply(d,f); const v=evaluate(d,me); if(v>bv){bv=v;best=f;} }
+    apply(c,best);
+  }
+  return c;
+}
+function aiChoose(S,level){
+  const me=S.cur, acts=legal(S);
+  if(acts.length===1) return acts[0];
+  if(level==='easy'&&Math.random()<0.25) return acts[Math.floor(Math.random()*acts.length)];
+  let scored=acts.map(a=>{ const c=simApply(S,a,me); return {a,c,v:evaluate(c,me)}; });
+  if(level==='hard'&&!S.pq.length){
+    scored.sort((x,y)=>y.v-x.v);
+    const op=1-me;
+    scored=scored.slice(0,8);
+    for(const s of scored){
+      if(s.c.winner!=null) continue;
+      const hs=S.p[op].hand.length;
+      if(!hs){ // 상대가 이번 라운드에 더 행동 못함 → 내 다음 행동 고려
+        if(!s.c.p[me].hand.length) continue;
+        let b2=-Infinity; for(const a2 of legal(s.c)){ const v=evaluate(simApply(s.c,a2,me),me); if(v>b2) b2=v; }
+        s.v=0.4*s.v+0.6*Math.max(b2,s.v); continue;
+      }
+      // 상대 손패를 공개 정보로부터 무작위 추정(결정화)해서 최선 응수를 예측
+      let tot=0; const K=6;
+      for(let k=0;k<K;k++){
+        const c=clone(s.c); const P=c.p[op];
+        const pool=shuffle([...P.bag,...P.hand]);
+        P.hand=pool.slice(0,hs); P.bag=pool.slice(hs);
+        c.cur=op; c.pq=[];
+        let bv=-Infinity, worst=s.v;
+        for(const r of legal(c)){ const d=simApply(c,r,op); const v=evaluate(d,op); if(v>bv){bv=v;worst=evaluate(d,me);} }
+        tot+=worst;
+      }
+      s.v=0.6*s.v+0.4*(tot/K);
+    }
+  }
+  const noise=level==='easy'?160:level==='normal'?10:level==='greedy'?0:3;
+  const pp=EW[me].passPen||0;
+  for(const s of scored) s.v+=(Math.random()-0.5)*noise-(s.a.kind==='pass'?pp:0);
+  scored.sort((x,y)=>y.v-x.v);
+  return scored[0].a;
+}
+
+// ===== 롤아웃 탐색 (어려움/고수) =====
+// 상대 손패·주머니 순서를 공개 정보로 여러 번 무작위 가정(결정화)하고,
+// 이번 라운드 남은 부분 + 다음 라운드까지 양쪽 모두 '보통' AI로 끝까지 둬 본 뒤 결과를 평균.
+function determinize(S,me){
+  const c=fastClone(S); c.sim=false; c.quiet=true;
+  const op=1-me, P=c.p[op], hs=P.hand.length;
+  const pool=shuffle([...P.bag,...P.hand]); P.hand=pool.slice(0,hs); P.bag=pool.slice(hs);
+  shuffle(c.p[me].bag);
+  return c;
+}
+function rollout(S,a,me,hz=1,maxp=20,pol='normal'){
+  const c=determinize(S,me);
+  apply(c,a);
+  const endRound=c.round+hz; let plies=0;
+  while(c.winner==null&&c.round<=endRound&&plies<maxp){ apply(c,aiChoose(c,pol)); plies++; }
+  if(c.winner===me) return 3000; if(c.winner===1-me) return -3000;
+  return evaluate(c,me);
+}
+const SEARCH_PLAN={hard:[[8,5],[4,8],[2,10]], expert:[[16,16],[8,32],[3,64]], master:[[24,32],[12,64],[5,128]]};
+// 최강: 가상 대국을 다다음 라운드까지 진행 + 고수의 약 4배 횟수 (이전 최강 대비 단계별 61%·70%)
+const SEARCH_HZ={hard:[1,20],expert:[1,20],master:[2,40]};
+function* searchIter(S,level){
+  const me=S.cur, acts=legal(S);
+  if(acts.length===1) return acts[0];
+  let C=acts.map(a=>({a,v1:evaluate(simApply(S,a,me),me),n:0,sum:0}));
+  // 즉시 승리 수가 있으면 바로
+  const win=C.find(c=>c.v1>=1e6); if(win) return win.a;
+  const pp=EW[me].passPen||0;
+  const mean=c=>(c.n?c.sum/c.n:c.v1)-(c.a.kind==='pass'?pp:0);
+  for(const [keep,k] of SEARCH_PLAN[level]){
+    C.sort((x,y)=>mean(y)-mean(x)); C=C.slice(0,keep);
+    if(C.length===1) break;
+    const [hz,mp,pol]=SEARCH_HZ[level]||[1,20];
+    for(let j=0;j<k;j++) for(const c of C){ c.sum+=rollout(S,c.a,me,hz,mp,pol||'normal'); c.n++; yield; }
+  }
+  C.sort((x,y)=>mean(y)-mean(x));
+  return C[0].a;
+}
+
+// ===== 최강: 정보 집합 몬테카를로 트리 탐색 (ISMCTS) =====
+// 매 반복마다 상대 손패·주머니를 공개 정보 안에서 새로 가정하고, 내 수와 상대 수를 번갈아 트리로 펼침.
+// 잎에서는 짧게(이번 라운드 끝까지) 보통 AI로 둔 뒤 평가 함수로 승률 추정.
+// 트리 탐색(ISMCTS)은 시험해 봤지만 고수와 차이가 없어 쓰지 않음
+const MCTS_CFG={};
+function priorOrder(c,acts,pl){
+  const sc=acts.map(a=>({k:actKey(a),v:evaluate(simApply(c,a,pl),pl)}));
+  sc.sort((x,y)=>y.v-x.v); return sc.map(x=>x.k);
+}
+function leafValue(c,me,cfg){
+  let plies=0; const r0=c.round;
+  while(c.winner==null&&plies<cfg.leafPlies&&c.round===r0){ apply(c,aiChoose(c,'normal')); plies++; }
+  if(c.winner===me) return 1; if(c.winner===1-me) return 0;
+  return 1/(1+Math.exp(-evaluate(c,me)/cfg.scale));
+}
+function* mctsIter(S,level,opt={}){
+  const cfg=Object.assign({},MCTS_CFG[level],opt), me=S.cur;
+  const rootActs=legal(S);
+  if(rootActs.length===1) return rootActs[0];
+  // 즉시 승리
+  for(const a of rootActs){ const d=clone(S); apply(d,a); if(d.winner===me) return a; }
+  const root={n:0,ch:new Map(),order:null};
+  const t0=Date.now(); let it=0;
+  while(true){
+    if(cfg.iters?it>=cfg.iters:(Date.now()-t0>=cfg.ms)) break;
+    it++;
+    const c=determinize(S,me); let node=root; const path=[]; let depth=0;
+    while(c.winner==null&&depth<cfg.dmax){
+      const acts=legal(c), pl=c.cur;
+      if(!node.order) node.order=priorOrder(c,acts,pl);
+      const byK=new Map(acts.map(a=>[actKey(a),a]));
+      // 처음 보는 행동은 순서 뒤에 붙임
+      for(const k of byK.keys()) if(!node.order.includes(k)) node.order.push(k);
+      // 점진 확장: 방문 수에 따라 상위 K개만 후보
+      const K=Math.min(node.order.length, 2+Math.floor(Math.sqrt(node.n+1)*1.5));
+      const cand=[]; for(const k of node.order){ if(cand.length>=K) break; if(byK.has(k)) cand.push(k); }
+      if(!cand.length) break;
+      let pick=null, best=-1, expand=false;
+      for(const k of cand){ let ch=node.ch.get(k); if(!ch){ ch={n:0,w:0,av:0,ch:new Map(),order:null}; node.ch.set(k,ch); } ch.av++; }
+      for(const k of cand){ const ch=node.ch.get(k); if(ch.n===0){ pick=k; expand=true; break; } }
+      if(!pick) for(const k of cand){ const ch=node.ch.get(k);
+        const u=ch.w/ch.n+cfg.C*Math.sqrt(Math.log(ch.av)/ch.n); if(u>best){best=u;pick=k;} }
+      const ch=node.ch.get(pick);
+      apply(c,byK.get(pick)); path.push([ch,pl]); node.n++; node=ch; depth++;
+      if(expand) break;
+    }
+    const v= c.winner===me?1: c.winner===1-me?0: leafValue(c,me,cfg);
+    for(const [ch,pl] of path){ ch.n++; ch.w+= pl===me? v : 1-v; }
+    if(it%4===0) yield;
+  }
+  let bestK=null, bn=-1;
+  for(const a of rootActs){ const ch=root.ch.get(actKey(a)); if(ch&&ch.n>bn){bn=ch.n;bestK=actKey(a);} }
+  MCTS_LAST={iters:it,visits:bn};
+  return rootActs.find(a=>actKey(a)===bestK)||rootActs[0];
+}
+let MCTS_LAST=null;
+function aiChooseSync(S,level){
+  if(MCTS_CFG[level]){ const it=mctsIter(S,level); let r; while(!(r=it.next()).done){} return r.value; }
+  if(!SEARCH_PLAN[level]) return aiChoose(S,level);
+  const it=searchIter(S,level); let r;
+  while(!(r=it.next()).done){}
+  return r.value;
+}
+// 상성·궁합을 넣은 군사 가치: mine = 내가 가진 군사, theirs = 상대가 가진 군사
+function draftValue(t,mine,theirs){
+  let v=AI_PICK[t];
+  const n=(list,set)=>list.filter(x=>set.includes(x)).length;
+  if(t==='pikeman') v+=DRAFT_COUNTER*(n(theirs,DRAFT_PIKE_PREY)-n(theirs,DRAFT_RANGED));
+  if(DRAFT_RANGED.includes(t)&&theirs.includes('pikeman')) v+=DRAFT_COUNTER;
+  if(DRAFT_PIKE_PREY.includes(t)&&theirs.includes('pikeman')) v-=DRAFT_COUNTER;
+  if(mine.includes('pikeman')&&DRAFT_RANGED.includes(t)) v+=DRAFT_COUNTER/2;          // 내 파이크병을 쏠 군사를 상대에게 주지 않기
+  if(n(mine,DRAFT_PIKE_PREY)&&t==='pikeman') v+=DRAFT_COUNTER/2;                      // 내 사제·광전사의 천적을 상대에게 주지 않기
+  for(const [x,y,b] of DRAFT_SYNERGY){
+    const other=t===x?y:t===y?x:null; if(!other) continue;
+    if(mine.includes(other)) v+=b;                                                    // 내 궁합 완성
+    else if(theirs.includes(other)) v+=b/2;                                           // 상대 궁합 끊기
+  }
+  return v;
+}
+// 점수가 높을수록 자주 고르되 항상 같은 것만 고르지는 않음(점수 1 차이 ≈ 3배 확률)
+function draftSample(scored){
+  const mx=Math.max(...scored.map(x=>x.v)); const w=scored.map(x=>Math.exp((x.v-mx)/DRAFT_TEMP));
+  let r=Math.random()*w.reduce((a,b)=>a+b,0);
+  for(let i=0;i<scored.length;i++){ r-=w[i]; if(r<=0) return scored[i].t; }
+  return scored[scored.length-1].t;
+}
+// ctx: {phase:'ban'|'pick', aiFirst, mine, theirs}. ctx 없이 부르면 티어만으로 고름.
+function aiDraftPick(avail,ctx){
+  const c=ctx||{phase:'pick',mine:[],theirs:[]};
+  if(c.phase!=='ban') return draftSample(avail.map(t=>({t,v:draftValue(t,c.mine,c.theirs)})));
+  // 밴: 상대가 가져가면 아픈 군사일수록 높은 점수.
+  // 8종을 4개씩 나눠 가져 마지막 남는 1종은 선(先)이 떠안으므로, 내가 선이면 최하 티어 밴도 유력한 선택.
+  // 내가 선이면 가장 좋은 군사는 내 첫 선택감이라 밴 점수를 낮춤.
+  const top=avail.reduce((a,b)=>AI_PICK[a]>=AI_PICK[b]?a:b);
+  return draftSample(avail.map(t=>{
+    let v=AI_PICK[t];
+    if(c.aiFirst&&AI_PICK[t]<=DRAFT_DUD) v=DRAFT_DUD_BAN;
+    if(c.aiFirst&&t===top) v-=DRAFT_OWN_FIRST;
+    return {t,v};
+  }));
+}
+
+if(typeof module!=='undefined') module.exports={aiDraftPick,draftValue,AI_PICK,_rollout:rollout,WT,MCTS_CFG,mctsIter,getMctsLast:()=>MCTS_LAST,SEARCH_PLAN,SEARCH_HZ,W0,setEW:(a,b)=>{EW=[a,b];},getEW:()=>EW,nextTurn,actKey,findAct,aiChooseSync,searchIter,U,UNIT_KEYS,newGame,legal,apply,aiChoose,describe,LOCS,LOG:()=>LOG,shuffle,aiDraftPick};
+
+</script>
+<script>
+// 48x48 실루엣 아이콘 (자체 제작). 소재만 실물과 맞춤: cc=아이콘색, bg=코인 바탕색(뚫린 부분)
+const HORSE=cc=>`<path d="M6 14L13 6L15 1.5L17.5 5.5C23 7 27 11 28.5 16C33 18 37 22 38 28L37.5 34L39.5 44L35.5 45L33.5 37L31 33L30 38L32 45.5H28L25.5 37L25 31C22 30.5 20 29 19 27L16.5 30L13.5 35.5L10.5 34L13 28L15 24.5L11 25L8.5 29.5L5.5 27.5L8.5 21.5L15 20C15.5 17.5 15 16 14 14.5L9.5 17.5Z" fill="${cc}"/><path d="M37 26.5C44 26.5 47 33 44 41" fill="none" stroke="${cc}" stroke-width="3" stroke-linecap="round"/>`;
+const ICON2={
+ knight:(cc,bg)=>`<rect x="14" y="3" width="13" height="13" rx="3" fill="${cc}"/><rect x="16" y="8" width="9" height="2.2" fill="${bg}"/><path d="M11 18H30L32 33H27L28 45H22.5L20.5 35L18.5 45H13L14 33H9Z" fill="${cc}"/><path d="M6 14V34" stroke="${cc}" stroke-width="2.6" stroke-linecap="round"/><path d="M3 30H9" stroke="${cc}" stroke-width="2.2" stroke-linecap="round"/><circle cx="33" cy="29" r="11.5" fill="${cc}" stroke="${bg}" stroke-width="1.6"/><circle cx="33" cy="25.5" r="3.6" fill="none" stroke="${bg}" stroke-width="1.5"/><circle cx="29.8" cy="31" r="3.6" fill="none" stroke="${bg}" stroke-width="1.5"/><circle cx="36.2" cy="31" r="3.6" fill="none" stroke="${bg}" stroke-width="1.5"/>`,
+ footman:(cc,bg)=>`<path d="M11 9V45" stroke="${cc}" stroke-width="2.4" stroke-linecap="round"/><path d="M11 1L14.5 9H7.5Z" fill="${cc}"/><path d="M17 9A5.5 5.5 0 0 1 28 9V13H17Z" fill="${cc}"/><path d="M15 15H29L30 32H26.5L27.5 45H23L22 35L21 45H16.5L17.5 32H14Z" fill="${cc}"/><path d="M27 17H44V27C44 34 39.5 38.5 35.5 41C31.5 38.5 27 34 27 27Z" fill="${cc}" stroke="${bg}" stroke-width="1.6"/><path d="M35.5 20V37M30 27H41" stroke="${bg}" stroke-width="1.8"/>`,
+ swordsman:(cc,bg)=>`<g fill="${cc}"><g transform="rotate(45 24 24)"><path d="M24 -4L27 1V29H21V1Z"/><rect x="15" y="29" width="18" height="3.6" rx="1.8"/><rect x="22" y="32.6" width="4" height="8"/><circle cx="24" cy="42.5" r="2.8"/></g><g transform="rotate(-45 24 24)"><path d="M24 -4L27 1V29H21V1Z" stroke="${bg}" stroke-width="1.2"/><rect x="15" y="29" width="18" height="3.6" rx="1.8"/><rect x="22" y="32.6" width="4" height="8"/><circle cx="24" cy="42.5" r="2.8"/></g></g>`,
+ cavalry:(cc,bg)=>HORSE(cc),
+ lightcav:(cc,bg)=>`<g transform="translate(48,0) scale(-1,1)">${HORSE(cc)}</g>`,
+ lancer:(cc,bg)=>`<path d="M11 29C11 25 15 24 19 24H29C32 24 33 20 35 17L39.5 14.5L40.5 18.5L44 21.5L42 24.5L38 23L36 29C36 32 35 34 33 35L35.5 46H32L29 36H20L17 46H13.5L15 35C12.5 34 11 32 11 29Z" fill="${cc}"/><path d="M11.5 28C7 29 6 34 7.5 38" fill="none" stroke="${cc}" stroke-width="2.4" stroke-linecap="round"/><circle cx="24" cy="7" r="4" fill="${cc}"/><path d="M20 12H28L30 25H19Z" fill="${cc}"/><path d="M3 19L41 13" stroke="${cc}" stroke-width="2.4" stroke-linecap="round"/><path d="M47 12L40 9.8L40.8 16Z" fill="${cc}"/>`,
+ archer:(cc,bg)=>`<path d="M22 3C40 10 40 38 22 45" fill="none" stroke="${cc}" stroke-width="4.6" stroke-linecap="round"/><path d="M22 3L9 24L22 45" fill="none" stroke="${cc}" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 24H40" stroke="${cc}" stroke-width="2.8"/><path d="M47 24L38 18.5V29.5Z" fill="${cc}"/><path d="M9 24L4 19.5M9 24L4 28.5M13 24L8 19.5M13 24L8 28.5" stroke="${cc}" stroke-width="2.2" stroke-linecap="round"/>`,
+ crossbow:(cc,bg)=>`<path d="M5 19Q24 5 43 19" fill="none" stroke="${cc}" stroke-width="5" stroke-linecap="round"/><path d="M5 19L24 27L43 19" fill="none" stroke="${cc}" stroke-width="1.6"/><rect x="21" y="11" width="6" height="31" rx="2" fill="${cc}"/><path d="M24 2L28.5 10H19.5Z" fill="${cc}"/><rect x="16" y="35" width="16" height="5" rx="2" fill="${cc}"/>`,
+ scout:(cc,bg)=>`<path d="M3 13L11 9C13 5 19 4 22 8C30 10 37 17 41 27L47 37L38 33C33 36 26 36 21 33C15 30 13 24 13 16Z" fill="${cc}"/><circle cx="16.5" cy="10.5" r="1.5" fill="${bg}"/><path d="M22 20C27 21 32 25 35 30" fill="none" stroke="${bg}" stroke-width="1.6" stroke-linecap="round"/><path d="M22 33V39M27 34.5V39" stroke="${cc}" stroke-width="2.2"/><path d="M6 44L42 37" stroke="${cc}" stroke-width="3.4" stroke-linecap="round"/>`,
+ mercenary:(cc,bg)=>`<path d="M24 1L26.5 5V14H21.5V5Z" fill="${cc}"/><rect x="17" y="13" width="14" height="3" rx="1.5" fill="${cc}"/><path d="M19 18H29L27.5 22C34 25 37 31 35.5 37C34.5 41 31 43 24 43C17 43 13.5 41 12.5 37C11 31 14 25 20.5 22Z" fill="${cc}"/><path d="M18.5 22H29.5" stroke="${bg}" stroke-width="1.8" stroke-linecap="round"/><rect x="36" y="39" width="10" height="3" rx="1.5" fill="${cc}"/><rect x="38" y="34.5" width="9" height="3" rx="1.5" fill="${cc}"/><rect x="2" y="42" width="9" height="3" rx="1.5" fill="${cc}"/>`,
+ pikeman:(cc,bg)=>`<path d="M2 31L43 13" stroke="${cc}" stroke-width="2.6" stroke-linecap="round"/><path d="M47.5 11L39.5 10.5L42 17Z" fill="${cc}"/><path d="M16 8A5.5 5.5 0 0 1 27 8V12H16Z" fill="${cc}"/><path d="M14 14H28L30 31H26.5L28.5 45H23.5L22 35L20 45H15L17 31H13Z" fill="${cc}"/><path d="M24 17H37V35C37 40 33.5 43 30.5 44C27.5 43 24 40 24 35Z" fill="${cc}" stroke="${bg}" stroke-width="1.6"/><path d="M30.5 21V40" stroke="${bg}" stroke-width="1.6"/>`,
+ berserker:(cc,bg)=>`<path d="M12 45L33 6M36 45L15 6" stroke="${cc}" stroke-width="3.4" stroke-linecap="round"/><path d="M28 3C36 1 44 5 46 13C41 12 36 14 33 18Z" fill="${cc}"/><path d="M20 3C12 1 4 5 2 13C7 12 12 14 15 18Z" fill="${cc}"/><path d="M37 8C41 12 42 17 40 22L34 15Z" fill="${cc}"/><path d="M11 8C7 12 6 17 8 22L14 15Z" fill="${cc}"/>`,
+ priest:(cc,bg)=>`<circle cx="24" cy="24" r="21" fill="none" stroke="${cc}" stroke-width="2.4"/><path d="M24 24L16 5H32ZM24 24L16 43H32ZM24 24L5 16V32ZM24 24L43 16V32Z" fill="${cc}"/><circle cx="24" cy="24" r="6.5" fill="${cc}" stroke="${bg}" stroke-width="1.6"/><circle cx="24" cy="24" r="2.4" fill="${bg}"/><circle cx="24" cy="10" r="2" fill="${bg}"/><circle cx="24" cy="38" r="2" fill="${bg}"/><circle cx="10" cy="24" r="2" fill="${bg}"/><circle cx="38" cy="24" r="2" fill="${bg}"/>`,
+ royalguard:(cc,bg)=>`<path d="M12 4H18V9H21.5V4H26.5V9H30V4H36V15L33 18V33H38V40H10V33H15V18L12 15Z" fill="${cc}"/><path d="M21 40V31A3 3 0 0 1 27 31V40Z" fill="${bg}"/><rect x="22.5" y="20" width="3" height="5.5" rx="1.5" fill="${bg}"/><path d="M1 44.5H40" stroke="${cc}" stroke-width="2.4" stroke-linecap="round"/><path d="M47.5 44.5L39.5 41V48Z" fill="${cc}"/>`,
+ ensign:(cc,bg)=>`<path d="M10 3L15 46" stroke="${cc}" stroke-width="3.2" stroke-linecap="round"/><path d="M11 6C19 2 26 10 35 7C39 6 42 4 45 5C42 10 42 14 45 19C41 18 38 21 34 23C26 26 20 20 13 25Z" fill="${cc}"/><path d="M19 11C24 12 29 14 35 12" fill="none" stroke="${bg}" stroke-width="1.6" stroke-linecap="round"/>`,
+ marshall:(cc,bg)=>`<path d="M13 9C13 1 27 -1 31 5C27 4 24 5 22 8Z" fill="${cc}"/><path d="M14 9A7 7 0 0 1 28 9V15H14Z" fill="${cc}"/><rect x="16" y="9.5" width="10" height="2.2" fill="${bg}"/><path d="M11 17H30L34 10L32 3.5L37 2L40 11L33 23L33 34H28.5L29.5 46H23.5L21.5 37L19.5 46H13.5L14.5 34H10Z" fill="${cc}"/><circle cx="21" cy="26" r="6.5" fill="${cc}" stroke="${bg}" stroke-width="1.5"/><circle cx="21" cy="24" r="2.2" fill="none" stroke="${bg}" stroke-width="1.3"/><circle cx="19" cy="27.5" r="2.2" fill="none" stroke="${bg}" stroke-width="1.3"/><circle cx="23" cy="27.5" r="2.2" fill="none" stroke="${bg}" stroke-width="1.3"/>`,
+ royal:(cc,bg)=>`<path d="M6 36L3.5 13L15 22L24 6L33 22L44.5 13L42 36Z" fill="${cc}"/><rect x="6" y="38" width="36" height="5" rx="1.5" fill="${cc}"/><circle cx="24" cy="27" r="3" fill="${bg}"/><circle cx="14" cy="29" r="2" fill="${bg}"/><circle cx="34" cy="29" r="2" fill="${bg}"/>`,
+};
+// 군사별 고유 색: 사용자가 준 실물 사진에서 코인 바탕색을 뽑아 맞춤(사진 조명이 어두워 조금 밝게 보정). 국왕 코인은 금색.
+const COL={knight:'#1A8FA3',footman:'#1B8A72',swordsman:'#2F4B70',cavalry:'#B4752F',lightcav:'#5F9A45',lancer:'#B4472F',
+ archer:'#2E9470',crossbow:'#7E4544',scout:'#1479A6',mercenary:'#9A3524',pikeman:'#ADA54E',berserker:'#2F8F45',
+ priest:'#6B4A52',royalguard:'#C4625C',ensign:'#8FA83E',marshall:'#B5522E',royal:'#b8962e'};
+// 칩 모양 코인: 가장자리 줄무늬 + 안쪽 원판 + 아이콘 (+이름)
+function coinG(t,x,y,r,oc,label){
+  const base=COL[t], inner=r*0.7, C=2*Math.PI*r*0.85, d=C/16;
+  const icS=label?inner*1.32:inner*1.55, icY=label?y-r*0.14:y;
+  let g=`<circle cx="${x}" cy="${y}" r="${r}" fill="${base}" stroke="${oc||'rgba(0,0,0,.35)'}" stroke-width="${oc?r*0.16:1.2}"/>`
+   +`<circle cx="${x}" cy="${y}" r="${r*0.85}" fill="none" stroke="rgba(255,248,230,.9)" stroke-width="${r*0.14}" stroke-dasharray="${d.toFixed(2)} ${d.toFixed(2)}"/>`
+   +`<circle cx="${x}" cy="${y}" r="${inner}" fill="${base}" stroke="rgba(0,0,0,.28)" stroke-width="1"/>`
+   +`<ellipse cx="${x}" cy="${y-inner*0.45}" rx="${inner*0.75}" ry="${inner*0.35}" fill="#fff" opacity=".12"/>`
+   +`<g transform="translate(${x-icS/2},${icY-icS/2}) scale(${icS/48})">${ICON2[t]('#fff6e0',base)}</g>`;
+  if(label) g+=`<text x="${x}" y="${y+r*0.56}" text-anchor="middle" font-size="${r*(label.length>2?0.34:0.4)}" font-weight="800" fill="#fff6e0">${label}</text>`;
+  return g;
+}
+const coinSVG=(t,px,oc,label)=>`<svg viewBox="0 0 100 100" width="${px}" height="${px}" style="display:block">${coinG(t,50,50,label?47:46,oc,label)}</svg>`;
+
+const badge=(t,d=20)=>`<span class="badge2">${coinSVG(t,d)}</span>`;
+
+const SZ=34, SQ3=Math.sqrt(3);
+// 좁은 화면: 4인 전용 바깥 칸·테두리를 빼고 37칸만 꽉 차게 보여 줌 (칸이 약 1.5배 커짐)
+const COMPACT_MQ=matchMedia('(max-width:560px), (max-height:520px)');
+let CMP=COMPACT_MQ.matches;
+const VIEWBOX={wide:'-300 -240 600 480',compact:'-196 -214 392 428'};
+function applyViewBox(){ for(const id of ['board','fx']) document.getElementById(id).setAttribute('viewBox',CMP?VIEWBOX.compact:VIEWBOX.wide); }
+COMPACT_MQ.addEventListener('change',e=>{ CMP=e.matches; applyViewBox(); render(); });
+applyViewBox();
+// 세로가 짧은 휴대폰에서는 머리글이 한 줄이라 상태 문구를 줄여 씀
+const SHORT_MQ=matchMedia('(max-width:560px) and (max-height:720px)');
+SHORT_MQ.addEventListener('change',()=>renderStatus());
+const px=h=>{const [q,r]=parse(h);return [SZ*1.5*q, SZ*SQ3*(r+q/2)];};
+// 4인 전용(2인에서 미사용) 바깥 열 — 장식용
+const OUTER=[];for(const q of [4,5,-4,-5]){const n=Math.abs(q)===4?3:2;for(let i=0;i<n;i++){const off=Math.abs(q)===4?i-1:i-0.5;OUTER.push(key(q,Math.round(off-q/2)));}}
+let REC=null, GID=0, UNDO=[]; let S=null, LEVEL='normal', ui={coin:null,kind:null,prefix:[]}, lastPath=[], busy=false;
+
+// ---------------- setup / draft ----------------
+function showSetup(){
+  const ov=document.getElementById('overlay'); ov.style.display='flex';
+  if(NET.role) return showNetSetup(ov);
+  ov.innerHTML=`<div class="box"><h2 style="margin-top:0">새 게임</h2>
+  <div class="bar"><b>AI 난이도</b>
+   <select id="lvl"><option value="easy">쉬움</option><option value="normal">보통</option><option value="hard">어려움</option><option value="expert">고수</option><option value="master" selected>최강</option></select></div>
+  <p class="meta"><b>쉬움</b>: 연습용 · <b>보통</b>: 한 수 앞을 보는 AI(자기대전으로 다듬은 판세 평가) · <b>어려움</b>: 상대 손패를 여러 번 가정해 다음 라운드까지 가상으로 둬 보고 고름 · <b>고수</b>: 어려움보다 약 8배 많이 읽음(한 수에 1~2초) · <b>최강</b>: 가상 대국을 다다음 라운드까지 길게, 고수의 약 4배 횟수로 둬 봄(한 수에 약 4~7초).</p>
+  <p class="meta">유닛 구성 방식을 고르세요. <b>드래프트</b>는 16종 중 무작위 10종을 공개하고, 선부터 1개씩 밴한 뒤 남은 8종을 스네이크(선-후-후-선-선-후-후-선)로 4종씩 뽑습니다. 선은 첫 라운드 주도권을 가집니다.</p>
+  <div class="bar"><button class="pri" onclick="startRandom()">랜덤 배정으로 시작</button><button onclick="startDraft()">드래프트로 시작</button></div>
+  <hr class="sep"><h3 style="margin:0 0 6px">온라인 1대1</h3>
+  <p class="meta">다른 기기의 상대와 둡니다. 각자 자기 진영이 아래로 보이고, 손패는 자기 것만 보입니다. 한 명이 방을 만들고 코드를 알려 주면 상대가 그 코드로 참가합니다. (인터넷 필요)</p>
+  ${NET.err?`<p class="meta" style="color:var(--ai)">${esc(NET.err)}</p>`:''}
+  <div class="bar"><button onclick="netHost()">방 만들기</button><input id="joinCode" class="codein" maxlength="${NET_CODE_LEN}" placeholder="방 코드" aria-label="방 코드" autocapitalize="characters" autocomplete="off" spellcheck="false" value="${esc(JOIN_PREFILL)}"><button onclick="netJoin(document.getElementById('joinCode').value)">참가</button></div></div>`;
+}
+const pickLevel=()=>{ const el=document.getElementById('lvl'); LEVEL=NET.on?'pvp':el?el.value:LEVEL; };
+function startRandom(){
+  if(NET.on&&(NET.role!=='host'||!NET.linked)) return;
+  pickLevel();
+  const k=shuffle([...UNIT_KEYS]); begin(k.slice(0,4),k.slice(4,8));
+}
+let draft=null, FIRST=0;
+function startDraft(){
+  if(NET.on&&(NET.role!=='host'||!NET.linked)) return;
+  pickLevel();
+  FIRST=Math.random()<.5?0:1; const F=FIRST, X=1-F;
+  draft={pool:shuffle([...UNIT_KEYS]).slice(0,10),bans:[],picks:[[],[]],i:0,
+    steps:[['ban',F],['ban',X],['pick',F],['pick',X],['pick',X],['pick',F],['pick',F],['pick',X],['pick',X],['pick',F]]};
+  renderDraft(); netDraftSync(); advanceDraft();
+}
+function draftTaken(t){return draft.bans.some(b=>b.t===t)||draft.picks[0].includes(t)||draft.picks[1].includes(t);}
+function renderDraft(){
+  const ov=document.getElementById('overlay');
+  const st=draft.steps[draft.i]; const [ph,pl]=st||[];
+  const msg=!st?'드래프트 완료! 게임을 시작합니다…':pl===0?`<b style="color:var(--me)">내 차례</b> — ${ph==='ban'?'<b>밴</b>할 군사를 고르세요 (아무도 못 씀)':'가져올 군사를 고르세요'}`:`<b style="color:var(--ai)">${OPPN()}가 ${ph==='ban'?'밴':'선택'} 중…</b>`;
+  const dn=pl=>pl===0?'나':OPPN();
+  const bans=draft.bans.map(b=>`${dn(b.pl)}: ${U[b.t].n}`).join(', ')||'-';
+  ov.innerHTML=`<div class="box"><h2 style="margin-top:0">드래프트 — ${draft.i<2?'밴 단계':'선택 단계'} (${draft.i}/10)</h2>
+   <p class="meta">선: <b>${dn(FIRST)}</b> · 무작위 10종 중 선부터 1개씩 밴 → 남은 8종을 선-후-후-선-선-후-후-선 순서로 선택<br>${msg}</p>
+   <p class="meta">밴: ${bans}<br>나: ${draft.picks[0].map(t=>U[t].n).join(', ')||'-'} / ${OPPN()}: ${draft.picks[1].map(t=>U[t].n).join(', ')||'-'}</p>
+   <div class="grid">${draft.pool.map(t=>{const m=draft.picks[0].includes(t),a=draft.picks[1].includes(t),bn=draft.bans.some(b=>b.t===t);
+     return `<div class="pick ${bn?'ban':m?'mine':a?'ais':(pl!==0?'off':'')}" onclick="draftPick('${t}')"><div class="hd">${badge(t,50)}<div><b>${U[t].n}</b><br><span class="meta" style="margin:0">코인 ${U[t].c}${bn?' · 밴':''}</span></div></div>${U[t].d}</div>`}).join('')}</div></div>`;
+}
+function draftDo(t){
+  const [ph,pl]=draft.steps[draft.i];
+  if(ph==='ban') draft.bans.push({t,pl}); else draft.picks[pl].push(t);
+  draft.i++; renderDraft(); netDraftSync(); advanceDraft();
+}
+function draftPick(t){
+  const st=draft&&draft.steps[draft.i];
+  if(!st||st[1]!==0||draftTaken(t)) return;
+  if(NET.role==='guest') return netSend({t:'pick',unit:t});
+  draftDo(t);
+}
+function advanceDraft(){
+  if(draft.i>=draft.steps.length){ setTimeout(()=>begin(draft.picks[0],draft.picks[1],FIRST),700); return; }
+  const [ph,pl]=draft.steps[draft.i];
+  if(pl===1&&!NET.on) setTimeout(()=>{ const avail=draft.pool.filter(t=>!draftTaken(t)); draftDo(aiDraftPick(avail,{phase:ph,aiFirst:FIRST===1,mine:draft.picks[1],theirs:draft.picks[0]})); },600);
+}
+function begin(t0,t1,first){
+  document.getElementById('overlay').style.display='none';
+  LOG.length=0;
+  if(first==null) first=Math.random()<.5?0:1;
+  GID++; busy=false;
+  EW=[WT, LEVEL==='easy'?W0:WT];
+  S=newGame(t0,t1,first);
+  REC={v:2,id:Date.now(),date:new Date().toISOString(),seed:S.seed,level:LEVEL,t:[t0,t1],first,draft:draft&&draft.i>=10?{pool:draft.pool,bans:draft.bans}:null,a:[]};
+  LOG.push(NET.on?`━━ 1라운드 시작 (선: ${who(first)}) · 온라인 1대1 ━━`:`━━ 1라운드 시작 (선: ${who(first)}) · AI 난이도: ${{easy:'쉬움',normal:'보통',hard:'어려움',expert:'고수',master:'최강'}[LEVEL]} ━━`);
+  ui={coin:null,prefix:[]}; lastPath=[]; UNDO=[];
+  netSync(null); render(); loop();
+}
+
+// ---------------- turn loop ----------------
+function loop(){
+  if(!S||S.winner!=null){ render(); return; }
+  if(NET.role==='guest'){ render(); return; }
+  if(S.cur===1&&NET.on){   // 온라인: 상대의 행동을 기다림 (건너뛰기밖에 없으면 자동 처리)
+    const acts=legal(S);
+    if(acts.length===1&&acts[0].kind==='skip'){ recAct(acts[0]); apply(S,acts[0]); netSync(null); return loop(); }
+    busy=false; render(); return;
+  }
+  if(S.cur===1){
+    busy=true; render();
+    const deep=!!(SEARCH_PLAN[LEVEL]||MCTS_CFG[LEVEL]), g=GID, S0=S;
+    setTimeout(()=>{ if(g!==GID||S0!==S) return; runAI(S0,LEVEL,a=>{
+      if(g!==GID||S0!==S) return;   // 그사이 새 게임이 시작됐으면 버림
+      LOG.push(describe(S,a)); lastPath=a.path||[];
+      recAct(a); const fb=fxSnap(S), actor=S.cur, bers=a.fu&&S.pq[0]&&S.pq[0].cost==='bers'&&a.kind!=='skip'?S.pq[0].uid:null; apply(S,a); busy=false; render(); playFx(fb,fxSnap(S),a,actor,bers); loop();
+    }); }, deep?150:(S.pq.length?450:750));
+  } else {
+    const acts=legal(S);
+    if(acts.length===1&&acts[0].kind==='skip'){ recAct(acts[0]); apply(S,acts[0]); netSync(null); return loop(); }
+    const pd=S.pq[0];
+    const want=pd&&pd.type==='forced'?pd.coin:pd&&pd.type==='man'?'__fu':null;
+    if(want&&ui.coin!==want){ ui.coin=want; autoSelect(); }
+    render();
+  }
+}
+function runAI(S0,level,cb){
+  if(!SEARCH_PLAN[level]&&!MCTS_CFG[level]){ cb(aiChoose(S0,level)); return; }
+  const it=MCTS_CFG[level]?mctsIter(S0,level):searchIter(S0,level), g=GID;
+  const tick=()=>{ if(g!==GID||S0!==S) return; const t=performance.now(); let r;
+    while(performance.now()-t<30){ r=it.next(); if(r.done){ cb(r.value); return; } }
+    setTimeout(tick,0); };
+  tick();
+}
+function recAct(a){ if(REC){ REC.a.push(actKey(a)); setTimeout(saveRec,0); } }
+// ---- 기보 보관함: 매 판 자동 저장 (이 브라우저에만, 최근 100판) ----
+const RKEY='wc_records';
+function loadRecs(){ try{ return JSON.parse(localStorage.getItem(RKEY)||'[]'); }catch(e){ return []; } }
+function saveRec(){
+  if(!REC||!S||!REC.a.length) return;
+  try{
+    const list=loadRecs().filter(r=>r.id!==REC.id);
+    list.push({id:REC.id,date:REC.date,level:REC.level,winner:S.winner,round:S.round,score:[ctrl(0),ctrl(1)],moves:REC.a.length,code:encRec()});
+    while(list.length>100) list.shift();
+    localStorage.setItem(RKEY,JSON.stringify(list));
+  }catch(e){}
+}
+function encRec(){ const r=Object.assign({},REC,{winner:S?S.winner:null,round:S?S.round:null}); return 'WC1:'+btoa(unescape(encodeURIComponent(JSON.stringify(r)))); }
+const LVN={easy:'쉬움',normal:'보통',hard:'어려움',expert:'고수',master:'최강',pvp:'온라인'};
+let recSel=new Set();
+// 이전 버전에서 저장된 '마지막 한 판'을 보관함으로 옮김
+try{ const old=localStorage.getItem('wc_last_record'); if(old){ const r=JSON.parse(decodeURIComponent(escape(atob(old.replace(/^WC1:/,'')))));
+  const list=loadRecs(); const id=r.id||r.seed; if(!list.some(x=>x.id===id||x.code===old)){ list.unshift({id,date:r.date||new Date().toISOString(),level:r.level,winner:r.winner,round:r.round,score:null,moves:r.a.length,code:old}); localStorage.setItem(RKEY,JSON.stringify(list)); }
+  localStorage.removeItem('wc_last_record'); } }catch(e){}
+function showRecord(){
+  const list=loadRecs().slice().reverse();
+  if(!recSel.size) list.forEach(r=>recSel.add(r.id));
+  const ov=document.getElementById('overlay'); ov.style.display='flex';
+  const res=r=>r.winner===0?'<b style="color:var(--me)">승</b>':r.winner===1?'<b style="color:var(--ai)">패</b>':'<span class="meta">진행 중</span>';
+  const dt=d=>{const x=new Date(d);return `${x.getMonth()+1}/${x.getDate()} ${String(x.getHours()).padStart(2,'0')}:${String(x.getMinutes()).padStart(2,'0')}`;};
+  ov.innerHTML=`<div class="box"><h2 style="margin-top:0">기보 보관함 <span class="meta">(${list.length}판 · 이 브라우저에 자동 저장, 최근 100판)</span></h2>
+   ${list.length?`<p class="meta">보낼 판을 체크하고 <b>선택 복사</b>를 누른 뒤 Claude에게 붙여넣어 주세요. 여러 판은 한 줄에 하나씩 이어져 복사돼요.</p>
+   <div style="max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:10px">
+   <table class="ut rec" style="font-size:13px"><thead><tr><th><input type="checkbox" ${recSel.size===list.length?'checked':''} onchange="recAll(this.checked)"></th><th>날짜</th><th>난이도</th><th>결과</th><th>거점</th><th>라운드</th><th></th></tr></thead><tbody>
+   ${list.map(r=>`<tr><td style="text-align:center"><input type="checkbox" ${recSel.has(r.id)?'checked':''} onchange="recToggle(${r.id},this.checked)"></td><td>${dt(r.date)}</td><td>${LVN[r.level]||r.level}</td><td>${res(r)}</td><td style="text-align:center">${r.score?r.score.join(' : '):'-'}</td><td style="text-align:center">${r.round||'-'}</td>
+     <td><button onclick="recDel(${r.id})" title="이 기보 삭제">삭제</button></td></tr>`).join('')}
+   </tbody></table></div>
+   <textarea id="recbox" readonly style="position:absolute;left:-9999px;top:0"></textarea>
+   <div class="bar" style="margin-top:10px"><button class="pri" onclick="copyRec()">선택 복사 (${list.filter(r=>recSel.has(r.id)).length}판)</button><span id="cpmsg" class="meta"></span>`:'<p>아직 저장된 기보가 없어요. 게임을 두면 자동으로 쌓여요.</p><div class="bar">'}
+   <span style="flex:1"></span><button onclick="document.getElementById('overlay').style.display='none'">닫기</button></div></div>`;
+}
+function recAll(on){ recSel=new Set(on?loadRecs().map(r=>r.id):[-1]); showRecord(); }
+function recToggle(id,on){ if(on) recSel.add(id); else recSel.delete(id); recSel.delete(-1); if(!recSel.size) recSel.add(-1); showRecord(); }
+function recDel(id){ try{ localStorage.setItem(RKEY,JSON.stringify(loadRecs().filter(r=>r.id!==id))); }catch(e){} recSel.delete(id); showRecord(); }
+function copyRec(){
+  const txt=loadRecs().filter(r=>recSel.has(r.id)).map(r=>r.code).join('\n');
+  const t=document.getElementById('recbox'); t.value=txt; const msg=document.getElementById('cpmsg');
+  const ok=()=>{msg.textContent='복사됨! 채팅창에 붙여넣어 주세요.';};
+  const fallback=()=>{ t.style.cssText='width:100%;height:120px;font:11px monospace;margin-top:8px'; t.select(); try{ if(document.execCommand('copy')) return ok(); }catch(e){} msg.textContent='자동 복사가 막혔어요. 아래 상자를 전체 선택(Ctrl+A)해서 복사해 주세요.'; };
+  if(!txt){ msg.textContent='선택된 기보가 없어요.'; return; }
+  (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(ok,fallback);
+}
+// ---------------- 행동 효과 ----------------
+function fxSnap(S){ return {units:new Map(S.units.map(u=>[u.id,{h:u.h,coins:u.coins,owner:u.owner,type:u.type}])),control:Object.assign({},S.control),init:S.init,rg:[S.p[0].supply.royalguard,S.p[1].supply.royalguard]}; }
+function fxAdd(html,ms=1100){ const g=document.getElementById('fx'); if(!g) return; const w=document.createElementNS('http://www.w3.org/2000/svg','g'); w.innerHTML=html; g.appendChild(w); setTimeout(()=>w.remove(),ms); }
+function toast(msg,who){ const t=document.getElementById('toasts'); if(!t||!msg) return; const d=document.createElement('div'); d.className='toast '+(who===0?'me':who===1?'ai':''); d.textContent=msg; t.appendChild(d); while(t.children.length>3) t.firstChild.remove(); setTimeout(()=>d.remove(),1700); }
+const ownCol=o=>o===0?'#2f6fb3':'#b8372f';
+function fxText(h,txt,col,dy=0){ const [x,y]=px(h); fxAdd(`<text class="fx-float" x="${x}" y="${y-8+dy}" text-anchor="middle" font-size="15" font-weight="900" fill="${col}" stroke="#fff" stroke-width="3" style="paint-order:stroke">${txt}</text>`); }
+function fxRing(h,col,r=SZ*0.9){ const [x,y]=px(h); fxAdd(`<circle class="fx-ring" cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${col}" stroke-width="4"/>`); }
+function fxFlash(h,col){ const [x,y]=px(h); fxAdd(`<polygon class="fx-flash" points="${hexPts(x,y,SZ-1)}" fill="${col}"/>`); }
+function fxTrail(a,b,col,dash){ const [x1,y1]=px(a),[x2,y2]=px(b); fxAdd(`<line class="fx-trail" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="${dash?3:5}" stroke-linecap="round" ${dash?'stroke-dasharray="6 5"':''}/>`); }
+function playFx(B,A,a,actor,bers){
+  try{
+    const who=actor===0?'나':OPPN();
+    // 이동 (흔적 선)
+    for(const [id,u] of B.units){ const v=A.units.get(id); if(v&&v.h!==u.h){ fxTrail(u.h,v.h,ownCol(u.owner),true); fxRing(v.h,ownCol(u.owner),SZ*0.7); } }
+    // 공격 (공격한 쪽 → 맞은 쪽 선, 맞은 칸 붉게)
+    const hit=[];
+    for(const [id,u] of B.units){ const v=A.units.get(id); const lost=(v?v.coins:0)-u.coins+(id===bers?1:0);
+      if(!v) hit.push([u,'격파']); else if(lost<0) hit.push([u,String(lost)]); }
+    if(bers!=null){ const v=A.units.get(bers); if(v){ fxText(v.h,'추가 작전','#8e2f2f',-14); } }
+    const atkId=a.aid!=null?a.aid:a.uid, atk=atkId!=null?(A.units.get(atkId)||B.units.get(atkId)):null;
+    for(const [u,txt] of hit){
+      if(atk&&atk.h!==u.h) fxTrail(atk.h,u.h,'#c0392b',false);
+      fxFlash(u.h,'#e74c3c'); fxText(u.h,txt,'#c0392b');
+      if(txt==='격파') fxRing(u.h,'#c0392b',SZ*1.0);
+    }
+    if(hit.some(h=>h[1]==='격파')) toast(`${who}: ${hit.filter(h=>h[1]==='격파').map(h=>U[h[0].type].n+(h[0].owner===actor?'(아군)':'')).join(', ')} 격파`,actor);
+    // 왕실 근위대가 공급처 코인으로 막음
+    for(const pl of [0,1]) if(A.rg[pl]!=null&&B.rg[pl]!=null&&A.rg[pl]<B.rg[pl]&&a.kind!=='recruit'){ const rg=[...A.units.values()].find(v=>v.owner===pl&&v.type==='royalguard'); if(rg){ fxFlash(rg.h,'#e74c3c'); fxText(rg.h,'방어','#6f2d6b'); } }
+    // 점령
+    for(const l of LOCS) if(A.control[l]!==B.control[l]&&A.control[l]>=0){ fxRing(l,ownCol(A.control[l]),SZ*1.0); fxText(l,'점령',ownCol(A.control[l]),-6); toast(`${A.control[l]===0?'나':OPPN()}: 거점 점령 (${LOCS.filter(x=>A.control[x]===A.control[l]).length}/${WIN})`,A.control[l]); }
+    // 배치·증원
+    for(const [id,v] of A.units) if(!B.units.has(id)){ const [x,y]=px(v.h); fxAdd(`<circle class="fx-pop" cx="${x}" cy="${y}" r="${SZ*0.75}" fill="${ownCol(v.owner)}" fill-opacity=".25" stroke="${ownCol(v.owner)}" stroke-width="2"/>`); }
+    if(a.kind==='bolster'){ const v=A.units.get(a.uid); if(v){ fxText(v.h,'+1','#2e7d4f'); fxRing(v.h,'#2e7d4f',SZ*0.75); } }
+    // 뒷면 행동은 짧은 알림
+    if(a.kind==='pass') toast(`${who}: 패스`,actor);
+    if(a.kind==='init') toast(`${who}: 선공 표시를 가져감 👑`,actor);
+    if(a.kind==='recruit') toast(`${who}: ${U[a.rt].n} 모집`,actor);
+  }catch(e){}
+}
+function doHuman(a){
+  if(NET.role==='guest'){ netSend({t:'act',key:netKeyFlip(actKey(a))}); busy=true; ui={coin:null,prefix:[]}; render(); return; }
+  if(!NET.on) UNDO.push({S:structuredClone(S),log:LOG.length,rec:REC?REC.a.length:0,lastPath:[...lastPath]});
+  if(UNDO.length>300) UNDO.shift();
+  LOG.push(describe(S,a)); lastPath=[];
+  recAct(a); const fb=fxSnap(S), bers=a.fu&&S.pq[0]&&S.pq[0].cost==='bers'&&a.kind!=='skip'?S.pq[0].uid:null; apply(S,a); ui={coin:null,prefix:[]}; render(); playFx(fb,fxSnap(S),a,0,bers); netSync({a,actor:0,bers}); loop();
+}
+function undo(){
+  if(!UNDO.length||NET.on) return;
+  const u=UNDO.pop(); S=u.S; LOG.length=u.log; if(REC){ REC.a.length=u.rec; saveRec(); }
+  lastPath=u.lastPath; busy=false; ui={coin:null,prefix:[]};
+  document.getElementById('overlay').style.display='none';
+  loop();
+}
+
+// ---------------- action selection (맵 클릭 방식) ----------------
+function curActs(){
+  if(!S||S.cur!==0||busy||S.winner!=null||!ui.coin) return [];
+  const acts=legal(S);
+  if(ui.coin==='__fu') return acts;
+  return acts.filter(a=>a.coin===ui.coin);
+}
+const pathActs=()=>curActs().filter(a=>a.path.length);
+const matching=()=>pathActs().filter(a=>ui.prefix.every((p,i)=>a.path[i]===p));
+const completes=()=>matching().filter(a=>a.path.length===ui.prefix.length);
+const extending=()=>matching().filter(a=>a.path.length>ui.prefix.length);
+const PRI={move:0,attack:1,control:2,bolster:3,deploy:4,rgmove:5,tac:6};
+function autoSelect(){
+  ui.prefix=[]; ui.choice=null;
+  const firsts=[...new Set(pathActs().map(a=>a.path[0]))];
+  if(firsts.length===1&&unitAt(S,firsts[0])) ui.prefix=[firsts[0]];
+}
+function selectCoin(c){
+  if(!S||S.cur!==0||busy||S.pq.length) return;
+  if(ui.coin===c){ ui={coin:null,prefix:[]}; render(); return; }
+  ui={coin:c,prefix:[]}; autoSelect(); render();
+}
+function myCoinUnit(h){
+  const u=unitAt(S,h);
+  if(!u||u.owner!==0||S.pq.length) return null;
+  if(S.p[0].hand.includes(u.type)) return u.type;
+  if(u.type==='royalguard'&&S.p[0].hand.includes('royal')) return 'royal';
+  return null;
+}
+function clickHex(h){
+  if(!S||S.cur!==0||busy||S.winner!=null) return;
+  ui.choice=null;
+  if(!ui.coin){ const c=myCoinUnit(h); if(!c) return; ui={coin:c,prefix:[]}; }
+  const last=ui.prefix[ui.prefix.length-1];
+  if(ui.prefix.length&&h===last){            // 선택한 칸을 한 번 더 → 여기서 끝나는 행동(점령·증원 등)
+    const c=completes();
+    if(c.length) return finish(c);
+    ui.prefix.pop(); render(); return;
+  }
+  const nexts=new Set(matching().map(a=>a.path[ui.prefix.length]));
+  if(!nexts.has(h)){
+    if(pathActs().some(a=>a.path[0]===h)){ ui.prefix=[]; return clickHex(h); }   // 다른 시작 칸으로 바꾸기
+    const c=myCoinUnit(h);
+    if(c&&c!==ui.coin){ ui={coin:c,prefix:[]}; return clickHex(h); }           // 다른 내 유닛 → 그 코인으로
+    return;
+  }
+  ui.prefix.push(h);
+  const c=completes();
+  if(c.length&&!extending().length) return finish(c);
+  if(ui.prefix.length===1&&!unitAt(S,h)&&c.length) return finish(c);
+  render();
+}
+function finish(c){
+  const kinds=new Set(c.map(a=>a.kind));
+  if(kinds.has('control')&&kinds.has('bolster')){ ui.choice=c; render(); return; }
+  doHuman(c.slice().sort((a,b)=>PRI[a.kind]-PRI[b.kind])[0]);
+}
+function doKind(k){ const a=(ui.choice||[]).find(x=>x.kind===k); if(a) doHuman(a); }
+function doBtn(i){ const a=btnActs()[i]; if(a) doHuman(a); }
+function btnActs(){ return curActs().filter(a=>!a.path.length); }
+function cancelSel(){ if(S.pq.length){ autoSelect(); } else ui={coin:null,prefix:[]}; render(); }
+function hexTag(a,k){ // k번째 칸이 이 행동에서 무슨 의미인지
+  if(a.path.length>k+1) return k===0&&unitAt(S,a.path[0])?null:'돌격';
+  switch(a.kind){
+    case 'move': case 'rgmove': return '이동';
+    case 'attack': return '공격';
+    case 'deploy': return '배치';
+    case 'control': return '점령';
+    case 'bolster': return '증원';
+    case 'tac': return a.tk==='ranged'?'사격':a.tk==='moveatk'?'공격':a.tk==='marshall'?'공격':'이동';
+  }
+  return null;
+}
+const TAGCOL={'이동':'#2f6fb3','공격':'#c0392b','사격':'#c0392b','배치':'#d49a00','점령':'#2e7d4f','증원':'#2e7d4f','돌격':'#7b3fa0','선택':'#d49a00'};
+function targets(){ // hex -> 표시 라벨
+  const out=new Map(), k=ui.prefix.length;
+  for(const a of matching()){ if(a.path.length<=k) continue; const h=a.path[k];
+    const t=hexTag(a,k)||'선택'; const prev=out.get(h);
+    if(!prev) out.set(h,new Set([t])); else prev.add(t); }
+  return out;
+}
+
+// ---------------- render ----------------
+function render(){
+  renderBoard(); renderPanels(); renderLog(); renderStatus();
+  if(S&&S.winner!=null&&!S.endShown){ S.endShown=true; showEnd(); }
+}
+function hexPts(cx,cy,s){let p=[];for(let i=0;i<6;i++){const an=Math.PI/180*(60*i);p.push((cx+s*Math.cos(an)).toFixed(1)+','+(cy+s*Math.sin(an)).toFixed(1));}return p.join(' ');}
+function renderBoard(){
+  const svg=document.getElementById('board'); if(!S){svg.innerHTML='';return;}
+  const tg=targets(), sel=new Set(tg.keys());
+  const chosen=new Set(ui.prefix), last=new Set(lastPath);
+  let g=CMP?`<rect x="-196" y="-214" width="392" height="428" rx="14" fill="#a8743f"/>`
+    :`<rect x="-292" y="-232" width="584" height="464" rx="18" fill="#8a5a32"/><rect x="-280" y="-220" width="560" height="440" rx="12" fill="#a8743f"/>`;
+  if(!CMP) for(const h of OUTER){const [x,y]=px(h); g+=`<polygon points="${hexPts(x,y,SZ-1)}" fill="#d98a6c" stroke="#c4775a" opacity=".55"/>`;}
+  for(const h of HEXES){
+    const [x,y]=px(h); let fill='#f7f1e3';
+    if(LOCSET.has(h)){ const c=S.control[h]; fill=c===0?'#cfe0f4':c===1?'#f4d3cf':'#e4e8cf'; }
+    if(chosen.has(h)) fill='#ffe9a8';
+    const cls='hex'+(sel.has(h)?' sel':last.has(h)?' last':'');
+    g+=`<polygon class="${cls}" points="${hexPts(x,y,SZ-1)}" fill="${fill}" onclick="clickHex('${h}')"/>`;
+    if(LOCSET.has(h)){
+      const c=S.control[h], col=c===0?'var(--me)':c===1?'var(--ai)':'var(--neu)';
+      g+=`<circle cx="${x}" cy="${y}" r="${SZ*0.72}" fill="none" stroke="${col}" stroke-width="3" stroke-dasharray="${c<0?'4 3':'none'}" pointer-events="none"/>`;
+      if(c>=0) g+=`<circle cx="${x-SZ*0.55}" cy="${y-SZ*0.5}" r="6" fill="${col}" stroke="#fff" stroke-width="1.5" pointer-events="none"/>`;
+    }
+  }
+  for(const u of S.units){
+    const [x,y]=px(u.h), oc=u.owner===0?'#2f6fb3':'#b8372f';
+    const R=SZ*0.66, nmS=U[u.type].s, fs=CMP?11:9.5, ph=CMP?14.5:13, pw=nmS.length*(fs-0.5)+8, cr=CMP?9.5:8.5, cf=CMP?12.5:11;
+    g+=`<g pointer-events="none">${coinG(u.type,x,y-2,R,oc,null)}
+      <rect x="${x-pw/2}" y="${y+R-9}" width="${pw}" height="${ph}" rx="${ph/2}" fill="${oc}" stroke="#fff" stroke-width="1.2"/>
+      <text x="${x}" y="${y+R-9+ph/2+fs*0.36}" text-anchor="middle" font-size="${fs}" font-weight="800" fill="#fff">${nmS}</text>
+      <circle cx="${x+R*0.82}" cy="${y-R*0.78}" r="${cr}" fill="#fff" stroke="${oc}" stroke-width="2"/>
+      <text x="${x+R*0.82}" y="${y-R*0.78+cf*0.36}" text-anchor="middle" font-size="${cf}" font-weight="800" fill="${oc}">${u.coins}</text></g>`;
+  }
+  for(const [h,set] of tg){ const [x,y]=px(h); const labs=[...set]; const lab=labs.includes('선택')&&labs.length>1?labs.filter(l=>l!=='선택').join('·'):labs.join('·'); const col=TAGCOL[labs[0]]||'#d49a00';
+    g+=`<g pointer-events="none"><circle cx="${x}" cy="${y}" r="${SZ*0.8}" fill="${col}" fill-opacity=".12" stroke="${col}" stroke-width="3"/>`;
+    if(lab!=='선택'){ const w=lab.length*11+10; g+=`<rect x="${x-w/2}" y="${y-SZ*0.98}" width="${w}" height="15" rx="7" fill="${col}"/><text x="${x}" y="${y-SZ*0.98+11.5}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fff">${lab}</text>`; }
+    g+=`</g>`; }
+  if(ui.prefix.length){ const h=ui.prefix[ui.prefix.length-1], [x,y]=px(h), c=completes();
+    g+=`<circle cx="${x}" cy="${y}" r="${SZ*0.82}" fill="none" stroke="#f2b705" stroke-width="4" pointer-events="none"/>`;
+    if(c.length){ const lab=[...new Set(c.map(a=>a.kind==='control'?'점령':a.kind==='bolster'?'증원':hexTag(a,c[0].path.length-1)||'확정'))].join('·')+' (한 번 더)'; const w=lab.length*10+8;
+      g+=`<g pointer-events="none"><rect x="${x-w/2}" y="${y+SZ*0.66}" width="${w}" height="15" rx="7" fill="#2e7d4f"/><text x="${x}" y="${y+SZ*0.66+11.5}" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">${lab}</text></g>`; } }
+  svg.innerHTML=g+(CMP?`<text x="-186" y="-194" font-size="14" font-weight="700" fill="#fde8e4">▲ ${OPPN()}</text><text x="-186" y="204" font-size="14" font-weight="700" fill="#e3eefb">▼ 나</text>`
+    :`<text x="-270" y="-200" font-size="13" font-weight="700" fill="#fde8e4">▲ ${OPPN()}</text><text x="-270" y="210" font-size="13" font-weight="700" fill="#e3eefb">▼ 나</text><text x="270" y="210" text-anchor="end" font-size="10" fill="#f3dcc6">붉은 칸: 4인 전용(미사용)</text>`);
+}
+function ctrl(pl){return LOCS.filter(l=>S.control[l]===pl).length;}
+const INFO=new Set();   // 능력 설명을 펼쳐 둔 군사 (터치 화면에는 툴팁이 없어서)
+function toggleInfo(k){ if(INFO.has(k)) INFO.delete(k); else INFO.add(k); renderPanels(); }
+function unitCards(pl){
+  const P=S.p[pl];
+  const rows=P.types.map(t=>{
+    const brd=S.units.filter(u=>u.owner===pl&&u.type===t).reduce((x,u)=>x+u.coins,0);
+    const dead=(S.dead[pl]&&S.dead[pl][t])||0, sup=P.supply[t], cyc=U[t].c-brd-dead-sup;
+    const pip=(cls,n)=>Array.from({length:n},()=>`<i class="pip ${cls}" style="--c:${COL[t]}"></i>`).join('');
+    const num=(n,cls)=>`<td class="n ${n?cls:'zero'}">${n}</td>`;
+    const open=INFO.has(pl+'_'+t);
+    return `<tr class="${open?'open':''}" onclick="toggleInfo('${pl}_${t}')" title="${U[t].n} (총 ${U[t].c}개)\n${U[t].d}"><td class="nm">${badge(t,28)}<span>${U[t].n}</span></td>
+      <td class="pips">${pip('brd',brd)}${pip('cyc',cyc)}${pip('sup',sup)}${pip('dead',dead)}</td>
+      ${num(brd,'b')}${num(cyc,'c')}${num(sup,'s')}${num(dead,'d')}</tr>${open?`<tr class="desc"><td colspan="6"><b>${U[t].n}</b> (총 ${U[t].c}개) · ${U[t].d}</td></tr>`:''}`;}).join('');
+  return `<table class="ut"><thead><tr><th>군사</th><th>코인</th><th title="보드 위에 놓인 코인">보드</th><th title="주머니·손·버림 더미에 있는 코인(앞으로 쓸 수 있음)">보유</th><th title="공급처에 남아 있어 모집할 수 있는 코인">공급</th><th title="공격받아 게임에서 제거된 코인">제거</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+function discView(pl){
+  const P=S.p[pl], up=P.disc.filter(d=>d.up), dn=P.disc.length-up.length;
+  return `<span class="chips">${up.map(d=>`<span class="chip2" title="${nm(d.t)}">${coinSVG(d.t,22)}</span>`).join('')}${dn?`<span class="chip down">뒷면 ${dn}</span>`:''}${!P.disc.length?'없음':''}</span>`;
+}
+function renderPanels(){
+  const ap=document.getElementById('aiPanel'), mp=document.getElementById('mePanel');
+  if(!S){ap.innerHTML='';mp.innerHTML='';document.getElementById('handBar').innerHTML='';return;}
+  const A=S.p[1], M=S.p[0];
+  ap.innerHTML=`<h3><span>${NET.on?'🧑 상대':'🤖 AI'} ${S.init===1?'· 👑 선공':''}</span><span class="score">거점 ${ctrl(1)}/${WIN}</span></h3>${unitCards(1)}
+    <div class="meta">손패 ${A.hand.length}개 · 주머니 ${A.bag.length}개 · 버림: ${discView(1)}</div>`;
+  const pd=S.pq[0], myTurn=S.cur===0&&!busy&&S.winner==null;
+  const handHtml=M.hand.map(c=>`<div class="coin ${ui.coin===c?'sel':''} ${pd?'locked':''}" onclick="selectCoin('${c}')" title="${c==='royal'?'국왕 코인: 뒷면 행동(모집/선공 표시/패스)과 왕실 근위대 전술에만 사용':U[c].d}">${coinSVG(c,62)}<small>${c==='royal'?'국왕 코인':U[c].n}</small></div>`).join('')||'<span class="meta">손패 없음</span>';
+  let hint='', btns='';
+  if(myTurn){
+    if(pd&&pd.type==='man'){ const u=getU(S,pd.uid); hint=`<b>추가 작전</b> · ${pd.why}${u?' — '+U[u.type].n:''}. `; }
+    else if(pd&&pd.type==='forced') hint=`<b>전투 사제</b> · 방금 뽑은 ${nm(pd.coin)}을(를) 바로 써야 해요. `;
+    if(ui.choice){ hint+='이 유닛으로 무엇을 할까요?'; btns+=`<button class="pri" onclick="doKind('control')">점령</button><button class="pri" onclick="doKind('bolster')">증원</button>`; }
+    else if(!ui.coin) hint+='코인을 고르거나, 맵에서 <b>내 유닛을 바로 클릭</b>하세요.';
+    else {
+      const tg=targets(), c=ui.prefix.length?completes():[];
+      if(ui.prefix.length&&unitAt(S,ui.prefix[0])) hint+=`표시된 칸을 클릭하면 바로 실행돼요.${c.length?' 선택한 유닛을 <b>한 번 더 클릭</b>하면 '+[...new Set(c.map(a=>a.kind==='control'?'점령':a.kind==='bolster'?'증원':'확정'))].join('·')+'.':''}`;
+      else if(tg.size) hint+='맵에서 표시된 칸(유닛·거점)을 클릭하세요.';
+      
+      btnActs().forEach((a,i)=>{
+        const lab=a.kind==='recruit'?`모집: ${U[a.rt].n}`:a.kind==='init'?'선공 표시 가져오기':a.kind==='pass'?'패스':a.kind==='skip'?'추가 작전 건너뛰기':a.kind==='tac'?'보병 전술(보병마다 작전)':a.kind;
+        btns+=`<button class="${a.kind==='recruit'||a.kind==='init'||a.kind==='pass'?'fd':''}" onclick="doBtn(${i})">${lab}</button>`; });
+      if(!pd) btns+=`<button class="ghost" onclick="cancelSel()">선택 해제</button>`;
+      if(ui.coin!=='__fu') hint+=`<div class="abil"><b>${ui.coin==='royal'?'국왕 코인':U[ui.coin].n}</b> · ${ui.coin==='royal'?'뒷면 행동(모집/선공 표시/패스)과 왕실 근위대 전술에만 사용':U[ui.coin].d}</div>`;
+    }
+  } else if(S.winner==null) hint=NET.on?(NET.linked?(busy?'보내는 중…':'상대가 두는 중…'):'상대와 연결이 끊겼어요. 다시 들어오기를 기다리는 중…'):LEVEL==='master'?'AI가 깊게 수를 읽는 중…':SEARCH_PLAN[LEVEL]?'AI가 수를 읽는 중…':'AI가 생각 중…';
+  document.getElementById('handBar').innerHTML=`<div id="hand">${handHtml}</div>
+     <div class="hside"><div id="hint">${hint}</div><div id="acts">${btns}</div></div>
+     <button class="undo" onclick="undo()" ${UNDO.length&&!NET.on?'':'disabled'} ${NET.on?'hidden':''} title="내 마지막 행동 이전으로 되돌리기(그 뒤 AI 행동도 함께 취소)">↶ 실행취소</button>`;
+  mp.innerHTML=`<h3><span>🙂 나 ${S.init===0?'· 👑 선공':''}</span><span class="score">거점 ${ctrl(0)}/${WIN}</span></h3>${unitCards(0)}
+    <div class="legend"><span><i class="pip brd"></i> 보드</span><span><i class="pip cyc"></i> 보유(주머니·손·버림)</span><span><i class="pip sup"></i> 공급(모집 가능)</span><span><i class="pip dead"></i> 제거됨</span><span>· 군사 이름을 누르면 능력 설명</span></div>
+    <div class="meta">손패 ${M.hand.length}개 · 주머니 ${M.bag.length}개 · 버림: ${discView(0)}</div>`;
+}
+function renderLog(){
+  const el=document.getElementById('log');
+  el.innerHTML=LOG.slice().reverse().slice(0,120).map(fmtLog).map(l=>`<li class="${l.startsWith('AI')||l.startsWith('상대')?'ai':l.startsWith('나')?'me':l.startsWith('━')?'sys':''}">${esc(l)}</li>`).join('');
+}
+function renderStatus(){
+  const st=document.getElementById('status');
+  if(!S){st.textContent='새 게임을 시작하세요';return;}
+  const turn=S.winner!=null?'게임 종료':S.cur===0?'내 차례':OPPN()+' 차례', lost=NET.on&&!NET.linked?' · 연결 끊김':'';
+  st.textContent=(SHORT_MQ.matches?`${S.round}R · ${turn} · 나 ${ctrl(0)}:${ctrl(1)} ${OPPN()}`:`${S.round}라운드 · ${turn} · 거점 나 ${ctrl(0)} : ${ctrl(1)} ${OPPN()}`)+lost;
+}
+function showEnd(){
+  const ov=document.getElementById('overlay'); ov.style.display='flex';
+  ov.innerHTML=`<div class="box" style="max-width:420px;text-align:center"><h2>${S.winner===0?'🎉 승리!':'😵 패배'}</h2>
+   <p>${S.round}라운드 · 거점 나 ${ctrl(0)} : ${ctrl(1)} ${OPPN()}</p>
+   <div class="bar" style="justify-content:center"><button onclick="showRecord()">기보 보관함</button><button onclick="document.getElementById('overlay').style.display='none'">보드 보기</button><button class="pri" onclick="showSetup()">${NET.role==='guest'?'대기실':'새 게임'}</button></div></div>`;
+}
+
+// ---------------- 온라인 1대1 (기기끼리 직접 연결, PeerJS) ----------------
+// 방장(host)이 규칙 엔진을 돌리고, 참가자(guest)는 "판을 180° 뒤집고 양쪽을 바꾼" 상태를 받아 그대로 그린다.
+// → 참가자 화면에서도 자기가 0번(아래 진영)이라 기존 화면 코드를 그대로 쓴다. 참가자는 고른 행동만 방장에게 보낸다.
+const PEER_SRC='https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
+const NET_PREFIX='warchest-solo-', NET_CODE_LEN=5, NET_CODE_CHARS='ABCDEFGHJKMNPQRSTUVWXYZ23456789', NET_LOG_MAX=150, NET_KEY_MAX=200;
+const NET={on:false,role:null,me:0,peer:null,conn:null,code:'',ready:false,linked:false,phase:'idle',gid:null,err:''};
+const OPPN=()=>NET.on?'상대':'AI';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const neg=h=>{const [q,r]=parse(h);return key(-q,-r);};
+const fmtLog=l=>NET.on?l.replace(/‹([01])›/g,(m,d)=>+d===NET.me?'나':'상대'):l;
+function netNames(on){ NAMES=on?['‹0›','‹1›']:['나','AI']; HIDE_FD=on; }
+// 방장 상태 → 참가자가 보는 상태 (진영 교환 + 좌표 반전 + 상대의 비공개 정보 가림)
+function netView(S0){
+  const m=structuredClone(S0); delete m.endShown;
+  for(const u of m.units){ u.owner=1-u.owner; u.h=neg(u.h); }
+  const c={}; for(const h in S0.control) c[neg(h)]=S0.control[h]<0?-1:1-S0.control[h]; m.control=c;
+  m.p=[m.p[1],m.p[0]]; m.dead=[m.dead[1],m.dead[0]]; m.bonus=[m.bonus[1],m.bonus[0]];
+  m.init=1-m.init; m.cur=1-m.cur; if(m.winner!=null) m.winner=1-m.winner;
+  m.seed=0; m.rs=0;
+  const o=m.p[1]; o.hand=o.hand.map(()=>'royal'); o.bag=o.bag.map(()=>'royal'); o.disc=o.disc.map(d=>d.up?d:{t:'royal',up:false});
+  if(m.cur===1) for(const q of m.pq) if(q.type==='forced') q.coin='royal';
+  return m;
+}
+const netActView=a=>Object.assign({},a,{path:(a.path||[]).map(neg)});
+const netKeyFlip=k=>{ const p=k.split('/'); p[5]=(p[5]||'').split('|').filter(Boolean).map(neg).join('|'); return p.join('/'); };
+const netDraftView=d=>({pool:d.pool,bans:d.bans.map(b=>({t:b.t,pl:1-b.pl})),picks:[d.picks[1],d.picks[0]],i:d.i,steps:d.steps.map(([ph,pl])=>[ph,1-pl])});
+function netSend(o){ try{ if(NET.conn&&NET.conn.open) NET.conn.send(o); }catch(e){ NET.err='전송에 실패했어요.'; } }
+function netSync(fx){ if(NET.role!=='host'||!S) return; NET.phase='game';
+  netSend({t:'state',gid:GID,S:netView(S),log:LOG.slice(-NET_LOG_MAX),fx:fx?{a:netActView(fx.a),actor:1-fx.actor,bers:fx.bers}:null}); }
+function netDraftSync(){ if(NET.role!=='host'||!draft) return; NET.phase='draft'; netSend({t:'draft',draft:netDraftView(draft),first:1-FIRST}); }
+// 받은 데이터는 믿지 않고 형식을 확인한다 (화면에 그대로 넣는 값이 있어서)
+const isType=t=>t==='royal'||UNIT_KEYS.includes(t);
+function netValidState(m){
+  try{
+    if(!m||!Array.isArray(m.units)||!Array.isArray(m.p)||m.p.length!==2||!Array.isArray(m.pq)) return false;
+    if(![0,1].includes(m.cur)||![0,1].includes(m.init)||!(m.winner==null||[0,1].includes(m.winner))) return false;
+    for(const u of m.units) if(!isType(u.type)||!HEXES.includes(u.h)||![0,1].includes(u.owner)||!(u.coins>=1)) return false;
+    for(const l of LOCS) if(![-1,0,1].includes(m.control[l])) return false;
+    for(const P of m.p){ if(!P.types.every(isType)||!P.hand.every(isType)||!P.bag.every(isType)||!P.disc.every(d=>isType(d.t))) return false; }
+    for(const q of m.pq){ if(q.why!=null) q.why=esc(q.why); if(q.coin!=null&&!isType(q.coin)) return false; }
+    m.round=+m.round||1; m.dead=[m.dead[0]||{},m.dead[1]||{}];
+    return true;
+  }catch(e){ return false; }
+}
+function netValidDraft(d){
+  try{ return Array.isArray(d.pool)&&d.pool.every(t=>UNIT_KEYS.includes(t))&&d.bans.every(b=>UNIT_KEYS.includes(b.t))&&d.picks.length===2&&d.picks.every(p=>p.every(t=>UNIT_KEYS.includes(t)))&&Array.isArray(d.steps)&&d.i>=0; }catch(e){ return false; }
+}
+function netOnData(msg){
+  if(!msg||typeof msg.t!=='string') return;
+  if(NET.role==='host'){
+    if(msg.t==='act'){
+      if(typeof msg.key!=='string'||msg.key.length>NET_KEY_MAX||!S||S.cur!==1||S.winner!=null) return netSync(null);
+      const a=findAct(S,msg.key); if(!a) return netSync(null);   // 참가자가 이미 방장 좌표로 바꿔 보냄
+      LOG.push(describe(S,a)); lastPath=a.path||[];
+      recAct(a); const fb=fxSnap(S), bers=a.fu&&S.pq[0]&&S.pq[0].cost==='bers'&&a.kind!=='skip'?S.pq[0].uid:null;
+      apply(S,a); busy=false; render(); playFx(fb,fxSnap(S),a,1,bers); netSync({a,actor:1,bers}); loop();
+    } else if(msg.t==='pick'){
+      const st=draft&&draft.steps[draft.i];
+      if(st&&st[1]===1&&draft.pool.includes(msg.unit)&&!draftTaken(msg.unit)) draftDo(msg.unit);
+    }
+    return;
+  }
+  if(msg.t==='draft'&&netValidDraft(msg.draft)){
+    draft=msg.draft; FIRST=msg.first===1?1:0; NET.phase='draft';
+    document.getElementById('overlay').style.display='flex'; renderDraft();
+  } else if(msg.t==='state'&&netValidState(msg.S)){
+    const fresh=msg.gid!==NET.gid, fb=S&&!fresh?fxSnap(S):null, fx=msg.fx;
+    S=msg.S; NET.gid=msg.gid; NET.phase='game'; LEVEL='pvp'; REC=null; UNDO=[];
+    LOG.length=0; for(const l of (Array.isArray(msg.log)?msg.log:[]).slice(-NET_LOG_MAX)) LOG.push(String(l));
+    if(fresh) document.getElementById('overlay').style.display='none';
+    busy=false; lastPath=fx&&fx.actor===1&&fx.a&&Array.isArray(fx.a.path)?fx.a.path.filter(h=>HEXES.includes(h)):[]; ui={coin:null,prefix:[]};
+    if(S.cur===0&&S.winner==null){ const pd=S.pq[0], want=pd&&pd.type==='forced'?pd.coin:pd&&pd.type==='man'?'__fu':null; if(want){ ui.coin=want; autoSelect(); } }
+    render();
+    if(fb&&fx&&fx.a) playFx(fb,fxSnap(S),fx.a,fx.actor===1?1:0,fx.bers);
+  }
+}
+function netLoadLib(){
+  return new Promise((ok,no)=>{ if(window.Peer) return ok();
+    const s=document.createElement('script'); s.src=PEER_SRC; s.async=true; s.crossOrigin='anonymous';
+    s.onload=()=>window.Peer?ok():no({type:'lib'}); s.onerror=()=>no({type:'lib'}); document.head.appendChild(s); });
+}
+function netReset(){
+  try{ if(NET.conn) NET.conn.close(); }catch(e){} try{ if(NET.peer) NET.peer.destroy(); }catch(e){}
+  Object.assign(NET,{on:false,role:null,me:0,peer:null,conn:null,code:'',ready:false,linked:false,phase:'idle',gid:null});
+  netNames(false);
+}
+function netClose(){ netReset(); NET.err=''; S=null; draft=null; GID++; busy=false; ui={coin:null,prefix:[]}; LOG.length=0; render(); showSetup(); }
+function netFail(e){
+  const t=e&&e.type;
+  if(t==='unavailable-id'&&NET.role==='host') return netHost();
+  const msg=t==='peer-unavailable'?'그 코드의 방을 찾을 수 없어요. 코드를 확인하거나 방장에게 방이 열려 있는지 물어보세요.'
+    :t==='lib'?'연결 모듈을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'
+    :'연결 중계 서버에 닿지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.';
+  if(NET.linked||NET.phase==='game'){ NET.err=msg; toast(msg); renderStatus(); return; }   // 대결 중이면 판은 그대로 두고 알리기만
+  netReset(); NET.err=msg; showSetup();
+}
+function netPeer(id,onOpen){
+  const g=NET.peer=id?new Peer(id):new Peer();
+  g.on('open',()=>{ if(NET.peer===g) onOpen(g); });
+  g.on('error',e=>{ if(NET.peer===g) netFail(e); });
+  g.on('disconnected',()=>{ try{ if(NET.peer===g&&!g.destroyed) g.reconnect(); }catch(e){} });
+  return g;
+}
+function netHost(){
+  netReset(); NET.err=''; NET.role='host'; NET.me=0;
+  NET.code=Array.from({length:NET_CODE_LEN},()=>NET_CODE_CHARS[Math.floor(Math.random()*NET_CODE_CHARS.length)]).join('');
+  showSetup();
+  netLoadLib().then(()=>{ if(NET.role!=='host') return;
+    netPeer(NET_PREFIX+NET.code,g=>{ NET.ready=true; g.on('connection',netAttach); showSetup(); }); }).catch(netFail);
+}
+function netJoin(raw){
+  const code=String(raw||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,NET_CODE_LEN);
+  if(code.length!==NET_CODE_LEN){ NET.err=`방 코드는 ${NET_CODE_LEN}글자예요.`; return showSetup(); }
+  netReset(); NET.err=''; NET.role='guest'; NET.me=1; NET.code=code; S=null; GID++; render(); showSetup();
+  netLoadLib().then(()=>{ if(NET.role!=='guest') return;
+    netPeer(null,g=>{ NET.ready=true; netAttach(g.connect(NET_PREFIX+code,{reliable:true})); }); }).catch(netFail);
+}
+function netAttach(c){
+  const old=NET.conn; NET.conn=c;
+  if(old&&old!==c){ try{ old.close(); }catch(e){} }
+  c.on('open',()=>{ if(NET.conn!==c) return;
+    NET.on=true; NET.linked=true; NET.err=''; netNames(true);
+    if(NET.role==='host'){ if(NET.phase==='game'&&S) { netSync(null); render(); } else if(NET.phase==='draft'&&draft) netDraftSync(); else showSetup(); toast('상대가 들어왔어요'); }
+    else showSetup();
+  });
+  c.on('data',d=>{ if(NET.conn===c) netOnData(d); });
+  c.on('close',()=>{ if(NET.conn!==c) return; NET.linked=false; toast('상대와 연결이 끊겼어요'); renderStatus();
+    if(NET.role==='guest'||NET.phase==='idle') showSetup(); });
+  c.on('error',()=>{ if(NET.conn===c){ NET.err='연결에 문제가 생겼어요.'; renderStatus(); } });
+}
+function netLink(){ return /^https?:$/.test(location.protocol)?location.origin+location.pathname+'?join='+NET.code:''; }
+function netCopy(txt){ const m=document.getElementById('netMsg'); const done=()=>{ if(m) m.textContent='복사했어요. 상대에게 보내 주세요.'; };
+  (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(done,()=>{ if(m) m.textContent='자동 복사가 막혔어요. 직접 적어서 보내 주세요: '+txt; }); }
+function showNetSetup(ov){
+  const err=NET.err?`<p class="meta" style="color:var(--ai)">${esc(NET.err)}</p>`:'';
+  const quit=`<button class="ghost" onclick="netClose()">온라인 대결 끝내기</button>${S?`<button onclick="document.getElementById('overlay').style.display='none'">보드 보기</button>`:''}`;
+  let body;
+  if(NET.role==='host'){
+    if(!NET.ready) body=`<p>방을 만드는 중…</p>`;
+    else if(!NET.linked){ const link=netLink();
+      body=`<p class="meta">아래 코드를 상대에게 알려 주세요. 상대는 같은 게임 화면에서 <b>새 게임 → 방 코드 입력 → 참가</b>를 누르면 됩니다.</p>
+        <p class="netcode">${NET.code}</p>
+        <div class="bar"><button class="pri" onclick="netCopy('${NET.code}')">코드 복사</button>${link?`<button onclick="netCopy('${link}')">초대 링크 복사</button>`:''}</div>
+        <p class="meta" id="netMsg">${NET.phase==='idle'?'상대가 들어오기를 기다리는 중…':'상대가 다시 들어오기를 기다리는 중… (판은 그대로 남아 있어요)'}</p>`; }
+    else body=`<p><b style="color:var(--me)">상대와 연결됐어요.</b> 군사 구성 방식을 골라 시작하세요.</p>
+        <p class="meta"><b>드래프트</b>는 16종 중 무작위 10종을 공개하고, 선부터 1개씩 밴한 뒤 남은 8종을 선-후-후-선-선-후-후-선 순서로 4종씩 뽑습니다. 선은 무작위로 정해집니다.</p>
+        <div class="bar"><button class="pri" onclick="startRandom()">랜덤 배정으로 시작</button><button onclick="startDraft()">드래프트로 시작</button></div>`;
+  } else {
+    body=!NET.linked?`<p>방 <b>${esc(NET.code)}</b>에 연결하는 중…</p><div class="bar"><button onclick="netJoin('${esc(NET.code)}')">다시 연결</button></div>`
+      :`<p><b style="color:var(--me)">방 ${esc(NET.code)}에 들어왔어요.</b></p><p class="meta">방장이 게임을 시작하기를 기다리는 중…</p>`;
+  }
+  ov.innerHTML=`<div class="box" style="max-width:520px"><h2 style="margin-top:0">온라인 1대1 ${NET.role==='host'?'· 방장':'· 참가자'}</h2>${err}${body}<div class="bar" style="margin-top:14px">${quit}</div></div>`;
+}
+
+// 초대 링크(?join=코드)로 열었으면 코드 칸을 채워 둠
+const JOIN_PREFILL=(new URLSearchParams(location.search).get('join')||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,NET_CODE_LEN);
+showSetup();
+</script>
+</body>
+</html>
