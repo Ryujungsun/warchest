@@ -282,7 +282,7 @@ const UNIT_KEYS = Object.keys(U);
 // 드래프트 기본 티어(사람 고수 의견 기준). 절대 기준이 아니라 참고값: 상성·궁합·무작위성이 함께 선택을 정함.
 // 최상 = 광전사·전투 사제·용병·검사·경기병, 상 = 신호수·정찰병, 최하 = 보병
 // 2026-12-11 기보 9~16 반영: 석궁사수를 최상으로, 신호수·정찰병·왕실 근위대는 타격 군사가 없으면 힘을 못 써 한 단계 내림
-const AI_PICK = {berserker:8,priest:8,swordsman:7.5,mercenary:7,lightcav:7,crossbow:6.5,cavalry:6,ensign:6,royalguard:6,scout:5.5,pikeman:5.5,marshall:5,knight:5,archer:4.5,lancer:4.5,footman:3.5};
+const AI_PICK = {berserker:8,priest:8,swordsman:7.5,mercenary:7,lightcav:7,crossbow:6.5,cavalry:6.5,ensign:6,royalguard:6,scout:5.5,pikeman:5.5,marshall:5,knight:5,archer:4.5,lancer:4.5,footman:3.5};
 const DRAFT_PIKE_PREY=['priest','berserker'], DRAFT_RANGED=['archer','crossbow'];   // 파이크병이 잡는 군사 / 파이크병이 약한 원거리
 // 같이 가지면 좋은 궁합 [군사, 군사, 가산점] — 여기에 추가. 음수는 안 맞는 조합.
 //  사령관은 아군에게 '일반 공격'을 시키므로 사제(공격→추가 행동)·검사(공격 후 이동)·광전사와 잘 맞고, 전술로만 공격하는 궁수·창기병과는 안 맞음
@@ -292,6 +292,8 @@ const DRAFT_SYNERGY=[['berserker','ensign',1.5],['marshall','priest',1],['marsha
   ['priest','mercenary',1],['marshall','royalguard',0.5],['crossbow','swordsman',0.5],['ensign','priest',0.5],['marshall','archer',-1],['marshall','lancer',-1]];
 // 직접 타격이 약한 보조 군사: 이미 가진 보조 군사 하나마다 감점(신호수·근위대·정찰병만으로 짜이는 것 방지)
 const DRAFT_SUPPORT=['ensign','scout','royalguard','lightcav','pikeman','footman'], DRAFT_SUPPORT_PEN=1.5;
+// 기병: 상대에게 턴 이득을 보는 군사(추가 행동)나 정찰병이 적을수록 좋음 — 상대가 가진 개수 0/1/2/3개 이상일 때의 가산점
+const DRAFT_TEMPO=['priest','mercenary','berserker','footman','scout'], DRAFT_CAV_BONUS=[1.5,1,0.5,0];
 const DRAFT_COUNTER=1.5, DRAFT_TEMP=0.9, DRAFT_DUD=4, DRAFT_DUD_BAN=9, DRAFT_OWN_FIRST=1.5;
 
 // ---- board ----
@@ -890,6 +892,7 @@ function draftValue(t,mine,theirs,avail){
     else if(b>0&&theirs.includes(other)) v+=b/2;                                      // 상대 궁합 끊기
   }
   if(DRAFT_SUPPORT.includes(t)) v-=DRAFT_SUPPORT_PEN*n(mine,DRAFT_SUPPORT);
+  if(t==='cavalry') v+=DRAFT_CAV_BONUS[Math.min(n(theirs,DRAFT_TEMPO),DRAFT_CAV_BONUS.length-1)];
   return v;
 }
 // 점수가 높을수록 자주 고르되 항상 같은 것만 고르지는 않음(점수 1 차이 ≈ 3배 확률)
