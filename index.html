@@ -138,6 +138,22 @@ details{font-size:13px;line-height:1.6}
   #hint{font-size:13px;min-height:1.45em}
   #acts{gap:6px}
   #acts button{padding:8px 11px;font-size:14px;min-height:var(--tap)}
+  header h1{display:none}
+  .abil{display:none}
+  #hint{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
+  #acts .actrow{display:flex;gap:6px;width:100%;align-items:stretch}
+  #acts .actrow>button{flex:1 1 0;min-width:0;white-space:nowrap}
+  #acts .actrow .ghost{flex:0 0 auto}
+  #acts .albl{display:flex;align-items:center;font-size:12px;font-weight:700;color:var(--muted);flex:none}
+  #acts button.rc{flex-direction:column;gap:1px;padding:4px 2px;font-size:11.5px;font-weight:700;line-height:1.2}
+  #acts button.rc svg{width:28px;height:28px}
+  button.rc .pre{display:none}
+  button.rc span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+  #acts button.skip{width:100%;min-height:46px;font-weight:700}
+  #acts .commitrow>button.redo{display:block;flex:1 1 0;min-height:54px}
+  #handBar.committing>button.undo{display:none}
+  #acts .commitrow>button.commit{flex:2 1 0;min-height:54px;font-size:18px;font-weight:800;box-shadow:0 3px 0 #1d4f32}
+  #acts .commitrow>button.commit:active{transform:translateY(2px);box-shadow:0 1px 0 #1d4f32}
   select{font-size:16px;min-height:var(--tap)}
   #overlay{padding:10px;z-index:6}
   #overlay .box{padding:16px 14px}
@@ -168,6 +184,12 @@ details{font-size:13px;line-height:1.6}
     -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
   #acts::-webkit-scrollbar{display:none}
   #acts button{flex:none}
+  #acts .actrow{display:contents} #acts .albl{display:none}
+  #acts button.rc{flex-direction:row;gap:4px;padding:6px 9px;font-size:13px}
+  #acts button.rc svg{width:20px;height:20px}
+  #acts .actrow.commitrow{display:flex;flex:1 0 100%}
+  #handBar.committing #acts{padding-right:0;-webkit-mask-image:none;mask-image:none}
+  #acts .commitrow>button{flex:1 1 0;min-height:46px} #acts .commitrow>button.commit{flex:2 1 0;min-height:46px}
 }
 /* ---- 휴대폰 가로: 왼쪽에 화면 높이에 맞춘 게임판, 오른쪽에 손패·행동 ---- */
 @media(orientation:landscape) and (max-height:520px) and (min-width:561px){
@@ -200,7 +222,13 @@ button.resign.arm{background:#b8372f;border-color:#b8372f;color:#fff}
 body.timewarn .clock{animation:timeWarn 1.3s ease-in-out}
 body.timewarn::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:60;animation:timeWarnEdge 1.3s ease-in-out}
 @media (prefers-reduced-motion:reduce){body.timewarn .clock,body.timewarn::after{animation:none}}
-button.commit{font-size:15px;padding-inline:18px}
+button.commit{font-size:15px;padding-inline:18px;background:#2f7d4f;border-color:#256540;color:#fff}
+button.commit:disabled{opacity:.6}
+.actrow{display:contents}
+.albl{display:none}
+button.rc{display:inline-flex;align-items:center;gap:4px}
+button.rc svg{width:18px;height:18px;flex:none}
+button.redo{font-weight:600;display:none}
 .modes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:0}
 button.mode{display:grid;justify-items:center;gap:2px;padding:12px 8px 10px;border-radius:14px 14px 0 0;border:2px solid var(--line);border-bottom:none;background:#efe7d6;color:var(--muted);opacity:.75}
 button.mode .mico{font-size:26px;line-height:1}button.mode b{font-size:15px}button.mode small{font-size:11.5px}
@@ -1250,8 +1278,15 @@ function autoSelect(){
 function selectCoin(c){
   if(!S||S.cur!==0||busy||S.pq.length||netAwait()) return;
   if(ui.coin===c){ ui={coin:null,prefix:[]}; render(); return; }
-  ui={coin:c,prefix:[]}; autoSelect(); render();
+  ui={coin:c,prefix:[]}; autoSelect(); render(); boardIntoView();
 }
+// 휴대폰: 아래 바(손패·행동)의 실제 높이만큼 본문 아래를 비우고, 수를 고를 때 게임판이 화면에 보이게 올림
+const DOCK_MQ=matchMedia('(max-width:560px)');
+function syncDock(){ const d=document.getElementById('handBar'), r=document.documentElement.style;
+  if(DOCK_MQ.matches&&d&&d.offsetHeight) r.setProperty('--dock-room',d.offsetHeight+'px'); else r.removeProperty('--dock-room'); }
+function boardIntoView(){ if(!DOCK_MQ.matches) return; const b=document.getElementById('board').getBoundingClientRect(), d=document.getElementById('handBar').offsetHeight;
+  if(b.top<0||b.bottom>innerHeight-d) scrollTo({top:0,behavior:'smooth'}); }
+if(window.ResizeObserver) new ResizeObserver(syncDock).observe(document.getElementById('handBar')); addEventListener('resize',syncDock);
 function myCoinUnit(h){
   const u=unitAt(S,h);
   if(!u||u.owner!==0||S.pq.length) return null;
@@ -1450,14 +1485,20 @@ function renderPanels(){
       if(ui.prefix.length&&unitAt(S,ui.prefix[0])) hint+=`표시된 칸을 클릭하면 바로 실행돼요.${c.length?' 선택한 유닛을 <b>한 번 더 클릭</b>하면 '+[...new Set(c.map(a=>a.kind==='control'?'점령':a.kind==='bolster'?'증원':'확정'))].join('·')+'.':''}`;
       else if(tg.size) hint+='맵에서 표시된 칸(유닛·거점)을 클릭하세요.';
       
+      // 버튼 묶음: (추가 작전 생략) / 뒷면으로 쓰기(패스·선공) / 모집(군사 아이콘) — 휴대폰에서는 묶음마다 한 줄
+      let rowA='', rowR='';
       btnActs().forEach((a,i)=>{
-        const lab=a.kind==='recruit'?`모집: ${U[a.rt].n}`:a.kind==='init'?'선공 표시 가져오기':a.kind==='pass'?'패스':a.kind==='skip'?'추가 작전 건너뛰기':a.kind==='tac'?'보병 전술(보병마다 작전)':a.kind;
-        btns+=`<button class="${a.kind==='recruit'||a.kind==='init'||a.kind==='pass'?'fd':''}" onclick="doBtn(${i})">${lab}</button>`; });
-      if(!pd) btns+=`<button class="ghost" onclick="cancelSel()">선택 해제</button>`;
+        if(a.kind==='recruit') rowR+=`<button class="fd rc" onclick="doBtn(${i})" title="모집: ${U[a.rt].n}">${coinSVG(a.rt,26)}<span><i class="pre">모집: </i>${U[a.rt].n}</span></button>`;
+        else if(a.kind==='pass'||a.kind==='init') rowA+=`<button class="fd" onclick="doBtn(${i})">${a.kind==='init'?'선공 표시 가져오기':'패스'}</button>`;
+        else btns+=`<button class="${a.kind==='skip'?'skip':''}" onclick="doBtn(${i})">${a.kind==='skip'?'추가 작전 건너뛰기':a.kind}</button>`; });
+      if(!pd) rowA+=`<button class="ghost" onclick="cancelSel()">선택 해제</button>`;
+      if(rowA) btns+=`<div class="actrow">${rowA}</div>`;
+      if(rowR) btns+=`<div class="actrow rec"><span class="albl">모집</span>${rowR}</div>`;
       if(ui.coin!=='__fu') hint+=`<div class="abil"><b>${ui.coin==='royal'?'국왕 코인':U[ui.coin].n}</b> · ${ui.coin==='royal'?'뒷면 행동(모집/선공 표시/패스)과 왕실 근위대 전술에만 사용':U[ui.coin].d}</div>`;
     }
-  } else if(waitCommit){ hint=busy?'보내는 중…':'<b>착수</b>를 누르면 이 수가 확정돼요. 바꾸려면 <b>실행취소</b>.'; btns=`<button class="pri commit" onclick="netCommit()" ${busy?'disabled':''}>✔ 착수</button>`; }
+  } else if(waitCommit){ hint=busy?'보내는 중…':'<b>착수</b>를 누르면 이 수가 확정돼요. 바꾸려면 <b>다시 두기</b>(실행취소).'; btns=`<div class="actrow commitrow"><button class="redo" onclick="undo()" ${netCanUndo()&&!busy?'':'disabled'}>↶ 다시 두기</button><button class="pri commit" onclick="netCommit()" ${busy?'disabled':''}>✔ 착수<span id="commitClk"></span></button></div>`; }
   else if(S.winner==null) hint=NET.on?(NET.linked?(busy?'보내는 중…':'상대가 두는 중…'):'상대와 연결이 끊겼어요. 1분 안에 돌아오지 않으면 승리로 처리돼요.'):LEVEL==='master'?'AI가 깊게 수를 읽는 중…':SEARCH_PLAN[LEVEL]?'AI가 수를 읽는 중…':'AI가 생각 중…';
+  document.getElementById('handBar').classList.toggle('committing',!!waitCommit);
   document.getElementById('handBar').innerHTML=`<div id="hand">${handHtml}</div>
      <div class="hside"><div id="hint">${hint}</div><div id="acts">${btns}</div></div>
      <button class="undo" onclick="undo()" ${(NET.on?netCanUndo()&&!busy:UNDO.length)?'':'disabled'} title="내 마지막 행동 이전으로 되돌리기(그 뒤 AI 행동도 함께 취소)">↶ 실행취소</button>${NET.on&&S.winner==null?`<button class="resign${Date.now()<RESIGN_ARM?' arm':''}" onclick="netResign()" ${canResign()&&!busy?'':'disabled'} title="${RESIGN_MIN_ROUND}라운드부터 기권할 수 있어요">${Date.now()<RESIGN_ARM?'한 번 더 누르면 기권':S.round<RESIGN_MIN_ROUND?`기권(${RESIGN_MIN_ROUND}R부터)`:'🏳 기권'}</button>`:''}`;
@@ -1771,6 +1812,7 @@ function renderClock(){
   const sec=Math.max(0,Math.ceil(c.left/1000)), t=`${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}`;
   el.hidden=false; el.className='clock '+(c.turn===0?'me':'op')+(c.left<NET_LOW_MS?' low':'');
   el.textContent=`⏱ ${c.turn===0?'내':'상대'} 시간 ${t}${c.paused?' (멈춤)':''} · 뱅크 나 ${c.banks[0]} / 상대 ${c.banks[1]}`;
+  const cc=document.getElementById('commitClk'); if(cc) cc.textContent=c.turn===0?` · ${t}`:'';
 }
 function netTick(){
   const k=NET.clk;
