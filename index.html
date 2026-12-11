@@ -227,6 +227,15 @@ button.rc i{font-style:normal}
 button.rc .cb{display:none}
 button.rc svg{width:18px;height:18px;flex:none}
 button.redo{font-weight:600;display:none}
+#handBar.replay>button.undo{display:none}
+#handBar.replay{height:auto;min-height:112px;overflow:visible}
+#handBar.replay #hint{display:block;overflow:visible;-webkit-line-clamp:unset;line-clamp:unset}
+#handBar.replay .hside{max-height:none;overflow:visible}
+.rslide{display:block;width:100%;margin:6px 0 2px;accent-color:var(--me);min-height:24px}
+.rtext{font-size:12.5px;line-height:1.4;margin-top:2px}
+button.cside.on.me{background:var(--me);border-color:var(--me);color:#fff}
+button.cside.on.ai{background:var(--ai);border-color:var(--ai);color:#fff}
+.cgrid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
 .modes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:0}
 button.mode{display:grid;justify-items:center;gap:2px;padding:12px 8px 10px;border-radius:14px 14px 0 0;border:2px solid var(--line);border-bottom:none;background:#efe7d6;color:var(--muted);opacity:.75}
 button.mode .mico{font-size:26px;line-height:1}button.mode b{font-size:15px}button.mode small{font-size:11.5px}
@@ -1020,8 +1029,9 @@ function showSetup(){
   const tab=(m,ico,name,sub)=>`<button class="mode ${m}${SETUP_MODE===m?' on':''}" role="tab" aria-selected="${SETUP_MODE===m}" onclick="setupMode('${m}')"><span class="mico">${ico}</span><b>${name}</b><small>${sub}</small></button>`;
   const aiPanel=`<div class="bar"><b>AI 난이도</b>
    <select id="lvl" aria-label="AI 난이도"><option value="easy">쉬움</option><option value="normal">보통</option><option value="hard">어려움</option><option value="expert">고수</option><option value="master" selected>최강</option></select></div>
-  <div class="bar"><button class="pri" onclick="startRandom()">랜덤 배정으로 시작</button><button onclick="startDraft()">드래프트(밴픽)로 시작</button></div>
+  <div class="bar"><button class="pri" onclick="startRandom()">랜덤 배정으로 시작</button><button onclick="startDraft()">드래프트(밴픽)로 시작</button><button onclick="startCustom()">직접 고르기</button></div>
   <details class="help"><summary>도움말</summary>
+   <p class="meta"><b>직접 고르기</b> · 선공·후공과 양쪽 군사 4종씩을 내가 정합니다(AI 군사는 무작위로 채울 수도 있음).</p>
    <p class="meta"><b>난이도</b> · 쉬움: 연습용 / 보통: 한 수 앞을 봄 / 어려움: 내 손패를 여러 번 가정해 가상으로 둬 봄 / 고수: 어려움의 약 8배(한 수 1~2초) / 최강: 더 길고 많이 읽음(한 수 4~7초).</p>
    <p class="meta"><b>드래프트</b> · 16종 중 무작위 10종 공개 → 선부터 1개씩 밴 → 남은 8종을 선-후-후-선-선-후-후-선 순서로 4종씩. 마지막 1종은 자동으로 정해집니다.</p></details>`;
   const netPanel=`${NET.err?`<p class="meta" style="color:var(--ai)">${esc(NET.err)}</p>`:''}
@@ -1039,10 +1049,41 @@ function showSetup(){
 }
 const netSavedName=()=>{ try{ return cleanName(localStorage.getItem('wc_name')); }catch(e){ return ''; } };
 const pickLevel=()=>{ const el=document.getElementById('lvl'); LEVEL=NET.on?'pvp':el?el.value:LEVEL; };
+// ---- 직접 고르기: 선후공과 양쪽 군사를 내가 정함 ----
+const CUSTOM_N=4;
+let CUSTOM={first:'rand',side:0,picks:[[],[]]};
+function startCustom(){ if(NET.on) return; pickLevel(); renderCustom(); }
+function renderCustom(){
+  const ov=document.getElementById('overlay'); ov.style.display='flex'; INTRO_ID++; ov.onclick=null;
+  const C=CUSTOM, seg=(v,l)=>`<button class="${C.first===v?'pri':''}" aria-pressed="${C.first===v}" onclick="CUSTOM.first='${v}';renderCustom()">${l}</button>`;
+  const side=(i,l)=>`<button class="cside ${i?'ai':'me'}${C.side===i?' on':''}" aria-pressed="${C.side===i}" onclick="CUSTOM.side=${i};renderCustom()">${l} <b>${C.picks[i].length}/${CUSTOM_N}</b></button>`;
+  ov.innerHTML=`<div class="box"><h2 style="margin-top:0">직접 고르기</h2>
+   <div class="bar"><b>선공</b>${seg('me','나')}${seg('ai','AI')}${seg('rand','무작위')}</div>
+   <div class="bar"><b>고르는 쪽</b>${side(0,'내 군사')}${side(1,'AI 군사')}</div>
+   <p class="meta">군사를 누르면 고르는 쪽에 들어가고, 다시 누르면 빠집니다. AI 군사를 비워 두면 남은 군사에서 무작위로 채워집니다.</p>
+   <div class="grid cgrid">${UNIT_KEYS.map(t=>{ const m=C.picks[0].includes(t), a=C.picks[1].includes(t);
+     return `<div class="pick ${m?'mine':a?'ais':''}" style="cursor:pointer" onclick="customPick('${t}')" title="${U[t].d}"><div class="hd" style="margin:0">${badge(t,40)}<div><b>${U[t].n}</b><br><span class="meta" style="margin:0">${m?'나':a?'AI':'코인 '+U[t].c}</span></div></div></div>`; }).join('')}</div>
+   <div class="bar"><button class="pri" onclick="customGo()" ${C.picks[0].length===CUSTOM_N?'':'disabled'}>이 구성으로 시작</button><button onclick="customFill()">AI 군사 무작위</button><button onclick="CUSTOM.picks=[[],[]];CUSTOM.side=0;renderCustom()">모두 비우기</button><span style="flex:1"></span><button onclick="showSetup()">뒤로</button></div></div>`;
+}
+function customPick(t){
+  const P=CUSTOM.picks;
+  for(const i of [0,1]) if(P[i].includes(t)){ P[i]=P[i].filter(x=>x!==t); return renderCustom(); }
+  if(P[CUSTOM.side].length>=CUSTOM_N){ toast(`${CUSTOM.side?'AI':'내'} 군사는 ${CUSTOM_N}종까지예요`); return; }
+  P[CUSTOM.side].push(t);
+  if(CUSTOM.side===0&&P[0].length===CUSTOM_N&&P[1].length<CUSTOM_N) CUSTOM.side=1;   // 내 군사를 다 골랐으면 AI 쪽으로
+  renderCustom();
+}
+function customFill(){ const P=CUSTOM.picks, rest=shuffle(UNIT_KEYS.filter(t=>!P[0].includes(t)&&!P[1].includes(t))); P[1]=P[1].concat(rest.slice(0,CUSTOM_N-P[1].length)); renderCustom(); }
+function customGo(){
+  const P=CUSTOM.picks; if(P[0].length!==CUSTOM_N) return;
+  if(P[1].length<CUSTOM_N) customFill();
+  draft=null; NET.mode='random';
+  begin(P[0].slice(),P[1].slice(),CUSTOM.first==='me'?0:CUSTOM.first==='ai'?1:null);
+}
 function startRandom(){
   if(NET.on&&(NET.role!=='host'||!NET.linked)) return;
   pickLevel(); NET.mode='random';
-  const k=shuffle([...UNIT_KEYS]); begin(k.slice(0,4),k.slice(4,8));
+  draft=null; const k=shuffle([...UNIT_KEYS]); begin(k.slice(0,4),k.slice(4,8));
 }
 let draft=null, FIRST=0;
 const DRAFT_AUTO_MS=700, INTRO_MS=2800; let INTRO_ID=0;
@@ -1089,6 +1130,7 @@ function advanceDraft(){
 }
 function begin(t0,t1,first){
   document.getElementById('overlay').style.display='none';
+  if(REPLAY){ clearInterval(REPLAY.timer); REPLAY=null; }
   LOG.length=0;
   if(first==null) first=Math.random()<.5?0:1;
   GID++; busy=false;
@@ -1183,12 +1225,72 @@ function showRecord(){
    <div style="max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:10px">
    <table class="ut rec" style="font-size:13px"><thead><tr><th><input type="checkbox" ${recSel.size===list.length?'checked':''} onchange="recAll(this.checked)"></th><th>날짜</th><th>난이도</th><th>결과</th><th>거점</th><th>라운드</th><th></th></tr></thead><tbody>
    ${list.map(r=>`<tr><td style="text-align:center"><input type="checkbox" ${recSel.has(r.id)?'checked':''} onchange="recToggle(${r.id},this.checked)"></td><td>${dt(r.date)}</td><td>${LVN[r.level]||r.level}</td><td>${res(r)}</td><td style="text-align:center">${r.score?r.score.join(' : '):'-'}</td><td style="text-align:center">${r.round||'-'}</td>
-     <td><button onclick="recDel(${r.id})" title="이 기보 삭제">삭제</button></td></tr>`).join('')}
+     <td style="white-space:nowrap"><button onclick="replayRec(${r.id})" title="한 차례씩 다시 보기">보기</button> <button onclick="recDel(${r.id})" title="이 기보 삭제">삭제</button></td></tr>`).join('')}
    </tbody></table></div>
    <textarea id="recbox" readonly style="position:absolute;left:-9999px;top:0"></textarea>
    <div class="bar" style="margin-top:10px"><button class="pri" onclick="copyRec()">선택 복사 (${list.filter(r=>recSel.has(r.id)).length}판)</button><span id="cpmsg" class="meta"></span>`:'<p>아직 저장된 기보가 없어요. 게임을 두면 자동으로 쌓여요.</p><div class="bar">'}
    <span style="flex:1"></span><button onclick="document.getElementById('overlay').style.display='none'">닫기</button></div></div>`;
 }
+// ---- 리플레이: 기보를 한 차례(코인 1개와 그에 딸린 추가 작전)씩 넘겨 봄 ----
+const REPLAY_AUTO_MS=1100;
+let REPLAY=null;
+const decRec=code=>JSON.parse(decodeURIComponent(escape(atob(String(code).trim().replace(/^WC1:/,'')))));
+function replayOpen(code){
+  if(NET.role){ toast('온라인 중에는 리플레이를 열 수 없어요'); return; }
+  let r; try{ r=decRec(code); }catch(e){ r=null; }
+  if(!r||!Array.isArray(r.t)||!Array.isArray(r.a)){ toast('기보를 읽지 못했어요'); return; }
+  if(REPLAY) replayClose(true);
+  const keep={S,LOG:LOG.slice(),ui,lastPath,lastSegs,busy};
+  GID++;   // 생각 중이던 AI의 답은 버림(닫을 때 다시 시작)
+  LOG.length=0;
+  const T=newGame(r.t[0],r.t[1],r.first,r.seed);
+  LOG.push(`━━ 1라운드 시작 (선: ${who(r.first)}) ━━`);
+  const frames=[{S:structuredClone(T),log:LOG.length,segs:[],actor:null}];
+  let segs=[], actor=null, bad=false;
+  for(const k of r.a){
+    const a=findAct(T,k); if(!a){ bad=true; break; }   // 엔진 버전이 달라 더는 재생할 수 없음
+    actor=T.cur; LOG.push(describe(T,a)); if(a.path&&a.path.length) segs.push(a.path);
+    apply(T,a);
+    if(!T.pq.length||T.winner!=null){ frames.push({S:structuredClone(T),log:LOG.length,segs,actor}); segs=[]; }
+  }
+  if(segs.length) frames.push({S:structuredClone(T),log:LOG.length,segs,actor});
+  REPLAY={keep,frames,i:0,bad,log:LOG.slice(),rec:r,timer:0};
+  document.getElementById('overlay').style.display='none';
+  replayGo(0);
+}
+function replayGo(i){
+  const R=REPLAY; if(!R) return;
+  R.i=Math.max(0,Math.min(R.frames.length-1,i));
+  const f=R.frames[R.i];
+  S=structuredClone(f.S); S.endShown=true;
+  LOG.length=0; LOG.push(...R.log.slice(0,f.log));
+  lastSegs=f.segs; lastPath=f.segs.length?f.segs[f.segs.length-1]:[];
+  ui={coin:null,prefix:[]}; busy=true;
+  if(R.i===R.frames.length-1&&R.timer){ clearInterval(R.timer); R.timer=0; }
+  render();
+}
+function replayAuto(){
+  const R=REPLAY; if(!R) return;
+  if(R.timer){ clearInterval(R.timer); R.timer=0; return renderPanels(); }
+  if(R.i>=R.frames.length-1) replayGo(0);
+  R.timer=setInterval(()=>{ if(!REPLAY) return; replayGo(REPLAY.i+1); },REPLAY_AUTO_MS);
+  renderPanels();
+}
+function replayClose(quiet){
+  const R=REPLAY; if(!R) return;
+  clearInterval(R.timer); REPLAY=null;
+  const k=R.keep; S=k.S; LOG.length=0; LOG.push(...k.LOG); ui={coin:null,prefix:[]}; lastPath=k.lastPath; lastSegs=k.lastSegs; busy=false;
+  if(quiet) return;
+  render();
+  if(S) loop(); else showSetup();
+}
+function replayText(){   // 이 차례에 둔 수
+  const R=REPLAY, f=R.frames[R.i], from=R.i?R.frames[R.i-1].log:0;
+  return R.log.slice(from,f.log).filter(l=>!l.startsWith('━')).map(l=>esc(l.trim())).join(' → ');
+}
+addEventListener('keydown',e=>{ if(!REPLAY||e.target.tagName==='INPUT'||e.target.tagName==='SELECT') return;
+  if(e.key==='ArrowLeft'){ replayGo(REPLAY.i-1); e.preventDefault(); } else if(e.key==='ArrowRight'){ replayGo(REPLAY.i+1); e.preventDefault(); } else if(e.key==='Escape') replayClose(); });
+function replayRec(id){ const r=loadRecs().find(x=>x.id===id); if(r) replayOpen(r.code); }
 function recAll(on){ recSel=new Set(on?loadRecs().map(r=>r.id):[-1]); showRecord(); }
 function recToggle(id,on){ if(on) recSel.add(id); else recSel.delete(id); recSel.delete(-1); if(!recSel.size) recSel.add(-1); showRecord(); }
 function recDel(id){ try{ localStorage.setItem(RKEY,JSON.stringify(loadRecs().filter(r=>r.id!==id))); }catch(e){} recSel.delete(id); showRecord(); }
@@ -1240,6 +1342,7 @@ function playFx(B,A,a,actor,bers){
   }catch(e){}
 }
 function doHuman(a){
+  if(REPLAY) return;
   if(NET.role==='guest'){ if(GP&&GP.done) return; netSend({t:'act',key:netKeyFlip(actKey(a))}); busy=true; ui={coin:null,prefix:[]}; render(); return; }
   if(NET.role==='host') return netHostAct(a);
   if(!NET.on) UNDO.push({S:structuredClone(S),log:LOG.length,rec:REC?REC.a.length:0,lastPath:[...lastPath]});
@@ -1248,6 +1351,7 @@ function doHuman(a){
   recAct(a); const fb=fxSnap(S), bers=a.fu&&S.pq[0]&&S.pq[0].cost==='bers'&&a.kind!=='skip'?S.pq[0].uid:null; apply(S,a); ui={coin:null,prefix:[]}; render(); playFx(fb,fxSnap(S),a,0,bers); netSync({a,actor:0,bers}); loop();
 }
 function undo(){
+  if(REPLAY) return;
   if(NET.on) return netUndo();
   if(!UNDO.length) return;
   const u=UNDO.pop(); S=u.S; LOG.length=u.log; if(REC){ REC.a.length=u.rec; saveRec(); }
@@ -1274,7 +1378,7 @@ function autoSelect(){
   if(firsts.length===1&&unitAt(S,firsts[0])) ui.prefix=[firsts[0]];
 }
 function selectCoin(c){
-  if(!S||S.cur!==0||busy||S.pq.length||netAwait()) return;
+  if(REPLAY||!S||S.cur!==0||busy||S.pq.length||netAwait()) return;
   if(ui.coin===c){ ui={coin:null,prefix:[]}; render(); return; }
   ui={coin:c,prefix:[]}; autoSelect(); render(); boardIntoView();
 }
@@ -1293,7 +1397,7 @@ function myCoinUnit(h){
   return null;
 }
 function clickHex(h){
-  if(!S||S.cur!==0||busy||S.winner!=null||netAwait()) return;
+  if(REPLAY||!S||S.cur!==0||busy||S.winner!=null||netAwait()) return;
   ui.choice=null;
   if(!ui.coin){ const c=myCoinUnit(h); if(!c) return; ui={coin:c,prefix:[]}; }
   const last=ui.prefix[ui.prefix.length-1];
@@ -1473,7 +1577,14 @@ function renderPanels(){
   const pd=S.pq[0], waitCommit=netAwait()&&S.winner==null, myTurn=S.cur===0&&!busy&&S.winner==null&&!waitCommit;
   const handHtml=M.hand.map(c=>`<div class="coin ${ui.coin===c?'sel':''} ${pd?'locked':''}" onclick="selectCoin('${c}')" title="${c==='royal'?'국왕 코인: 뒷면 행동(모집/선공 표시/패스)과 왕실 근위대 전술에만 사용':U[c].d}">${coinSVG(c,62)}<small>${c==='royal'?'국왕 코인':U[c].n}</small></div>`).join('')||'<span class="meta">손패 없음</span>';
   let hint='', btns='';
-  if(myTurn){
+  if(REPLAY){
+    const R=REPLAY, N=R.frames.length-1, f=R.frames[R.i], last=R.i>=N;
+    hint=`<b>리플레이 ${R.i}/${N}</b> · ${S.round}라운드${f.actor==null?' · 시작 배치':` · ${f.actor===0?'나':'AI'}의 차례`}${last&&R.bad?' · <b style="color:var(--ai)">예전 버전 기보라 여기까지만 재생돼요</b>':last&&S.winner!=null?` · <b>${S.winner===0?'승리':'패배'}</b>`:''}
+      <input type="range" class="rslide" min="0" max="${N}" value="${R.i}" oninput="replayGo(+this.value)" aria-label="리플레이 위치">
+      <div class="rtext">${replayText()||'양쪽 손패를 뽑았습니다.'}</div><div class="rtext meta">상대 손패: ${A.hand.map(nm).join(', ')||'없음'}</div>`;
+    btns=`<div class="actrow"><button onclick="replayGo(0)" ${R.i?'':'disabled'} aria-label="처음으로">⏮</button><button onclick="replayGo(REPLAY.i-1)" ${R.i?'':'disabled'}>◀ 이전</button><button class="pri" onclick="replayGo(REPLAY.i+1)" ${last?'disabled':''}>다음 ▶</button><button onclick="replayGo(${N})" ${last?'disabled':''} aria-label="끝으로">⏭</button></div>
+      <div class="actrow"><button onclick="replayAuto()">${R.timer?'⏸ 멈춤':'▶ 자동 재생'}</button><button class="ghost" onclick="replayClose()">✕ 리플레이 닫기</button></div>`;
+  } else if(myTurn){
     if(pd&&pd.type==='man'){ const u=getU(S,pd.uid); hint=`<b>추가 작전</b> · ${pd.why}${u?' — '+U[u.type].n:''}. `; }
     else if(pd&&pd.type==='forced') hint=`<b>전투 사제</b> · 방금 뽑은 ${nm(pd.coin)}을(를) 바로 써야 해요. `;
     if(ui.choice){ hint+='이 유닛으로 무엇을 할까요?'; btns+=`<button class="pri" onclick="doKind('control')">점령</button><button class="pri" onclick="doKind('bolster')">증원</button>`; }
@@ -1497,6 +1608,7 @@ function renderPanels(){
   } else if(waitCommit){ hint=busy?'보내는 중…':'<b>착수</b>를 누르면 이 수가 확정돼요. 바꾸려면 <b>다시 두기</b>(실행취소).'; btns=`<div class="actrow commitrow"><button class="redo" onclick="undo()" ${netCanUndo()&&!busy?'':'disabled'}>↶ 다시 두기</button><button class="pri commit" onclick="netCommit()" ${busy?'disabled':''}>✔ 착수<span id="commitClk"></span></button></div>`; }
   else if(S.winner==null) hint=NET.on?(NET.linked?(busy?'보내는 중…':'상대가 두는 중…'):'상대와 연결이 끊겼어요. 1분 안에 돌아오지 않으면 승리로 처리돼요.'):LEVEL==='master'?'AI가 깊게 수를 읽는 중…':SEARCH_PLAN[LEVEL]?'AI가 수를 읽는 중…':'AI가 생각 중…';
   document.getElementById('handBar').classList.toggle('committing',!!waitCommit);
+  document.getElementById('handBar').classList.toggle('replay',!!REPLAY);
   document.getElementById('handBar').innerHTML=`<div id="hand">${handHtml}</div>
      <div class="hside"><div id="hint">${hint}</div><div id="acts">${btns}</div></div>
      <button class="undo" onclick="undo()" ${(NET.on?netCanUndo()&&!busy:UNDO.length)?'':'disabled'} title="내 마지막 행동 이전으로 되돌리기(그 뒤 AI 행동도 함께 취소)">↶ 실행취소</button>`;
@@ -1512,7 +1624,7 @@ function renderStatus(){
   syncMode();
   const st=document.getElementById('status');
   if(!S){st.textContent=NET.role?'온라인 대기실':'새 게임을 시작하세요';return;}
-  const turn=S.winner!=null?'게임 종료':netAwait()?'내 차례 · 착수 대기':S.cur===0?'내 차례':OPPN()+' 차례', lost=NET.on&&!NET.linked?' · 연결 끊김':'';
+  const turn=REPLAY?`리플레이 ${REPLAY.i}/${REPLAY.frames.length-1}`:S.winner!=null?'게임 종료':netAwait()?'내 차례 · 착수 대기':S.cur===0?'내 차례':OPPN()+' 차례', lost=NET.on&&!NET.linked?' · 연결 끊김':'';
   st.textContent=(SHORT_MQ.matches?`${S.round}R · ${turn} · 나 ${ctrl(0)}:${ctrl(1)} ${OPPN()}`:`${S.round}라운드 · ${turn} · 거점 나 ${ctrl(0)} : ${ctrl(1)} ${OPPN()}`)+lost;
 }
 function showEnd(){
@@ -1521,7 +1633,7 @@ function showEnd(){
   const rmBtn=NET.on?`<button class="pri" onclick="netRematch()" ${NET.rm.me||!NET.linked?'disabled':''}>${NET.rm.opp&&!NET.rm.me?'재대결 수락':'재대결 요청'}</button>`:'';
   ov.innerHTML=`<div class="box" style="max-width:420px;text-align:center"><h2>${S.winner===0?'🎉 승리!':'😵 패배'}</h2>
    <p>${S.round}라운드 · 거점 나 ${ctrl(0)} : ${ctrl(1)} ${OPPN()}</p>${endWhyText()?`<p><b>${endWhyText()}</b></p>`:''}${rm}
-   <div class="bar" style="justify-content:center">${rmBtn}<button onclick="document.getElementById('overlay').style.display='none'">보드 보기</button>${NET.role?'':`<button onclick="showRecord()">기보 보관함</button>`}<button class="${NET.on?'':'pri'}" onclick="showSetup()">${NET.role==='guest'?'대기실':NET.on?'설정 바꾸기':'새 게임'}</button></div></div>`;
+   <div class="bar" style="justify-content:center">${rmBtn}<button onclick="document.getElementById('overlay').style.display='none'">보드 보기</button>${NET.role?'':`<button onclick="replayOpen(encRec())">리플레이</button><button onclick="showRecord()">기보 보관함</button>`}<button class="${NET.on?'':'pri'}" onclick="showSetup()">${NET.role==='guest'?'대기실':NET.on?'설정 바꾸기':'새 게임'}</button></div></div>`;
 }
 
 // ---------------- 온라인 1대1 (기기끼리 직접 연결, PeerJS) ----------------
