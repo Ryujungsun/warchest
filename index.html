@@ -293,7 +293,8 @@ const DRAFT_SYNERGY=[['berserker','ensign',1.5],['marshall','priest',1],['marsha
 // 직접 타격이 약한 보조 군사: 이미 가진 보조 군사 하나마다 감점(신호수·근위대·정찰병만으로 짜이는 것 방지)
 const DRAFT_SUPPORT=['ensign','scout','royalguard','lightcav','pikeman','footman'], DRAFT_SUPPORT_PEN=1.5;
 // 기병: 상대에게 턴 이득을 보는 군사(추가 행동)나 정찰병이 적을수록 좋음 — 상대가 가진 개수 0/1/2/3개 이상일 때의 가산점
-const DRAFT_TEMPO=['priest','mercenary','berserker','footman','scout'], DRAFT_CAV_BONUS=[1.5,1,0.5,0];
+// 보병·검사는 절반(0.5)으로 셈. 가산점 = 1.5 − 0.5×(가중 개수), 0 미만은 0
+const DRAFT_TEMPO={priest:1,mercenary:1,berserker:1,scout:1,footman:0.5,swordsman:0.5}, DRAFT_CAV_MAX=1.5, DRAFT_CAV_STEP=0.5;
 const DRAFT_COUNTER=1.5, DRAFT_TEMP=0.9, DRAFT_DUD=4, DRAFT_DUD_BAN=9, DRAFT_OWN_FIRST=1.5;
 
 // ---- board ----
@@ -402,7 +403,6 @@ function coinActions(S,pl,c){
     if(c==='scout') for(const f of S.units) if(f.owner===pl) for(const n of NB[f.h]) if(isEmpty(S,n)) cand.add(n);
     for(const h of cand) A({kind:'deploy',h,path:[h]});
   }
-  if(c==='footman'&&us.length===2) A({kind:'tac',tk:'footman',path:[]});
   for(const u of us){
     A({kind:'bolster',uid:u.id,path:[u.h]});
     for(const m of maneuvers(S,u,ALL)) A(m);
@@ -516,6 +516,9 @@ function apply(S,a){
       case 'bolster': getU(S,a.uid).coins++; break;
       case 'rgmove': P.disc.push({t:'royal',up:true}); getU(S,a.uid).h=a.to; break;
       default: P.disc.push({t:a.coin,up:true}); doManeuver(S,a,newP,false);
+        // 보병이 둘이면 한 보병에게 내린 작전이 곧 전술: 다른 보병도 작전 1회(건너뛸 수 있음)
+        if(a.coin==='footman'&&a.kind!=='tac'){ const o=myUnits(S,pl,'footman').find(f=>f.id!==a.uid);
+          if(o) newP.push({type:'man',uid:o.id,allowed:ALL,noTrig:true,why:'보병 전술: 다른 보병도 작전 1회'}); }
     }
   }
   S.pq.unshift(...newP);
@@ -892,7 +895,7 @@ function draftValue(t,mine,theirs,avail){
     else if(b>0&&theirs.includes(other)) v+=b/2;                                      // 상대 궁합 끊기
   }
   if(DRAFT_SUPPORT.includes(t)) v-=DRAFT_SUPPORT_PEN*n(mine,DRAFT_SUPPORT);
-  if(t==='cavalry') v+=DRAFT_CAV_BONUS[Math.min(n(theirs,DRAFT_TEMPO),DRAFT_CAV_BONUS.length-1)];
+  if(t==='cavalry') v+=Math.max(0,DRAFT_CAV_MAX-DRAFT_CAV_STEP*theirs.reduce((k,x)=>k+(DRAFT_TEMPO[x]||0),0));
   return v;
 }
 // 점수가 높을수록 자주 고르되 항상 같은 것만 고르지는 않음(점수 1 차이 ≈ 3배 확률)
@@ -1065,7 +1068,7 @@ function begin(t0,t1,first){
   GID++; busy=false;
   EW=[WT, LEVEL==='easy'?W0:WT];
   S=newGame(t0,t1,first);
-  REC={v:2,id:Date.now(),date:new Date().toISOString(),seed:S.seed,level:LEVEL,t:[t0,t1],first,draft:draft&&draft.i>=10?{pool:draft.pool,bans:draft.bans}:null,a:[]};
+  REC={v:3,id:Date.now(),date:new Date().toISOString(),seed:S.seed,level:LEVEL,t:[t0,t1],first,draft:draft&&draft.i>=10?{pool:draft.pool,bans:draft.bans}:null,a:[]};
   PEND=null; GP=null; NET.rm={me:false,opp:false}; NET.why=''; NET.lostAt=0; RESIGN_ARM=0;
   if(NET.on){ NET.bank=[NET.cfg.banks,NET.cfg.banks]; netClockStart(NET_START_GRACE_MS); }
   LOG.push(NET.on?`━━ 1라운드 시작 (선: ${who(first)}) · 온라인 1대1 · ${netCfgText()} ━━`:`━━ 1라운드 시작 (선: ${who(first)}) · AI 난이도: ${{easy:'쉬움',normal:'보통',hard:'어려움',expert:'고수',master:'최강'}[LEVEL]} ━━`);
