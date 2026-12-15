@@ -429,6 +429,11 @@ const DRAFT_SUPPORT=['ensign','scout','royalguard','lightcav','pikeman','footman
 // 기병: 상대에게 턴 이득을 보는 군사(추가 행동)나 정찰병이 적을수록 좋음 — 상대가 가진 개수 0/1/2/3개 이상일 때의 가산점
 // 보병·검사는 절반(0.5)으로 셈. 가산점 = 1.5 − 0.5×(가중 개수), 0 미만은 0
 const DRAFT_TEMPO={priest:1,mercenary:1,berserker:1,scout:1,footman:0.5,swordsman:0.5}, DRAFT_CAV_MAX=1.5, DRAFT_CAV_STEP=0.5;
+// ---- 2대2 전용 밴픽 기준 (2026-12-15 사람 의견 + 공개 기보 #1: 정찰병이 팀 점령 10번 중 5번·결승 점령) ----
+//  티어 보정: 판이 넓어 정찰병이 한 단계 위, 기동 군사(경기병·기병·창기병)도 조금 위
+//  궁합: 두 군사를 한 사람이 다 가지면 절반만(손패가 3종뿐이라 같이 잡히는 일이 드묾), 동료와 하나씩 나눠 가지면 온전히
+const AI_PICK_4P={scout:1,lightcav:0.5,cavalry:0.5,lancer:0.5}, DRAFT_SYN_SELF_4P=0.5;
+const tier4=t=>AI_PICK[t]+(AI_PICK_4P[t]||0);
 const DRAFT_COUNTER=1.5, DRAFT_TEMP=0.9, DRAFT_DUD=4, DRAFT_DUD_BAN=9, DRAFT_OWN_FIRST=1.5;
 
 // ---- board ----
@@ -507,12 +512,13 @@ const isEmpty = (S,h)=>!S.units.some(u=>u.h===h);
 const myUnits = (S,pl,t)=>S.units.filter(u=>u.owner===pl&&u.type===t);
 const canHit = (a,t)=>t.type!=='knight'||a.coins>=2;
 
-function maneuvers(S,u,allowed){
+// paid: 이 작전을 위해 먼저 버리는 증원 코인 수(광전사 추가 작전 = 1). 기사 공격 가능 여부는 버린 뒤 개수로 판정.
+function maneuvers(S,u,allowed,paid=0){
   const out=[];
   if(allowed.includes('move')) for(const n of NB[u.h]) if(isEmpty(S,n)) out.push({kind:'move',uid:u.id,to:n,path:[u.h,n]});
   if(allowed.includes('control')&&LOCSET.has(u.h)&&S.control[u.h]!==team(u.owner)) out.push({kind:'control',uid:u.id,path:[u.h]});
   if(allowed.includes('attack')&&u.type!=='archer'&&u.type!=='lancer')
-    for(const n of NB[u.h]){ const t=unitAt(S,n); if(t&&team(t.owner)!==team(u.owner)&&canHit(u,t)) out.push({kind:'attack',uid:u.id,tid:t.id,path:[u.h,n]}); }
+    for(const n of NB[u.h]){ const t=unitAt(S,n); if(t&&team(t.owner)!==team(u.owner)&&(t.type!=='knight'||u.coins-paid>=2)) out.push({kind:'attack',uid:u.id,tid:t.id,path:[u.h,n]}); }
   return out;
 }
 
@@ -521,7 +527,7 @@ function legal(S){
   const pl=S.cur, P=S.p[pl], pd=S.pq[0];
   if(pd&&pd.type==='man'){
     const u=getU(S,pd.uid);
-    const acts=u?maneuvers(S,u,pd.allowed).map(a=>Object.assign(a,{fu:true})):[];
+    const acts=u?maneuvers(S,u,pd.allowed,pd.cost==='bers'?1:0).map(a=>Object.assign(a,{fu:true})):[];
     acts.push({kind:'skip',fu:true,path:[]});
     return acts;
   }
@@ -613,7 +619,9 @@ function hit(S,a,t){
 }
 
 function trig(S,u,what,newP,noTrig){
-  if(noTrig||!S.units.includes(u)) return;
+  if(noTrig) return;
+  // 전투 사제는 공격하다 제거돼도(파이크병 반격) 공격은 한 것이므로 코인을 뽑음
+  if(!S.units.includes(u)&&!(u.type==='priest'&&what==='attack')) return;
   if(u.type==='berserker'&&u.coins>=2) newP.push({type:'man',uid:u.id,allowed:ALL,cost:'bers',why:'광전사 추가 작전 (증원 코인 1개를 버림)'});
   if(u.type==='swordsman'&&what==='attack') newP.push({type:'man',uid:u.id,allowed:['move'],noTrig:true,why:'검사: 공격 후 이동'});
   if(u.type==='priest'&&(what==='attack'||what==='control')){
@@ -763,7 +771,7 @@ function threatTargets(S,A,W){
 const W0={ctrl:300,win5me:250,win5op:450,coin:22,coinX:8,unit:20,capBase:55,capP:170,capEnemy:1.4,capOp:1.15,distW:9,defend:25,
   lossBase:22,lossKill:45,lossLoc:40,pike:24,thrMe:0.5,thrOp:0.9,circ:14,circX:5,init:12,vuln:0,types:0,handUse:0,center:0};
 // 자기대전 약 1000판×수백 회 튜닝 결과 (보통/어려움/고수가 사용, 쉬움은 W0)
-const WT={"ctrl":463.19,"win5me":610.67,"win5op":331.47,"coin":14.06,"coinX":10.08,"unit":38.87,"capBase":55,"capP":169.72,"capEnemy":1.4,"capOp":0.89,"distW":14.54,"defend":13.71,"lossBase":16.65,"lossKill":43.34,"lossLoc":40,"pike":26.67,"thrMe":0.5,"thrOp":0.9,"circ":6.21,"circX":5,"init":10.26,"vuln":106.67,"types":9.98,"handUse":5.06,"center":2,"mercFix":1,"bersReach":1,"mercP":0.9,"capOwn":150,"lossHold":150,"vuln2":0.5,"dev":30,"bersStack":1,"dead":20,"frozen":60,"priest2":1,"bersVuln":0.5,"mpVuln":3,"feed":160,"mpDef":400,"mpDef2":0.3,"ctlSkip":60,"bagOver":50,"circCap":5};
+const WT={"ctrl":463.19,"win5me":610.67,"win5op":331.47,"coin":14.06,"coinX":10.08,"unit":38.87,"capBase":55,"capP":169.72,"capEnemy":1.4,"capOp":0.89,"distW":14.54,"defend":13.71,"lossBase":16.65,"lossKill":43.34,"lossLoc":40,"pike":26.67,"thrMe":0.5,"thrOp":0.9,"circ":6.21,"circX":5,"init":10.26,"vuln":106.67,"types":9.98,"handUse":5.06,"center":2,"mercFix":1,"bersReach":1,"mercP":0.9,"capOwn":150,"lossHold":150,"vuln2":0.5,"dev":30,"bersStack":1,"dead":20,"frozen":60,"priest2":1,"bersVuln":0.5,"mpVuln":3,"feed":160,"mpDef":400,"mpDef2":0.3,"ctlSkip":60,"bagOver":50,"circCap":5,"fin4":100,"guard4":40,"rep":0.8,"idleP":80,"idleR":0,"proof":1};
 let EW=[WT,WT];
 // 2대2용: 팀을 한 사람처럼 합쳐 본 판(군사 종류가 사람마다 달라 합쳐도 정보가 섞이지 않음). 1대1 평가를 그대로 쓰기 위한 것.
 function teamView(S){
@@ -773,9 +781,12 @@ function teamView(S){
   return {view:true,units:S.units.map(u=>({id:u.id,owner:u.owner&1,type:u.type,h:u.h,coins:u.coins})),control:S.control,p,init:S.init&1,cur:S.cur&1,pq:S.pq,round:S.round,winner:S.winner,
     bonus:[S.bonus[0]+S.bonus[2],S.bonus[1]+S.bonus[3]],dead:[mg(S.dead[0],S.dead[2]),mg(S.dead[1],S.dead[3])]};
 }
+// 2대2 빠른 대전(보통 수준, 2000판씩) 결과: 둘 다 끔 50.2% / 마무리만 53.5% / 지키기만 54.1% / 둘 다 58.3%. 지키기를 넓거나 세게 잡으면(3칸·가중 60 이상) 웅크려서 28~42%로 떨어짐.
+const FIN4_REACH=5, GUARD4_RANGE=2, GUARD4_GAP=1;   // 2대2: 마무리 거리 한도 / 거점 위협으로 보는 적 거리 / 수비 거리 차 한도
 function evaluate(S,me){
   useBoard(S);
-  if(S.p.length>2){ S=teamView(S); me=team(me); }
+  const n4=S.p.length>2;
+  if(n4){ S=teamView(S); me=team(me); }
   const op=1-me, W=EW[me];
   if(S.winner===me) return 1e6; if(S.winner===op) return -1e6;
   let sc=0; const cnt=[0,0];
@@ -823,6 +834,19 @@ function evaluate(S,me){
       else if(W.bersVuln&&e.type==='berserker'&&d<=e.coins) risk=Math.max(risk,(d<e.coins?1:W.bersVuln)*pAct(S,me,e,W));
       else if(d===2&&W.vuln2) risk=Math.max(risk,W.vuln2*pAct(S,me,e,W)); }
     sc+=(c===me?-1:1)*W.vuln*risk*(cnt[1-c]>=WIN-1?(W.mpX||W.mpVuln||1):1); }   // 상대가 승리 1곳 전이면 빈 거점을 내주는 것이 곧 패배
+  // ---- 2대2 전용 (공개 기보 #1에서 본 약점) ----
+  if(n4){
+    // 마무리: 한 곳만 더 차지하면 이기는 팀은, 아직 내 것이 아닌 거점에 가장 가까운 군사가 가까울수록 좋음(패스·맴돌기 방지). 상대 팀이 그 상태면 그만큼 나쁨.
+    if(W.fin4) for(const tm of [me,op]){ if(cnt[tm]<WIN-1) continue;
+      let best=FIN4_REACH; for(const u of S.units){ if(u.owner!==tm) continue;
+        for(const l of LOCS){ if(S.control[l]===tm) continue; const x=occ[l]; let d=dist(u.h,l); if(x&&x!==u) d+=x.owner===tm?1:2; if(d<best) best=d; } }
+      sc+=(tm===me?1:-1)*W.fin4*(FIN4_REACH-best); }
+    // 거점 지키기: 비어 있는 내 거점에 적이 GUARD4_RANGE칸 안으로 왔는데 우리 군사가 그보다 가깝지 않으면 감점(적이 가까울수록 큼) → 미리 돌아오거나 그 자리에 배치하게 됨.
+    if(W.guard4) for(const l of LOCS){ const c=S.control[l]; if(c<0||occ[l]) continue;
+      let de=9, df=9; for(const u of S.units){ const d=dist(u.h,l); if(u.owner===c){ if(d<df) df=d; } else if(d<de) de=d; }
+      if(de>GUARD4_RANGE) continue;
+      sc-=(c===me?1:-1)*W.guard4*((GUARD4_RANGE+1-de)/GUARD4_RANGE)*Math.min(GUARD4_GAP,Math.max(0,df-de+1)); }
+  }
   if(W.types) sc+=W.types*(typesOn[me].size-typesOn[op].size);
   if(W.dev){ const n=[0,0]; for(const u of S.units) n[u.owner]++; sc+=W.dev*(Math.min(n[me],4)-Math.min(n[op],4)); }
   if(W.handUse){ let k=0; for(const c of S.p[me].hand) if(typesOn[me].has(c)) k++; sc+=W.handUse*k; }
@@ -954,17 +978,84 @@ function rollout(S,a,me,hz=1,maxp=20,pol='normal'){
   if(c.winner===team(me)) return 3000; if(c.winner!=null) return -3000;
   return evaluate(c,me);
 }
+// ===== 뿌리 수 점검 (1대1 탐색 수준) — 다른 AI와의 맞대결(2026-12-15)에서 본 차이를 우리 방식으로 넣음 =====
+//  응수 점검(rep): 모든 후보 수에 대해, 상대가 가질 수 있는 코인 종류마다 가장 아픈 응수를 실제로 둬 보고 그 확률로 가중한 값을 첫 걸러내기에 섞음
+//  헛수 금지(idleP/idleR): 같은 코인으로 둘 수 있는, 응수까지 봐도 손해가 아닌 판 위 행동이 있으면 패스/모집에 감점
+//  증명(proof): 상대 손패가 비었을 때 내 남은 손패만으로 이기는 수순을 끝까지 찾음 / 한 곳 남았을 때 상대가 무엇을 두든 다음에 이기는 수를 찾음
+const PROOF_NODES=20000, PROOF_BONUS=2000, LOSS_VAL=-3000, IDLE_MARGIN=20, BOARD_KINDS=['deploy','move','attack','control','tac','rgmove','bolster'];
+function chooseN(n,k){ if(k<0||k>n) return 0; let r=1; for(let i=1;i<=k;i++) r=r*(n-k+i)/i; return r; }
+// 상대의 보이지 않는 코인(주머니+손)에서 종류별 개수와, 그 종류를 손에 하나라도 쥐었을 확률
+function holdOdds(S,op){
+  const P=S.p[op], hs=P.hand.length, pool=[...P.bag,...P.hand], N=pool.length, cnt={};
+  for(const t of pool) cnt[t]=(cnt[t]||0)+1;
+  const all=chooseN(N,hs), types=Object.keys(cnt).map(t=>({t,k:cnt[t],p:all?1-chooseN(N-cnt[t],hs)/all:0}));
+  return {hs,N,types,none:ks=>all?chooseN(N-ks,hs)/all:1};   // none(k): 특정 k개를 하나도 못 쥐었을 확률
+}
+// 내 수를 둔 뒤(c) 상대 응수까지 본 값. {v: 기대값, lossP: 상대가 바로 이기는 코인을 쥐었을 확률}
+function replyValue(c,me,v1,odds){
+  const op=1-me;
+  if(!odds.hs||c.winner!=null) return {v:v1,lossP:0};
+  const rows=[]; let lossK=0;
+  for(const ty of odds.types){
+    const d0=clone(c); d0.cur=op; d0.pq=[]; d0.p[op].hand=[ty.t];
+    let bv=-Infinity, worst=v1, win=false;
+    for(const r of legal(d0)){ const d=simApply(d0,r,op); if(d.winner===op){ win=true; break; } const v=evaluate(d,op); if(v>bv){ bv=v; worst=evaluate(d,me); } }
+    if(win) lossK+=ty.k; else rows.push({p:ty.p,v:Math.min(worst,v1)});
+  }
+  const lossP=1-odds.none(lossK);
+  rows.sort((x,y)=>x.v-y.v);
+  let left=1, ev=0; for(const r of rows){ ev+=left*r.p*r.v; left*=1-r.p; }
+  ev+=left*(rows.length?rows[rows.length-1].v:v1);
+  return {v:(1-lossP)*ev+lossP*LOSS_VAL,lossP};
+}
+// 상대가 이번 라운드에 더 못 둘 때: 내 남은 손패(추가 작전 포함)만으로 이기는 수순이 있으면 그 첫 수
+function winSequence(S,me){
+  let nodes=0;
+  const win=c=>{ if(c.winner===me) return true; if(c.winner!=null||nodes>PROOF_NODES) return false;
+    for(const a of legal(c)){ if(a.kind==='pass'||a.kind==='init'||a.kind==='recruit'&&a.rt!=='mercenary'||a.kind==='bolster') continue;
+      nodes++; const d=clone(c); apply(d,a); if(win(d)) return true; }
+    return false; };
+  for(const a of legal(S)){ const d=clone(S); apply(d,a); if(win(d)) return a; }
+  return null;
+}
+// 한 곳 남았을 때: 이 수를 둔 뒤(c) 상대가 어떤 코인으로 무엇을 두든 내가 다음 수에 이기는가
+function winsNext(c,me,odds){
+  const op=1-me;
+  if(!c.p[me].hand.length||c.pq.length) return false;
+  const canWin=d=>{ const e=clone(d); e.cur=me; e.pq=[]; for(const w of legal(e)){ if(simApply(e,w,me).winner===me) return true; } return false; };
+  if(!canWin(c)) return false;
+  for(const ty of odds.types){ const d0=clone(c); d0.cur=op; d0.pq=[]; d0.p[op].hand=[ty.t];
+    if(ty.t==='priest'&&d0.units.some(u=>u.owner===op&&u.type==='priest')) return false;   // 사제의 추가 코인은 미리 알 수 없음
+    for(const r of legal(d0)){ const d=simApply(d0,r,op); if(d.winner===op||!canWin(d)) return false; } }
+  return true;
+}
+function rootScreen(S,me,C,W){
+  const op=1-me, odds=holdOdds(S,op);
+  let mine=0; for(const l of LOCS) if(S.control[l]===me) mine++;
+  for(const c of C){
+    const r=replyValue(c.c,me,c.v0,odds); c.rv=r.v; c.lossP=r.lossP;
+    if(W.proof&&mine>=WIN-1&&odds.hs&&winsNext(c.c,me,odds)) c.pen-=PROOF_BONUS;
+  }
+  if(W.idleP||W.idleR) for(const c of C){
+    const w=c.a.kind==='pass'?W.idleP:c.a.kind==='recruit'&&c.a.rt!=='mercenary'?W.idleR:0; if(!w) continue;
+    if(C.some(x=>x.a.coin===c.a.coin&&!x.a.fu&&BOARD_KINDS.includes(x.a.kind)&&x.rv>=c.rv-IDLE_MARGIN&&x.v0-x.pen>=c.v0-c.pen-IDLE_MARGIN)) c.pen+=w;
+  }
+}
 const SEARCH_PLAN={hard:[[8,5],[4,8],[2,10]], expert:[[16,16],[8,32],[3,64]], master:[[24,32],[12,64],[5,128]]};
 // 최강: 가상 대국을 다다음 라운드까지 진행 + 고수의 약 4배 횟수 (이전 최강 대비 단계별 61%·70%)
 const SEARCH_HZ={hard:[1,20],expert:[1,20],master:[2,40]};
 function* searchIter(S,level){
   const me=S.cur, acts=legal(S);
   if(acts.length===1) return acts[0];
-  let C=acts.map(a=>{ const c=simApply(S,a,me), v=evaluate(c,me); return {a,v1:v>=1e6?v:v-actPen(S,a,c,me,acts,EW[team(me)]),pen:actPen(S,a,c,me,acts,EW[team(me)]),n:0,sum:0}; });
+  const W=EW[team(me)], duel=S.p.length===2;
+  let C=acts.map(a=>{ const c=simApply(S,a,me), v=evaluate(c,me), pen=actPen(S,a,c,me,acts,W); return {a,c,v0:v,v1:v>=1e6?v:v-pen,pen,n:0,sum:0}; });
   // 즉시 승리 수가 있으면 바로
   const win=C.find(c=>c.v1>=1e6); if(win) return win.a;
-  const pp=EW[team(me)].passPen||0;
-  const mean=c=>(c.n?c.sum/c.n-c.pen:c.v1)-(c.a.kind==='pass'?pp:0);
+  if(duel&&W.proof&&!S.pq.length&&!S.p[1-me].hand.length){ const a=winSequence(S,me); if(a) return a; }
+  if(duel&&!S.pq.length&&(W.rep||W.idleP||W.idleR||W.proof)) rootScreen(S,me,C,W);
+  const rw=duel&&W.rep||0;
+  const pp=W.passPen||0;
+  const mean=c=>(c.n?c.sum/c.n-c.pen:(c.rv!=null?(1-rw)*c.v0+rw*c.rv:c.v0)-c.pen)-(c.a.kind==='pass'?pp:0);
   for(const [keep,k] of SEARCH_PLAN[level]){
     C.sort((x,y)=>mean(y)-mean(x)); C=C.slice(0,keep);
     if(C.length===1) break;
@@ -1039,8 +1130,11 @@ function aiChooseSync(S,level){
   return r.value;
 }
 // 상성·궁합을 넣은 군사 가치: mine = 내가 가진 군사, theirs = 상대가 가진 군사
-function draftValue(t,mine,theirs,avail){
-  let v=AI_PICK[t];
+// 2대2에서는 mate = 동료가 가진 군사(배열)를 넘김: 상성은 팀 전체로, 궁합은 위 2대2 기준으로, 보조 군사 감점은 내 것만으로 셈
+function draftValue(t,mine,theirs,avail,mate){
+  const n4=Array.isArray(mate), self=mine;
+  if(n4) mine=[...self,...mate];
+  let v=n4?tier4(t):AI_PICK[t];
   const n=(list,set)=>list.filter(x=>set.includes(x)).length;
   if(t==='pikeman') v+=DRAFT_COUNTER*(n(theirs,DRAFT_PIKE_PREY)-n(theirs,DRAFT_RANGED));
   if(DRAFT_RANGED.includes(t)&&theirs.includes('pikeman')) v+=DRAFT_COUNTER;
@@ -1049,10 +1143,12 @@ function draftValue(t,mine,theirs,avail){
   if(n(mine,DRAFT_PIKE_PREY)&&t==='pikeman') v+=DRAFT_COUNTER/2;                      // 내 사제·광전사의 천적을 상대에게 주지 않기
   for(const [x,y,b] of DRAFT_SYNERGY){
     const other=t===x?y:t===y?x:null; if(!other) continue;
-    if(mine.includes(other)) v+=b;                                                    // 내 궁합 완성
+    if(n4&&mate.includes(other)) v+=b;                                                // 동료와 나눠 가지는 궁합: 온전히
+    else if(n4&&self.includes(other)) v+=b>0?b*DRAFT_SYN_SELF_4P:b;                   // 혼자 둘 다: 절반(안 맞는 조합은 그대로 감점)
+    else if(mine.includes(other)) v+=b;                                               // 내 궁합 완성
     else if(b>0&&theirs.includes(other)) v+=b/2;                                      // 상대 궁합 끊기
   }
-  if(DRAFT_SUPPORT.includes(t)) v-=DRAFT_SUPPORT_PEN*n(mine,DRAFT_SUPPORT);
+  if(DRAFT_SUPPORT.includes(t)) v-=DRAFT_SUPPORT_PEN*n(self,DRAFT_SUPPORT);
   if(t==='cavalry') v+=Math.max(0,DRAFT_CAV_MAX-DRAFT_CAV_STEP*theirs.reduce((k,x)=>k+(DRAFT_TEMPO[x]||0),0));
   return v;
 }
@@ -1063,16 +1159,17 @@ function draftSample(scored){
   for(let i=0;i<scored.length;i++){ r-=w[i]; if(r<=0) return scored[i].t; }
   return scored[scored.length-1].t;
 }
-// ctx: {phase:'ban'|'pick', aiFirst, mine, theirs}. ctx 없이 부르면 티어만으로 고름.
+// ctx: {phase:'ban'|'pick', aiFirst, mine, theirs, mate}. mate(동료의 군사)를 주면 2대2 기준으로 고름. ctx 없이 부르면 티어만으로 고름.
 function aiDraftPick(avail,ctx){
   const c=ctx||{phase:'pick',mine:[],theirs:[]};
-  if(c.phase!=='ban') return draftSample(avail.map(t=>({t,v:draftValue(t,c.mine,c.theirs,avail)})));
+  const tv=Array.isArray(c.mate)?tier4:(t=>AI_PICK[t]);
+  if(c.phase!=='ban') return draftSample(avail.map(t=>({t,v:draftValue(t,c.mine,c.theirs,avail,c.mate)})));
   // 밴: 상대가 가져가면 아픈 군사일수록 높은 점수.
   // 8종을 4개씩 나눠 가져 마지막 남는 1종은 선(先)이 떠안으므로, 내가 선이면 최하 티어 밴도 유력한 선택.
   // 내가 선이면 가장 좋은 군사는 내 첫 선택감이라 밴 점수를 낮춤.
-  const top=avail.reduce((a,b)=>AI_PICK[a]>=AI_PICK[b]?a:b);
+  const top=avail.reduce((a,b)=>tv(a)>=tv(b)?a:b);
   return draftSample(avail.map(t=>{
-    let v=AI_PICK[t];
+    let v=tv(t);
     if(c.aiFirst&&AI_PICK[t]<=DRAFT_DUD) v=DRAFT_DUD_BAN;
     if(c.aiFirst&&t===top) v-=DRAFT_OWN_FIRST;
     return {t,v};
@@ -1334,7 +1431,7 @@ function advanceDraft(){
     const d=draft; setTimeout(()=>{ if(draft!==d||d.i!==d.steps.length-1) return; const left=d.pool.filter(t=>!draftTaken(t)); if(left.length) draftDo(left[0]); },DRAFT_AUTO_MS); return;
   }
   if(draft.n4){ if(NET.role==='guest') return; if(pl!==0&&!(n4On()&&n4Human(pl))){ const d=draft, i=d.i; setTimeout(()=>{ if(draft!==d||d.i!==i) return; const avail=d.pool.filter(t=>!draftTaken(t)), tm=team(pl);   // 2대2: 팀 전체를 내 군사·상대 군사로 보고 1대1 평가표를 그대로 씀
-      draftDo(aiDraftPick(avail,{phase:ph,aiFirst:false,mine:[...d.picks[tm],...d.picks[tm+2]],theirs:[...d.picks[1-tm],...d.picks[3-tm]]})); },600); } return; }
+      draftDo(aiDraftPick(avail,{phase:ph,aiFirst:false,mine:d.picks[pl],mate:d.picks[(pl+2)%4],theirs:[...d.picks[1-tm],...d.picks[3-tm]]})); },600); } return; }
   if(pl===1&&!NET.on) setTimeout(()=>{ const avail=draft.pool.filter(t=>!draftTaken(t)); draftDo(aiDraftPick(avail,{phase:ph,aiFirst:FIRST===1,mine:draft.picks[1],theirs:draft.picks[0]})); },600);
 }
 // 이름 표지: 1대1은 나/AI, 2대2 솔로는 나·적 A·동료·적 B (앉은 순서 0·1·2·3, 0·2가 한 팀)
@@ -1349,7 +1446,7 @@ function begin(t0,t1,first){
   GID++; busy=false;
   EW=[WT, LEVEL==='easy'?W0:WT];
   S=newGameN(types,first);
-  REC={v:3,id:Date.now(),date:new Date().toISOString(),seed:S.seed,level:LEVEL,t:types,first,draft:draft&&draft.i>=draft.steps.length?{pool:draft.pool,bans:draft.bans}:null,a:[]};
+  REC={v:5,id:Date.now(),date:new Date().toISOString(),seed:S.seed,level:LEVEL,t:types,first,draft:draft&&draft.i>=draft.steps.length?{pool:draft.pool,bans:draft.bans}:null,a:[]};
   PEND=null; GP=null; NET.rm={me:false,opp:false}; NET.why=''; NET.lostAt=0; RESIGN_ARM=0;
   if(NET.on&&!n4On()){ NET.bank=[NET.cfg.banks,NET.cfg.banks]; netClockStart(NET_START_GRACE_MS); }
   LOG.push(n4On()?`━━ 1라운드 시작 (선: ${who(first)}) · 온라인 2대2 ━━`:NET.on?`━━ 1라운드 시작 (선: ${who(first)}) · 온라인 1대1 · ${netCfgText()} ━━`:`━━ 1라운드 시작 (선: ${who(first)}) · ${n4?'2대2 솔로 · ':''}AI 난이도: ${{easy:'쉬움',normal:'보통',hard:'어려움',expert:'고수',master:'최강'}[LEVEL]} ━━`);
@@ -2256,7 +2353,7 @@ function relayList(){
   relayLoad().then(()=>{ if(!NET.listing) return;
     relayOpen(m=>{ const cid=netClientId();
       for(let n=1;n<=NET_SLOTS;n++){
-        relaySub(m,relayRoom(n)+'c/'+cid+'/h',d=>{ if(d.t==='info'&&NET.listing&&NET.probe){ NET.probe[n]={name:cleanName(d.name)||'이름 없음',busy:!!d.busy,kind:d.kind==='2v2'?'2v2':'1v1',n:+d.n||0}; renderRooms(); } });
+        relaySub(m,relayRoom(n)+'c/'+cid+'/h',d=>{ if(d.t==='info'&&NET.listing&&NET.probe){ NET.probe[n]={name:cleanName(d.name)||'이름 없음',busy:!!d.busy,kind:d.kind==='2v2'?'2v2':'1v1',cnt:+d.n||0}; renderRooms(); } });
         relayPub(m,relayRoom(n)+'req',{t:'probe',cid});
       } }); }).catch(()=>{});
 }
@@ -2324,7 +2421,7 @@ function netList(){
       for(let n=1;n<=NET_SLOTS;n++){
         const c=g.connect(slotId(n),{reliable:true});
         c.on('open',()=>{ try{ c.send({t:'probe'}); }catch(e){} });
-        c.on('data',d=>{ if(d&&d.t==='info'&&NET.probe){ NET.probe[n]={name:cleanName(d.name)||'이름 없음',busy:!!d.busy,kind:d.kind==='2v2'?'2v2':'1v1',n:+d.n||0}; renderRooms(); } try{ c.close(); }catch(e){} });
+        c.on('data',d=>{ if(d&&d.t==='info'&&NET.probe){ NET.probe[n]={name:cleanName(d.name)||'이름 없음',busy:!!d.busy,kind:d.kind==='2v2'?'2v2':'1v1',cnt:+d.n||0}; renderRooms(); } try{ c.close(); }catch(e){} });
       }
     }); }).catch(netFail);
   NET.listTimer=setTimeout(netListDone,NET_LIST_MS);
@@ -2339,7 +2436,7 @@ function renderRooms(){
   const el=document.getElementById('roomList'); if(!el) return;
   const found=NET.listing?Object.keys(NET.probe||{}).filter(n=>NET.probe[n]).map(n=>Object.assign({n:+n},NET.probe[n])):(NET.rooms||[]);
   const rows=found.sort((a,b)=>a.n-b.n).map(r=>`<li class="room ${r.busy?'busy':''}"><span class="rn">방 ${r.n}</span><span class="rw">${esc(r.name)}</span>
-     <span class="rs">${r.kind==='2v2'?`2대2 · ${r.n||1}/4명 · `:''}${r.busy?(r.kind==='2v2'&&r.n>=4?'가득 참':'대결 중'):r.kind==='2v2'?'모집 중':'상대를 기다리는 중'}</span>${r.busy?'':`<button class="pri" onclick="netJoin(${r.n})">들어가기</button>`}</li>`).join('');
+     <span class="rs">${r.kind==='2v2'?`2대2 · ${r.cnt||1}/4명 · `:''}${r.busy?(r.kind==='2v2'&&r.cnt>=4?'가득 참':'대결 중'):r.kind==='2v2'?'모집 중':'상대를 기다리는 중'}</span>${r.busy?'':`<button class="pri" onclick="netJoin(${r.n})">들어가기</button>`}</li>`).join('');
   el.innerHTML=(rows?`<ul class="rooms">${rows}</ul>`:'')
     +`<p class="meta" style="margin:6px 0 0">${NET.listing?'방을 찾는 중…':NET.rooms?(found.length?'':'지금 열려 있는 방이 없어요. 방을 만들어 상대를 기다려 보세요.'):'방 목록을 불러오지 않았어요.'}</p>`;
 }
