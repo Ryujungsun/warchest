@@ -304,11 +304,6 @@ button.dtile{position:relative;display:grid;justify-items:center;align-content:s
 .dtile .tagown{position:absolute;top:-8px;left:50%;transform:translateX(-50%);z-index:1;font-size:10.5px;font-weight:800;color:#fff;background:var(--c);border-radius:999px;padding:1px 7px;white-space:nowrap}
 .dnote{margin-top:2px}
 .pick[data-u]{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-#utip{display:none;position:fixed;z-index:9;background:var(--ink);color:#fff;border-radius:14px;padding:12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.35);pointer-events:none;font-size:13.5px;line-height:1.5}
-#utip .uthd{display:flex;align-items:center;gap:10px;margin-bottom:6px}
-#utip .uthd b{display:block;font-size:16px}
-#utip .uthd span{font-size:12px;opacity:.75}
-#utip p{margin:0}
 #uinfo{display:none;position:fixed;inset:0;z-index:8;background:rgba(43,38,32,.55);align-items:center;justify-content:center;padding:16px}
 #uinfo .box{--bx:20px;--by:18px;--byb:18px;background:var(--card);border-radius:16px;padding:var(--by) var(--bx) var(--byb);max-width:560px;width:100%;max-height:90vh;max-height:90dvh;overflow:auto;overscroll-behavior:contain}
 .ulist{list-style:none;margin:0;padding:0}
@@ -325,7 +320,6 @@ button.dtile{position:relative;display:grid;justify-items:center;align-content:s
 .endacts{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px;margin-top:14px}
 .endacts button{min-height:var(--tap)}
 .endacts .wide{grid-column:1/-1;min-height:50px;font-size:16px;font-weight:800}
-#utip svg{width:40px;height:40px;flex:none}
 .ulist li svg{width:38px;height:38px}
 .dtile svg{width:44px;height:44px}
 .dslot svg{width:28px;height:28px}
@@ -1352,7 +1346,7 @@ function renderDraft(){
   const dn=(p,short)=>p===0?'나':OPPN();
   ov.innerHTML=draftBody(`드래프트 · ${draft.i<2?'밴':'선택'}`,msg,!!st&&pl===0&&draft.i<draft.steps.length-1,[0,1],4,dn,(t,own,bn)=>bn?'ban':own===0?'mine':own===1?'ais':(pl!==0?'off':''));
 }
-// 군사 한 줄 특징(밴픽 화면용). 자세한 능력은 꾹 누르기·마우스 올리기·"군사 설명"에서 봄
+// 군사 한 줄 특징(밴픽 화면용). 자세한 능력은 "군사 설명"에서 봄
 const UTAG={archer:'2칸 원거리 공격',berserker:'연속 작전',cavalry:'이동 후 공격',crossbow:'직선 2칸 사격',ensign:'아군을 이동시킴',footman:'둘 배치·함께 작전',knight:'증원된 적만 공격 가능',lancer:'직선 돌격',lightcav:'2칸 이동',marshall:'아군 공격 지휘',mercenary:'모집하며 작전',pikeman:'맞으면 반격',royalguard:'공급 코인으로 방어',scout:'아군 옆에 배치',swordsman:'공격 후 이동',priest:'공격·점령 시 추가 행동'};
 const dcol=pl=>draft&&draft.n4?ownCol(pl):pl===0?'var(--me)':'var(--ai)';
 // 밴픽 화면: 위에 진행 막대(빗금=밴, 색=고르는 사람)와 각자 고른 군사 칸, 아래에 군사 타일
@@ -1369,36 +1363,10 @@ function draftBody(title,msg,mineTurn,rows,need,nameOf,tileCls){
    <div class="drost${rows.length>2?' two':''}">${rows.map(row).join('')}</div>
    <div class="drow dbans"><span class="who">밴</span>${bans}</div></div>
    <div class="dgrid">${tiles}</div>
-   <div class="bar dnote"><span class="meta" style="margin:0;flex:1 1 160px">군사를 꾹 누르면(마우스는 올려 두면) 자세한 능력이 나와요. 진행 막대의 빗금은 밴, 색은 고르는 사람입니다.</span><button onclick="unitInfo()">ⓘ 군사 설명</button></div></div>`;
+   <div class="bar dnote"><span class="meta" style="margin:0;flex:1 1 160px">자세한 능력은 군사 설명에서 볼 수 있어요. 진행 막대의 빗금은 밴, 색은 고르는 사람입니다.</span><button onclick="unitInfo()">ⓘ 군사 설명</button></div></div>`;
 }
-// ---------- 군사 상세 설명: 꾹 누르기 / 마우스 올려 두기 / 모아 보기 ----------
-const TIP_PRESS_MS=420, TIP_HOVER_MS=450, TIP_MOVE_PX=10;
-let TIP={timer:0,x:0,y:0,swallow:false};
-function tipHide(){ clearTimeout(TIP.timer); TIP.timer=0; const d=document.getElementById('utip'); if(d) d.style.display='none'; }
-function tipShow(t,el){
-  if(!U[t]) return;
-  let d=document.getElementById('utip'); if(!d){ d=document.createElement('div'); d.id='utip'; d.setAttribute('role','tooltip'); document.body.appendChild(d); }
-  d.innerHTML=`<div class="uthd">${coinSVG(t,40)}<div><b>${U[t].n}</b><span>코인 ${U[t].c}개 · ${UTAG[t]||''}</span></div></div><p>${U[t].d}</p>`;
-  d.style.display='block';
-  if(matchMedia('(max-width:560px)').matches){ d.style.left='10px'; d.style.right='10px'; d.style.top='auto'; d.style.bottom='calc(12px + env(safe-area-inset-bottom))'; d.style.width='auto'; return; }
-  const r=el.getBoundingClientRect(), w=300; d.style.right='auto'; d.style.bottom='auto'; d.style.width=w+'px';
-  d.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+'px';
-  const h=d.offsetHeight; d.style.top=(r.bottom+8+h<innerHeight?r.bottom+8:Math.max(8,r.top-h-8))+'px';
-}
-(function tipInit(){
-  const ov=document.getElementById('overlay'), unitEl=e=>e.target.closest&&e.target.closest('[data-u]');
-  ov.addEventListener('pointerdown',e=>{ tipHide(); TIP.swallow=false; if(e.pointerType==='mouse') return; const el=unitEl(e); if(!el) return;
-    TIP.x=e.clientX; TIP.y=e.clientY; TIP.timer=setTimeout(()=>{ TIP.swallow=true; tipShow(el.dataset.u,el); },TIP_PRESS_MS); });
-  ov.addEventListener('pointermove',e=>{ if(TIP.timer&&!TIP.swallow&&Math.hypot(e.clientX-TIP.x,e.clientY-TIP.y)>TIP_MOVE_PX){ clearTimeout(TIP.timer); TIP.timer=0; } });
-  for(const ev of ['pointerup','pointercancel']) ov.addEventListener(ev,()=>{ if(!TIP.swallow){ clearTimeout(TIP.timer); TIP.timer=0; } });
-  ov.addEventListener('click',e=>{ if(TIP.swallow){ TIP.swallow=false; e.stopPropagation(); e.preventDefault(); } },true);   // 꾹 누른 뒤 손을 뗄 때는 고르지 않음
-  ov.addEventListener('contextmenu',e=>{ if(unitEl(e)) e.preventDefault(); });
-  ov.addEventListener('mouseover',e=>{ const el=unitEl(e); if(!el||!matchMedia('(hover:hover)').matches) return; clearTimeout(TIP.timer); TIP.timer=setTimeout(()=>tipShow(el.dataset.u,el),TIP_HOVER_MS); });
-  ov.addEventListener('mouseout',e=>{ const el=unitEl(e); if(el&&!el.contains(e.relatedTarget)&&matchMedia('(hover:hover)').matches) tipHide(); });
-  ov.addEventListener('scroll',tipHide,true);
-})();
+// ---------- 군사 상세 설명: "군사 설명" 버튼으로 모아 보기 ----------
 function unitInfo(){
-  tipHide();
   let d=document.getElementById('uinfo'); if(!d){ d=document.createElement('div'); d.id='uinfo'; document.body.appendChild(d); d.addEventListener('click',e=>{ if(e.target===d) unitInfoClose(); }); }
   const pool=draft&&draft.pool&&document.querySelector('#overlay .dbox')?draft.pool:UNIT_KEYS;
   d.innerHTML=`<div class="box" role="dialog" aria-label="군사 설명"><div class="dhead"><h2>군사 설명 <span class="meta">${pool.length}종</span></h2></div>
@@ -2050,7 +2018,7 @@ function showEnd(){
 // 방장(host)이 규칙 엔진을 돌리고, 참가자(guest)는 "판을 180° 뒤집고 양쪽을 바꾼" 상태를 받아 그대로 그린다.
 // → 참가자 화면에서도 자기가 0번(아래 진영)이라 기존 화면 코드를 그대로 쓴다. 참가자는 고른 행동만 방장에게 보낸다.
 const PEER_SRC='https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
-const NET_PREFIX='warchest-solo-', NET_SLOTS=8, NET_LIST_MS=6000, NET_NAME_MAX=12, NET_LOG_MAX=150, NET_KEY_MAX=200;
+const NET_PREFIX='warchest-solo-', NET_SLOTS=8, NET_LIST_MS=6000, NET_SCAN_MS=3500, NET_NAME_MAX=12, NET_LOG_MAX=150, NET_KEY_MAX=200;
 const NET={kind:'1v1',g4:{},me4:0,names4:null,relay:null,relayTimer:0,on:false,role:null,me:0,peer:null,conn:null,slot:0,ready:false,linked:false,phase:'idle',gid:null,err:'',name:'',oppName:'',guestId:null,rooms:null,probe:null,listing:false,listTimer:0,cid:''};
 const OPPN=()=>NET.on?'상대':'AI';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2358,8 +2326,11 @@ function relayList(){
       } }); }).catch(()=>{});
 }
 // 방은 번호가 붙은 고정 자리(방 1~NET_SLOTS)를 쓴다 → 서버 없이도 자리마다 두드려 보면 방 목록을 만들 수 있다.
-const slotId=n=>NET_PREFIX+'room-'+n;
-const slotOf=id=>{ const m=String(id||'').match(/room-(\d+)$/); return m?+m[1]:0; };
+// 닫힌 방의 자리(연결 서버의 ID)가 한동안 남아 '유령 방'이 됨 → 자리마다 예비 ID를 NET_ALT개 두고,
+// 방을 만들 때는 먼저 실제로 답하는 방을 찾아본 뒤 비어 있는 가장 앞 번호에, 쓸 수 있는 첫 ID로 연다. 찾는 쪽은 예비 ID까지 모두 두드림.
+const NET_ALT=3;
+const slotId=(n,v)=>NET_PREFIX+'room-'+n+(v?'-'+v:'');
+const slotOf=id=>{ const m=String(id||'').match(/room-(\d+)(?:-\d+)?$/); return m?+m[1]:0; };
 const cleanName=v=>String(v==null?'':v).replace(/[\u0000-\u001f<>&"']/g,'').trim().slice(0,NET_NAME_MAX);
 function netMyName(){ const el=document.getElementById('nick'); let v=cleanName(el?el.value:'');
   try{ if(el) localStorage.setItem('wc_name',v); else v=cleanName(localStorage.getItem('wc_name')); }catch(e){}
@@ -2370,7 +2341,7 @@ function netReset(){
   clearTimeout(NET.relayTimer);
   try{ if(NET.conn) NET.conn.close(); }catch(e){} try{ if(NET.peer) NET.peer.destroy(); }catch(e){}
   { const m=NET.relay; if(m) setTimeout(()=>{ try{ m.end(true); }catch(e){} },300); }   // 나간다는 신호가 나갈 틈을 준 뒤 닫음
-  Object.assign(NET,{kind:'1v1',g4:{},me4:0,names4:null,relay:null,on:false,role:null,me:0,peer:null,conn:null,slot:0,ready:false,linked:false,phase:'idle',gid:null,listing:false,guestId:null,oppName:'',clk:null,rm:{me:false,opp:false},stale:false,seen:0,lostAt:0,why:''});
+  Object.assign(NET,{kind:'1v1',g4:{},me4:0,names4:null,relay:null,on:false,role:null,me:0,peer:null,conn:null,slot:0,ready:false,linked:false,phase:'idle',gid:null,listing:false,guestId:null,alt:0,gone:0,making:null,oppName:'',clk:null,rm:{me:false,opp:false},stale:false,seen:0,lostAt:0,why:''});
   PEND=null; GP=null; CLK=null;
   netNames(false);
 }
@@ -2393,8 +2364,9 @@ window.addEventListener('beforeunload',e=>{ if(netLive()){ e.preventDefault(); e
 function netClose(){ netReset(); NET.err=''; NET.rooms=null; S=null; draft=null; GID++; busy=false; ui={coin:null,prefix:[]}; LOG.length=0; render(); showSetup(); }
 function netFail(e){
   const t=e&&e.type;
-  if(t==='peer-unavailable'&&NET.listing){ const n=slotOf(e.message); if(n&&NET.probe&&!NET.probe[n]) { NET.probe[n]=null; renderRooms(); } return; }   // 목록 확인 중: 그 자리에 방이 없음
-  if(t==='unavailable-id'&&NET.role==='host') return netHost(NET.slot+1,NET.kind);
+  if(t==='peer-unavailable'&&NET.listing) return;                                             // 목록 확인 중: 그 자리(ID)에 방이 없음
+  if(t==='unavailable-id'&&NET.role==='host') return NET.alt+1<NET_ALT?netHost(NET.slot,NET.kind,NET.alt+1):netHost(netFreeSlot(NET.slot+1),NET.kind,0);   // 유령이 쥔 ID → 예비 ID, 다 막혔으면 다음 빈 번호
+  if(t==='peer-unavailable'&&NET.role==='guest'&&(NET.linked||++NET.gone<NET_ALT)) return;    // 예비 ID 중 일부만 없는 것은 정상
   if(NET.listing&&t!=='lib') return;                                                          // 직접 연결 쪽이 막혀도 중계 쪽 목록은 계속 받음
   if(NET.role==='guest'&&!NET.linked&&NET.phase==='idle'&&t!=='peer-unavailable'&&t!=='full'&&t!=='lib'){ clearTimeout(NET.relayTimer); return relayJoin(NET.slot,NET.name); }   // 직접 연결 쪽이 막힘 → 바로 중계로                    // 그 자리는 이미 다른 방 → 다음 자리
   const msg=t==='peer-unavailable'?'그 방이 없어졌어요. 목록을 새로고침해 주세요.'
@@ -2413,41 +2385,47 @@ function netPeer(id,onOpen){
   return g;
 }
 // ---- 방 목록: 자리마다 연결해 보고, 방장이 답하면 목록에 올림 ----
-function netList(){
+function netList(making){
   const name=netMyName();
-  netReset(); NET.err=''; NET.listing=true; NET.rooms=null; NET.probe={}; NET.name=name; renderRooms();
+  netReset(); NET.err=''; NET.making=making||null; NET.listing=true; NET.rooms=null; NET.probe={}; NET.name=name; renderRooms();
   netLoadLib().then(()=>{ if(!NET.listing) return;
     netPeer(null,g=>{
       for(let n=1;n<=NET_SLOTS;n++){
-        const c=g.connect(slotId(n),{reliable:true});
+       for(let v=0;v<NET_ALT;v++){
+        const c=g.connect(slotId(n,v),{reliable:true});
         c.on('open',()=>{ try{ c.send({t:'probe'}); }catch(e){} });
         c.on('data',d=>{ if(d&&d.t==='info'&&NET.probe){ NET.probe[n]={name:cleanName(d.name)||'이름 없음',busy:!!d.busy,kind:d.kind==='2v2'?'2v2':'1v1',cnt:+d.n||0}; renderRooms(); } try{ c.close(); }catch(e){} });
+       }
       }
     }); }).catch(netFail);
-  NET.listTimer=setTimeout(netListDone,NET_LIST_MS);
+  NET.listTimer=setTimeout(netListDone,making?NET_SCAN_MS:NET_LIST_MS);
   relayList();
 }
 function netListDone(){
   if(!NET.listing) return;
   NET.rooms=[]; for(let n=1;n<=NET_SLOTS;n++) if(NET.probe[n]) NET.rooms.push(Object.assign({n},NET.probe[n]));
-  const keep=NET.rooms; netReset(); NET.rooms=keep; renderRooms();
+  const keep=NET.rooms, mk=NET.making; netReset(); NET.rooms=keep;
+  if(mk){ NET.live=keep.map(r=>r.n); NET.name=mk.name; return netHost(netFreeSlot(1),mk.kind,0); }   // 방 만들기: 실제로 답한 방을 피해 가장 앞 번호로
+  renderRooms();
 }
+function netFreeSlot(from){ let n=from; while(n<=NET_SLOTS&&(NET.live||[]).includes(n)) n++; return n; }
 function renderRooms(){
   const el=document.getElementById('roomList'); if(!el) return;
   const found=NET.listing?Object.keys(NET.probe||{}).filter(n=>NET.probe[n]).map(n=>Object.assign({n:+n},NET.probe[n])):(NET.rooms||[]);
   const rows=found.sort((a,b)=>a.n-b.n).map(r=>`<li class="room ${r.busy?'busy':''}"><span class="rn">방 ${r.n}</span><span class="rw">${esc(r.name)}</span>
      <span class="rs">${r.kind==='2v2'?`2대2 · ${r.cnt||1}/4명 · `:''}${r.busy?(r.kind==='2v2'&&r.cnt>=4?'가득 참':'대결 중'):r.kind==='2v2'?'모집 중':'상대를 기다리는 중'}</span>${r.busy?'':`<button class="pri" onclick="netJoin(${r.n})">들어가기</button>`}</li>`).join('');
   el.innerHTML=(rows?`<ul class="rooms">${rows}</ul>`:'')
-    +`<p class="meta" style="margin:6px 0 0">${NET.listing?'방을 찾는 중…':NET.rooms?(found.length?'':'지금 열려 있는 방이 없어요. 방을 만들어 상대를 기다려 보세요.'):'방 목록을 불러오지 않았어요.'}</p>`;
+    +`<p class="meta" style="margin:6px 0 0">${NET.listing?(NET.making?'빈 방 자리를 찾는 중…':'방을 찾는 중…'):NET.rooms?(found.length?'':'지금 열려 있는 방이 없어요. 방을 만들어 상대를 기다려 보세요.'):'방 목록을 불러오지 않았어요.'}</p>`;
 }
-function netHost(n,kind){
-  const slot=n||1, name=n?NET.name:netMyName(), k=kind||NET.kind;
-  if(slot>NET_SLOTS) return netFail({type:'noslot'});
-  netReset(); NET.err=''; NET.rooms=null; NET.role='host'; NET.me=0; NET.slot=slot; NET.name=name; NET.kind=k==='2v2'?'2v2':'1v1';
+function netHost(n,kind,alt){
+  if(!n){ const k0=kind==='2v2'?'2v2':'1v1'; netList({kind:k0,name:netMyName()}); toast('빈 방 자리를 찾는 중…'); return; }   // 먼저 열려 있는 방을 확인
+  const slot=n, name=NET.name, k=kind||NET.kind, live=NET.live;
+  if(slot>NET_SLOTS){ NET.live=null; return netFail({type:'noslot'}); }
+  netReset(); NET.live=live; NET.err=''; NET.rooms=null; NET.role='host'; NET.me=0; NET.slot=slot; NET.alt=alt||0; NET.name=name; NET.kind=k==='2v2'?'2v2':'1v1';
   if(S||draft){ S=null; draft=null; GID++; busy=false; ui={coin:null,prefix:[]}; LOG.length=0; render(); }   // 두던 AI 대전은 접고 방을 엶(남겨 두면 AI가 계속 두어 방 상태가 꼬임)
   showSetup();
   netLoadLib().then(()=>{ if(NET.role!=='host'||NET.slot!==slot) return;
-    netPeer(slotId(slot),g=>{ NET.ready=true; if(NET.kind==='2v2'){ NET.on=true; NET.linked=true; netNames(true); } g.on('connection',netIncoming); showSetup(); relayHost(slot); }); }).catch(netFail);
+    netPeer(slotId(slot,NET.alt),g=>{ NET.ready=true; if(NET.kind==='2v2'){ NET.on=true; NET.linked=true; netNames(true); } g.on('connection',netIncoming); showSetup(); relayHost(slot); }); }).catch(netFail);
 }
 // 방장: 들어온 연결의 첫 메시지로 "목록 확인"인지 "참가"인지 가림
 function netIncoming(c){
@@ -2480,11 +2458,13 @@ function netJoin(n){
   NET.relayTimer=setTimeout(()=>{ if(NET.role==='guest'&&NET.slot===slot&&!NET.linked) relayJoin(slot,name); },RELAY_WAIT_MS);   // 직접 연결이 안 되면 중계로
   netLoadLib().then(()=>{ if(NET.role!=='guest'||NET.slot!==slot) return;
     netPeer(null,g=>{ NET.ready=true;
-      const c=NET.conn=g.connect(slotId(slot),{reliable:true});
-      c.on('open',()=>{ if(NET.conn===c) netSend({t:'join',id:netClientId(),name}); });
+     for(let v=0;v<NET_ALT;v++){                                   // 방이 어느 예비 ID로 열렸는지 모르므로 모두 두드리고, 먼저 열린 쪽을 씀
+      const c=g.connect(slotId(slot,v),{reliable:true});
+      c.on('open',()=>{ if(NET.conn&&NET.conn.open){ try{ c.close(); }catch(e){} return; } NET.conn=c; netSend({t:'join',id:netClientId(),name}); });
       c.on('data',d=>{ if(NET.conn===c) netOnData(d); });
       c.on('close',()=>{ if(NET.conn!==c) return; const was=NET.linked; NET.linked=false; if(was) toast('방장과 연결이 끊겼어요'); renderStatus(); showSetup(); });
       c.on('error',()=>{ if(NET.conn===c){ NET.err='연결에 문제가 생겼어요.'; renderStatus(); } });
+     }
     }); }).catch(netFail);
 }
 function netLink(){ return /^https?:$/.test(location.protocol)?location.origin+location.pathname+'?join='+NET.slot:''; }
