@@ -1037,7 +1037,8 @@ const COMPACT_MQ=matchMedia('(max-width:560px), (max-height:520px)');
 let CMP=COMPACT_MQ.matches;
 const VIEWBOX={wide:'-300 -240 600 480',compact:'-196 -214 392 428'};
 // 2대2(4인)는 양옆 날개 칸까지 쓰므로 좁은 화면에서도 넓은 판으로 그림
-const is4=()=>typeof S!=='undefined'&&!!S&&S.p.length===4;
+let BOOTED=false;   // 아래쪽 변수(S 등)가 만들어지기 전(페이지를 읽는 중)에는 false
+const is4=()=>BOOTED&&!!S&&S.p.length===4;
 const cmpView=()=>CMP&&!is4();
 function applyViewBox(){ const v=cmpView()?VIEWBOX.compact:VIEWBOX.wide; for(const id of ['board','fx']){ const el=document.getElementById(id); if(el.getAttribute('viewBox')!==v) el.setAttribute('viewBox',v); } }
 COMPACT_MQ.addEventListener('change',e=>{ CMP=e.matches; applyViewBox(); render(); });
@@ -1048,7 +1049,7 @@ SHORT_MQ.addEventListener('change',()=>renderStatus());
 const px=h=>{const [q,r]=parse(h);return [SZ*1.5*q, SZ*SQ3*(r+q/2)];};
 // 4인 전용(2인에서 미사용) 바깥 열 — 장식용
 const OUTER=[];for(const q of [4,5,-4,-5]){const n=Math.abs(q)===4?3:2;for(let i=0;i<n;i++){const off=Math.abs(q)===4?i-1:i-0.5;OUTER.push(key(q,Math.round(off-q/2)));}}
-let REC=null, GID=0, UNDO=[]; let S=null, LEVEL='normal', ui={coin:null,kind:null,prefix:[]}, lastPath=[],lastSegs=[], busy=false;
+let REC=null, GID=0, UNDO=[]; BOOTED=true; let S=null, LEVEL='normal', ui={coin:null,kind:null,prefix:[]}, lastPath=[],lastSegs=[], busy=false;
 
 // ---------------- setup / draft ----------------
 // 첫 화면: AI 대전과 온라인 1대1을 탭으로 완전히 나눔 (한쪽 화면에는 다른 쪽 버튼이 없음)
