@@ -19,7 +19,7 @@ button.pri{background:var(--ink);color:#fff;border-color:var(--ink)}
 button:active{background:#ffe2a0}
 button.pri:active{background:#5a5145}
 button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--hl);outline-offset:2px}
-@media(hover:hover){button:hover{background:#fff3d6} button.pri:hover{background:#4a4238} .coin:hover svg{transform:translateY(-2px)}}
+@media(hover:hover){.seg button.on:hover{background:var(--ink)} .seg button:not(.on):hover{background:rgba(255,255,255,.7)} button:hover{background:#fff3d6} button.pri:hover{background:#4a4238} .coin:hover svg{transform:translateY(-2px)}}
 button:disabled{opacity:.45;cursor:default}
 select{font:inherit;padding:5px;border-radius:8px;border:1px solid #bfb29b}
 main{display:flex;gap:16px;padding:14px;flex-wrap:wrap;align-items:flex-start}
@@ -44,6 +44,7 @@ main{display:flex;gap:16px;padding:14px;flex-wrap:wrap;align-items:flex-start}
 .toast{background:rgba(43,38,32,.82);color:#fff;font-size:13px;font-weight:700;padding:5px 12px;border-radius:999px;animation:fxToast 1.6s ease forwards;white-space:nowrap}
 .toast.me{background:rgba(47,111,179,.9)} .toast.ai{background:rgba(184,55,47,.9)}
 @keyframes fxToast{0%{opacity:0;transform:translateY(-4px)}12%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}
+@media(hover:hover){button.dtile.mine:hover{background:#e8f0fa} button.dtile.mate:hover{background:#e3f3f1} button.dtile.ais:hover{background:#fbe9e7} button.dtile.ban:hover{background:#eee}}
 @media (prefers-reduced-motion: reduce){.fx-win,.fx-wintext,.fx-ring,.fx-flash,.fx-float,.fx-trail,.fx-pop,.toast{animation-duration:.01s}}
 #boardWrap{flex:1 1 520px;max-width:640px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px}
 svg{width:100%;height:auto;display:block}
@@ -108,7 +109,7 @@ button.ghost{border-style:dashed;color:var(--muted)}
 .hex.sel{stroke:var(--hl);stroke-width:4;cursor:pointer}
 .hex.last{stroke:#e07a1f;stroke-width:3;stroke-dasharray:6 3}
 #overlay{position:fixed;inset:0;background:rgba(43,38,32,.55);display:flex;align-items:center;justify-content:center;z-index:5;padding:16px}
-#overlay .box{background:var(--card);border-radius:16px;padding:20px 22px;max-width:760px;width:100%;max-height:92vh;max-height:92dvh;overflow:auto;overscroll-behavior:contain}
+#overlay .box{--bx:22px;--by:20px;--byb:20px;background:var(--card);border-radius:16px;padding:var(--by) var(--bx) var(--byb);max-width:760px;width:100%;max-height:92vh;max-height:92dvh;overflow:auto;overscroll-behavior:contain}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin:10px 0}
 .pick{border:2px solid var(--line);border-radius:10px;padding:8px;background:#fff;cursor:pointer;font-size:12px;line-height:1.45}
 .pick b{font-size:14px}
@@ -162,8 +163,9 @@ details{font-size:13px;line-height:1.6}
   #acts .commitrow>button.commit{flex:2 1 0;min-height:54px;font-size:18px;font-weight:800;box-shadow:0 3px 0 #1d4f32}
   #acts .commitrow>button.commit:active{transform:translateY(2px);box-shadow:0 1px 0 #1d4f32}
   select{font-size:16px;min-height:var(--tap)}
-  #overlay{padding:10px;z-index:6}
-  #overlay .box{padding:16px 14px}
+  #overlay{padding:0;z-index:6;align-items:flex-end}
+  #overlay .box{--bx:14px;--by:16px;--byb:calc(16px + env(safe-area-inset-bottom));border-radius:20px 20px 0 0;max-width:none!important;max-height:94vh;max-height:94dvh;box-shadow:0 -8px 30px rgba(43,38,32,.3)}
+  #overlay .box.intro{align-self:center;border-radius:16px;margin:12px;max-width:440px!important}
   #overlay .box h2{font-size:18px}
   #overlay .bar button{min-height:var(--tap)}
   .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
@@ -252,6 +254,97 @@ button.mode.net.on{background:var(--me);border-color:var(--me)}
 .setup.ai .modepanel{border-color:#7a4a1e;background:#fbf3e4}
 .setup.net .modepanel{border-color:var(--me);background:#eef4fb}
 .modepanel .bar+.bar{margin-top:10px}
+.field{display:grid;gap:6px;margin-bottom:14px}
+.flabel{font-size:12px;font-weight:800;color:var(--muted);letter-spacing:.04em}
+.fhint{font-size:12.5px;color:var(--muted);margin:0;min-height:1.4em}
+.seg{display:flex;gap:3px;padding:3px;border-radius:12px;background:rgba(43,38,32,.09)}
+.seg button{flex:1 1 0;min-width:0;border:0;background:transparent;border-radius:9px;padding:8px 4px;font-weight:700;white-space:nowrap;min-height:var(--tap)}
+.seg button.on{background:var(--ink);color:#fff;box-shadow:0 1px 3px rgba(43,38,32,.35)}
+.starts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.starts.lead .startc:first-child{grid-column:1/-1}
+button.startc{display:grid;gap:3px;align-content:center;text-align:left;padding:11px 14px;border-radius:12px;min-height:60px;border-width:1.5px}
+button.startc b{font-size:15.5px;line-height:1.2}
+button.startc small{font-size:12px;font-weight:500;opacity:.72;line-height:1.3}
+button.startc.pri{box-shadow:0 3px 0 rgba(0,0,0,.28)}
+button.startc.pri:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.28)}
+.listhd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:16px}
+.listhd b{font-size:13px}
+.modepanel .codein{width:100%}
+.dhead{position:sticky;top:calc(-1*var(--by));z-index:2;background:var(--card);margin:calc(-1*var(--by)) calc(-1*var(--bx)) 10px;padding:calc(var(--by) + 2px) var(--bx) 10px;border-bottom:1px solid var(--line)}
+.dhead h2{margin:0 0 6px}
+.dturn{display:block;padding:8px 12px;border-radius:10px;background:#f1e9d8;font-size:14px;line-height:1.4}
+.dturn.mine{background:#e3edf9;box-shadow:inset 3px 0 0 var(--me)}
+.dsum{font-size:12.5px;line-height:1.5;margin:8px 0 0;color:var(--muted)}
+.dprog{display:flex;gap:3px;margin:9px 0 0}
+.dstep{flex:1 1 0;min-width:0;height:9px;border-radius:5px;background:var(--c);opacity:.22}
+.dstep.ban{background:repeating-linear-gradient(135deg,var(--c) 0 3px,rgba(255,255,255,.75) 3px 5.5px)}
+.dstep.done{opacity:1}
+.dstep.now{opacity:1;box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--ink)}
+.drost{display:grid;gap:2px 10px;margin-top:10px}
+.drost.two{grid-template-columns:1fr 1fr}
+.drow{display:flex;align-items:center;gap:5px;min-height:34px;min-width:0;padding:2px 6px;border-radius:9px}
+.drow.now{background:#f1e9d8;box-shadow:inset 3px 0 0 var(--c)}
+.drow .who{flex:1 1 0;min-width:0;font-size:12.5px;font-weight:800;color:var(--c,var(--muted));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.drost:not(.two) .who,.dbans .who{flex:0 0 3.2em}
+.dslot{flex:none;width:30px;height:30px;border-radius:50%;border:1.5px dashed #c9bda6;display:grid;place-items:center}
+.dslot.fill{border:0}
+.dslot.dbanned{width:26px;height:26px;filter:grayscale(1);opacity:.6}
+.dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:7px;margin:12px 0}
+button.dtile{position:relative;display:grid;justify-items:center;align-content:start;gap:2px;padding:10px 3px 7px;border:2px solid var(--line);border-radius:12px;background:#fff;min-width:0;line-height:1.2;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.dtile b{font-size:13px;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.dtile small{font-size:11px;color:var(--muted);text-align:center;word-break:keep-all;min-height:2.4em}
+.dtile.mine{border-color:var(--me);background:#e8f0fa}
+.dtile.mate{border-color:#178a84;background:#e3f3f1}
+.dtile.ais{border-color:var(--ai);background:#fbe9e7}
+.dtile.mine,.dtile.mate,.dtile.ais,.dtile.ban,.dtile.off{cursor:default}
+.dtile.ban{background:#eee;border-style:dashed}
+.dtile.ban svg,.dtile.ban b,.dtile.ban small{opacity:.38;filter:grayscale(1)}
+.dtile.ban b{text-decoration:line-through}
+.dtile.off:not(.ban){opacity:.82}
+.dtile .tagown{position:absolute;top:-8px;left:50%;transform:translateX(-50%);z-index:1;font-size:10.5px;font-weight:800;color:#fff;background:var(--c);border-radius:999px;padding:1px 7px;white-space:nowrap}
+.dnote{margin-top:2px}
+.pick[data-u]{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#utip{display:none;position:fixed;z-index:9;background:var(--ink);color:#fff;border-radius:14px;padding:12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.35);pointer-events:none;font-size:13.5px;line-height:1.5}
+#utip .uthd{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+#utip .uthd b{display:block;font-size:16px}
+#utip .uthd span{font-size:12px;opacity:.75}
+#utip p{margin:0}
+#uinfo{display:none;position:fixed;inset:0;z-index:8;background:rgba(43,38,32,.55);align-items:center;justify-content:center;padding:16px}
+#uinfo .box{--bx:20px;--by:18px;--byb:18px;background:var(--card);border-radius:16px;padding:var(--by) var(--bx) var(--byb);max-width:560px;width:100%;max-height:90vh;max-height:90dvh;overflow:auto;overscroll-behavior:contain}
+.ulist{list-style:none;margin:0;padding:0}
+.ulist li{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line)}
+.ulist li svg{flex:none}
+.ulist p{margin:3px 0 0;font-size:13px;line-height:1.5}
+.dfoot button{white-space:nowrap}
+.dfoot{position:sticky;bottom:calc(-1*var(--byb));z-index:2;background:var(--card);margin:10px calc(-1*var(--bx)) calc(-1*var(--byb));padding:10px var(--bx) var(--byb);border-top:1px solid var(--line)}
+.rec th,.rec td{white-space:nowrap}
+.endbox h2{font-size:26px;margin:4px 0 6px}
+.endscore{display:flex;align-items:center;justify-content:center;gap:14px;font-weight:900;font-size:34px;line-height:1;margin:10px 0 4px}
+.endscore small{display:block;font-size:12px;font-weight:700;margin-top:4px}
+.endscore .me{color:var(--me)}.endscore .ai{color:var(--ai)}.endscore i{font-style:normal;color:var(--muted);font-size:22px}
+.endacts{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px;margin-top:14px}
+.endacts button{min-height:var(--tap)}
+.endacts .wide{grid-column:1/-1;min-height:50px;font-size:16px;font-weight:800}
+#utip svg{width:40px;height:40px;flex:none}
+.ulist li svg{width:38px;height:38px}
+.dtile svg{width:44px;height:44px}
+.dslot svg{width:28px;height:28px}
+.dslot.dbanned svg{width:24px;height:24px}
+@media(max-width:560px){
+  button.startc{min-height:64px}
+  .seg button{font-size:14px;min-height:44px}
+  .rec button{padding:6px 8px}
+  .dturn{font-size:13.5px}
+  .dgrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 5px}
+  button.dtile{padding:9px 1px 6px;border-radius:11px}
+  .dtile svg{width:38px;height:38px}
+  .dtile b{font-size:12px}
+  .dtile small{font-size:10.5px;letter-spacing:-.02em}
+  .dslot{width:28px;height:28px}.dslot svg{width:26px;height:26px}
+  .dslot.dbanned{width:24px;height:24px}.dslot.dbanned svg{width:22px;height:22px}
+  #uinfo{padding:0;align-items:flex-end}
+  #uinfo .box{--bx:14px;--byb:calc(16px + env(safe-area-inset-bottom));border-radius:20px 20px 0 0;max-height:92dvh}
+}
 .nethead{background:var(--me);color:#fff;font-weight:800;border-radius:10px;padding:8px 12px;margin-bottom:12px}
 .modebadge{font-size:12px;font-weight:800;padding:3px 9px;border-radius:999px;color:#fff;white-space:nowrap}
 .modebadge.ai{background:#7a4a1e}.modebadge.net{background:var(--me)}
@@ -357,10 +450,10 @@ function dist(a,b){ return _D[a][b]; }
 function step(h,d,n){ return _ST[h][d][n]; }
 function inLine(a,b){ return _L[a][b]; }
 // 실물 2인 보드: 평평한 윗변 육각형, 7열(4-5-6-7-6-5-4) 37칸, 기지 2+2, 중립 6, 6곳 점령 시 승리
-// 4인(2대2) 보드: 날개 포함 47칸, 팀마다 시작 거점 3, 중립 8, 8곳 점령 시 승리. 날개 쪽 거점 위치는 임시 배치(실물 판과 대조 필요).
+// 4인(2대2) 보드: 날개 포함 47칸, 팀마다 시작 거점 3, 중립 8, 8곳 점령 시 승리. 날개의 시작 거점은 아래 팀 기준 오른쪽 끝에서 둘째 열(위 팀은 왼쪽 끝에서 둘째 열), 맨 끝 열의 거점은 중립.
 const BOARDS = {
   2:{hex:HEX2,bases:[[key(1,2),key(-2,3)],[key(-1,-2),key(2,-3)]],neutral:[key(-2,0),key(2,0),key(-3,2),key(3,-2),key(-1,1),key(1,-1)],win:6},
-  4:{hex:HEX4,bases:[[key(1,2),key(-2,3),key(-5,3)],[key(-1,-2),key(2,-3),key(5,-3)]],neutral:[key(-2,0),key(2,0),key(-3,2),key(3,-2),key(-1,1),key(1,-1),key(-4,1),key(4,-1)],win:8},
+  4:{hex:HEX4,bases:[[key(1,2),key(-2,3),key(4,-1)],[key(-1,-2),key(2,-3),key(-4,1)]],neutral:[key(-2,0),key(2,0),key(-3,2),key(3,-2),key(-1,1),key(1,-1),key(-5,3),key(5,-3)],win:8},
 };
 for(const n in BOARDS){ const B=BOARDS[n]; B.set=new Set(B.hex); B.nb={};
   for(const h of B.hex){ const [q,r]=parse(h); B.nb[h]=DIRS.map(([a,b])=>key(q+a,r+b)).filter(x=>B.set.has(x)); }
@@ -1062,30 +1155,38 @@ function showSetup(){
   const net=SETUP_MODE==='net';
   const tab=(m,ico,name,sub)=>`<button class="mode ${m}${SETUP_MODE===m?' on':''}" role="tab" aria-selected="${SETUP_MODE===m}" onclick="setupMode('${m}')"><span class="mico">${ico}</span><b>${name}</b><small>${sub}</small></button>`;
   const f4=FORMAT==='2v2';
-  const aiPanel=`<div class="bar"><b>형식</b><button class="${f4?'':'pri'}" aria-pressed="${!f4}" onclick="setFormat('1v1')">1대1</button><button class="${f4?'pri':''}" aria-pressed="${f4}" onclick="setFormat('2v2')">2대2 솔로 (나 + 동료 AI)</button></div>
-  <div class="bar"><b>AI 난이도</b>
-   <select id="lvl" aria-label="AI 난이도"><option value="easy">쉬움</option><option value="normal">보통</option><option value="hard">어려움</option><option value="expert">고수</option><option value="master" selected>최강</option></select></div>
-  <div class="bar"><button class="pri" onclick="startRandom()">랜덤 배정으로 시작</button><button onclick="startDraft()">드래프트(밴픽)로 시작</button>${f4?'':`<button onclick="startCustom()">직접 고르기</button>`}</div>
+  const lvNow=savedLevel();
+  const aiPanel=`<div class="field"><span class="flabel">형식</span><div class="seg" role="group" aria-label="형식"><button class="${f4?'':'on'}" aria-pressed="${!f4}" onclick="setFormat('1v1')">1대1</button><button class="${f4?'on':''}" aria-pressed="${f4}" onclick="setFormat('2v2')">2대2 · 동료 AI와</button></div></div>
+  <div class="field"><span class="flabel">AI 난이도</span><input type="hidden" id="lvl" value="${lvNow}"><div class="seg" role="group" aria-label="AI 난이도">${LEVEL_KEYS.map(k=>`<button class="${k===lvNow?'on':''}" data-lv="${k}" aria-pressed="${k===lvNow}" onclick="setLevel('${k}')">${LVN[k]}</button>`).join('')}</div><p class="fhint" id="lvHint">${LEVEL_HINT[lvNow]}</p></div>
+  <div class="starts lead"><button class="startc pri" onclick="startRandom()"><b>랜덤 배정으로 시작</b><small>군사를 무작위로 받고 바로 시작</small></button><button class="startc" onclick="startDraft()"><b>드래프트</b><small>밴픽으로 번갈아 고르기</small></button>${f4?`<button class="startc" disabled><b>직접 고르기</b><small>2대2는 아직 준비 중</small></button>`:`<button class="startc" onclick="startCustom()"><b>직접 고르기</b><small>선공과 군사를 내가 지정</small></button>`}</div>
   <details class="help"><summary>도움말</summary>
    <p class="meta"><b>2대2 솔로</b> · 나와 동료 AI가 한 팀으로 AI 두 명과 겨룹니다. 군사는 한 사람에 3종, 거점 8곳을 먼저 차지하면 승리. 같은 팀끼리는 거점을 함께 쓰고, 드래프트는 16종 전체에서 한 명씩 밴한 뒤 a-b-c-d-d-c-b-a-b-c-d-a 순서로 고릅니다.</p>
    <p class="meta"><b>직접 고르기</b> · 선공·후공과 양쪽 군사 4종씩을 내가 정합니다(AI 군사는 무작위로 채울 수도 있음).</p>
    <p class="meta"><b>난이도</b> · 쉬움: 연습용 / 보통: 한 수 앞을 봄 / 어려움: 내 손패를 여러 번 가정해 가상으로 둬 봄 / 고수: 어려움의 약 8배(한 수 1~2초) / 최강: 더 길고 많이 읽음(한 수 4~7초).</p>
    <p class="meta"><b>드래프트</b> · 16종 중 무작위 10종 공개 → 선부터 1개씩 밴 → 남은 8종을 선-후-후-선-선-후-후-선 순서로 4종씩. 마지막 1종은 자동으로 정해집니다.</p></details>`;
   const netPanel=`${NET.err?`<p class="meta" style="color:var(--ai)">${esc(NET.err)}</p>`:''}
-  <div class="bar"><input id="nick" class="codein" maxlength="${NET_NAME_MAX}" placeholder="이름" aria-label="방 목록에 보일 이름" autocomplete="off" spellcheck="false" value="${esc(netSavedName())}">
-   <button class="pri" onclick="netHost(0,'1v1')">1대1 방 만들기</button><button onclick="netHost(0,'2v2')">2대2 방 만들기</button><button onclick="netList()" aria-label="방 목록 새로고침">↻ 목록</button></div>
+  <label class="field"><span class="flabel">내 이름 (방 목록에 보임)</span><input id="nick" class="codein" maxlength="${NET_NAME_MAX}" placeholder="이름" autocomplete="off" spellcheck="false" value="${esc(netSavedName())}"></label>
+  <div class="starts"><button class="startc pri" onclick="netHost(0,'1v1')"><b>1대1 방 만들기</b><small>친구 한 명과 대결</small></button><button class="startc" onclick="netHost(0,'2v2')"><b>2대2 방 만들기</b><small>듀오 · 4인 대결</small></button></div>
+  <div class="listhd"><b>열려 있는 방</b><button onclick="netList()" aria-label="방 목록 새로고침">↻ 새로고침</button></div>
   <div id="roomList"></div>
   <details class="help"><summary>도움말</summary>
    <p class="meta"><b>2대2 방</b> · 친구가 1명 들어오면 듀오(친구가 내 동료, 상대 둘은 AI), 3명이면 4인 대결입니다. 빈자리와 연결이 끊긴 자리는 AI가 대신 둡니다. 시간 제한·실행취소·재대결은 아직 없어요.</p>
    <p class="meta">방을 만들면 목록에 뜨고 상대가 골라 들어옵니다. 각자 자기 진영이 아래로 보입니다. 방은 이 화면을 여는 누구에게나 보입니다.</p></details>`;
   ov.innerHTML=`<div class="box setup ${net?'net':'ai'}" style="max-width:480px">
-  <div class="modes" role="tablist" aria-label="대전 방식">${tab('ai','🤖','AI 대전','혼자서 AI와')}${tab('net','👥','온라인 1대1','다른 사람과')}</div>
+  <div class="modes" role="tablist" aria-label="대전 방식">${tab('ai','🤖','AI 대전','혼자서 AI와')}${tab('net','👥','온라인 대전','친구와 1대1 · 2대2')}</div>
   <div class="modepanel" role="tabpanel">${net?netPanel:aiPanel}</div></div>`;
   if(!net) return;
   renderRooms();
   if(!NET.rooms&&!NET.listing&&navigator.onLine&&/^https?:$/.test(location.protocol)) netList();   // 온라인 탭을 열었을 때만 방 목록을 불러옴
 }
 const netSavedName=()=>{ try{ return cleanName(localStorage.getItem('wc_name')); }catch(e){ return ''; } };
+const LEVEL_KEYS=['easy','normal','hard','expert','master'];
+const LEVEL_HINT={easy:'연습용 · 바로바로 둡니다',normal:'한 수 앞을 내다봅니다',hard:'내 손패를 여러 번 가정해 가상으로 둬 봅니다',expert:'어려움보다 훨씬 많이 읽습니다 · 한 수 1~2초',master:'가장 길고 깊게 읽습니다 · 한 수 4~7초'};
+function savedLevel(){ let v=null; try{ v=localStorage.getItem('wc_level'); }catch(e){} return LEVEL_KEYS.includes(v)?v:'master'; }
+function setLevel(k){ if(!LEVEL_KEYS.includes(k)) return; try{ localStorage.setItem('wc_level',k); }catch(e){}
+  const el=document.getElementById('lvl'); if(el) el.value=k;
+  document.querySelectorAll('#overlay [data-lv]').forEach(b=>{ const on=b.dataset.lv===k; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on); });
+  const h=document.getElementById('lvHint'); if(h) h.textContent=LEVEL_HINT[k]; }
 const pickLevel=()=>{ const el=document.getElementById('lvl'); LEVEL=NET.on?'pvp':el?el.value:LEVEL; };
 // ---- 직접 고르기: 선후공과 양쪽 군사를 내가 정함 ----
 const CUSTOM_N=4;
@@ -1095,13 +1196,13 @@ function renderCustom(){
   const ov=document.getElementById('overlay'); ov.style.display='flex'; INTRO_ID++; ov.onclick=null;
   const C=CUSTOM, seg=(v,l)=>`<button class="${C.first===v?'pri':''}" aria-pressed="${C.first===v}" onclick="CUSTOM.first='${v}';renderCustom()">${l}</button>`;
   const side=(i,l)=>`<button class="cside ${i?'ai':'me'}${C.side===i?' on':''}" aria-pressed="${C.side===i}" onclick="CUSTOM.side=${i};renderCustom()">${l} <b>${C.picks[i].length}/${CUSTOM_N}</b></button>`;
-  ov.innerHTML=`<div class="box"><h2 style="margin-top:0">직접 고르기</h2>
+  ov.innerHTML=`<div class="box"><div class="dhead"><h2>직접 고르기</h2>
    <div class="bar"><b>선공</b>${seg('me','나')}${seg('ai','AI')}${seg('rand','무작위')}</div>
-   <div class="bar"><b>고르는 쪽</b>${side(0,'내 군사')}${side(1,'AI 군사')}</div>
+   <div class="bar" style="margin-top:8px"><b>고르는 쪽</b>${side(0,'내 군사')}${side(1,'AI 군사')}</div></div>
    <p class="meta">군사를 누르면 고르는 쪽에 들어가고, 다시 누르면 빠집니다. AI 군사를 비워 두면 남은 군사에서 무작위로 채워집니다.</p>
    <div class="grid cgrid">${UNIT_KEYS.map(t=>{ const m=C.picks[0].includes(t), a=C.picks[1].includes(t);
-     return `<div class="pick ${m?'mine':a?'ais':''}" style="cursor:pointer" onclick="customPick('${t}')" title="${U[t].d}"><div class="hd" style="margin:0">${badge(t,40)}<div><b>${U[t].n}</b><br><span class="meta" style="margin:0">${m?'나':a?'AI':'코인 '+U[t].c}</span></div></div></div>`; }).join('')}</div>
-   <div class="bar"><button class="pri" onclick="customGo()" ${C.picks[0].length===CUSTOM_N?'':'disabled'}>이 구성으로 시작</button><button onclick="customFill()">AI 군사 무작위</button><button onclick="CUSTOM.picks=[[],[]];CUSTOM.side=0;renderCustom()">모두 비우기</button><span style="flex:1"></span><button onclick="showSetup()">뒤로</button></div></div>`;
+     return `<div class="pick ${m?'mine':a?'ais':''}" style="cursor:pointer" data-u="${t}" onclick="customPick('${t}')"><div class="hd" style="margin:0">${badge(t,40)}<div><b>${U[t].n}</b><br><span class="meta" style="margin:0">${m?'나':a?'AI':'코인 '+U[t].c}</span></div></div></div>`; }).join('')}</div>
+   <div class="bar dfoot"><button class="pri" style="flex:1 1 96px;min-height:46px;font-weight:800;white-space:nowrap" onclick="customGo()" ${C.picks[0].length===CUSTOM_N?'':'disabled'}>${C.picks[0].length===CUSTOM_N?'시작':`${CUSTOM_N-C.picks[0].length}종 더 고르기`}</button><button onclick="unitInfo()" aria-label="군사 설명 모아 보기">ⓘ 설명</button><button onclick="customFill()">AI 무작위</button><button onclick="CUSTOM.picks=[[],[]];CUSTOM.side=0;renderCustom()">비우기</button><button onclick="showSetup()">뒤로</button></div></div>`;
 }
 function customPick(t){
   const P=CUSTOM.picks;
@@ -1119,7 +1220,7 @@ function customGo(){
   begin(P[0].slice(),P[1].slice(),CUSTOM.first==='me'?0:CUSTOM.first==='ai'?1:null);
 }
 let FORMAT='1v1'; try{ if(localStorage.getItem('wc_format')==='2v2') FORMAT='2v2'; }catch(e){}
-function setFormat(f){ const lv=document.getElementById('lvl'), keep=lv?lv.value:null; FORMAT=f==='2v2'?'2v2':'1v1'; try{ localStorage.setItem('wc_format',FORMAT); }catch(e){} showSetup(); const l2=document.getElementById('lvl'); if(l2&&keep) l2.value=keep; }
+function setFormat(f){ FORMAT=f==='2v2'?'2v2':'1v1'; try{ localStorage.setItem('wc_format',FORMAT); }catch(e){} showSetup(); }
 const solo4=()=>!NET.on&&FORMAT==='2v2';
 const four=()=>n4On()?NET.role==='host':solo4();   // 이번 판을 2대2로 시작하는가
 function startRandom(){
@@ -1150,25 +1251,69 @@ function renderDraft(){
   const ov=document.getElementById('overlay');
   const st=draft.steps[draft.i]; const [ph,pl]=st||[];
   const msg=!st?'드래프트 완료! 게임을 시작합니다…':draft.i===draft.steps.length-1?'마지막 군사는 자동으로 정해집니다…':pl===0?`<b style="color:var(--me)">내 차례</b> — ${ph==='ban'?'<b>밴</b>할 군사를 고르세요 (아무도 못 씀)':'가져올 군사를 고르세요'}`:`<b style="color:var(--ai)">${OPPN()}가 ${ph==='ban'?'밴':'선택'} 중…</b>`;
-  if(draft.n4) return renderDraft4(ov,st);
-  const dn=pl=>pl===0?'나':OPPN();
-  const bans=draft.bans.map(b=>`${dn(b.pl)}: ${U[b.t].n}`).join(', ')||'-';
-  ov.innerHTML=`<div class="box"><h2 style="margin-top:0">드래프트 — ${draft.i<2?'밴 단계':'선택 단계'} (${draft.i}/10)</h2>
-   <p class="meta">선: <b>${dn(FIRST)}</b> · 무작위 10종 중 선부터 1개씩 밴 → 남은 8종을 선-후-후-선-선-후-후-선 순서로 선택<br>${msg}</p>
-   <p class="meta">밴: ${bans}<br>나: ${draft.picks[0].map(t=>U[t].n).join(', ')||'-'} / ${OPPN()}: ${draft.picks[1].map(t=>U[t].n).join(', ')||'-'}</p>
-   <div class="grid">${draft.pool.map(t=>{const m=draft.picks[0].includes(t),a=draft.picks[1].includes(t),bn=draft.bans.some(b=>b.t===t);
-     return `<div class="pick ${bn?'ban':m?'mine':a?'ais':(pl!==0?'off':'')}" onclick="draftPick('${t}')"><div class="hd">${badge(t,50)}<div><b>${U[t].n}</b><br><span class="meta" style="margin:0">코인 ${U[t].c}${bn?' · 밴':''}</span></div></div>${U[t].d}</div>`}).join('')}</div></div>`;
+  if(draft.n4) return renderDraft4(ov,st,msg);
+  const dn=(p,short)=>p===0?'나':OPPN();
+  ov.innerHTML=draftBody(`드래프트 · ${draft.i<2?'밴':'선택'}`,msg,!!st&&pl===0&&draft.i<draft.steps.length-1,[0,1],4,dn,(t,own,bn)=>bn?'ban':own===0?'mine':own===1?'ais':(pl!==0?'off':''));
 }
-function renderDraft4(ov,st){
+// 군사 한 줄 특징(밴픽 화면용). 자세한 능력은 꾹 누르기·마우스 올리기·"군사 설명"에서 봄
+const UTAG={archer:'2칸 원거리 공격',berserker:'연속 작전',cavalry:'이동 후 공격',crossbow:'직선 2칸 사격',ensign:'아군을 이동시킴',footman:'둘 배치·함께 작전',knight:'증원된 적만 공격 가능',lancer:'직선 돌격',lightcav:'2칸 이동',marshall:'아군 공격 지휘',mercenary:'모집하며 작전',pikeman:'맞으면 반격',royalguard:'공급 코인으로 방어',scout:'아군 옆에 배치',swordsman:'공격 후 이동',priest:'공격·점령 시 추가 행동'};
+const dcol=pl=>draft&&draft.n4?ownCol(pl):pl===0?'var(--me)':'var(--ai)';
+// 밴픽 화면: 위에 진행 막대(빗금=밴, 색=고르는 사람)와 각자 고른 군사 칸, 아래에 군사 타일
+function draftBody(title,msg,mineTurn,rows,need,nameOf,tileCls){
+  const st=draft.steps[draft.i], cur=st?st[1]:-1, N=draft.steps.length;
+  const prog=draft.steps.map(([ph,pl],i)=>`<i class="dstep ${ph}${i<draft.i?' done':i===draft.i?' now':''}" style="--c:${dcol(pl)}"></i>`).join('');
+  const row=pl=>`<div class="drow${cur===pl?' now':''}" style="--c:${dcol(pl)}"><span class="who">${esc(nameOf(pl))}</span>${Array.from({length:need},(_,k)=>{ const t=draft.picks[pl][k]; return t?`<span class="dslot fill" data-u="${t}">${coinSVG(t,28)}</span>`:'<span class="dslot"></span>'; }).join('')}</div>`;
+  const bans=draft.bans.length?draft.bans.map(b=>`<span class="dslot fill dbanned" data-u="${b.t}">${coinSVG(b.t,24)}</span>`).join(''):'<span class="meta" style="margin:0">아직 없음</span>';
+  const tiles=draft.pool.map(t=>{ const own=draft.picks.findIndex(p=>p.includes(t)), bn=draft.bans.some(b=>b.t===t);
+    return `<button class="dtile ${tileCls(t,own,bn)}" data-u="${t}" onclick="draftPick('${t}')">${own>=0?`<span class="tagown" style="--c:${dcol(own)}">${esc(nameOf(own,true))}</span>`:bn?'<span class="tagown" style="--c:#8a8175">밴</span>':''}${coinSVG(t,44)}<b>${U[t].n}</b><small>${UTAG[t]||''}</small></button>`; }).join('');
+  return `<div class="box dbox"><div class="dhead"><h2>${title} <span class="meta">${Math.min(draft.i+1,N)}/${N}</span></h2>
+   <span class="dturn${mineTurn?' mine':''}" role="status">${msg}</span>
+   <div class="dprog" role="img" aria-label="진행 ${Math.min(draft.i,N)}/${N}">${prog}</div>
+   <div class="drost${rows.length>2?' two':''}">${rows.map(row).join('')}</div>
+   <div class="drow dbans"><span class="who">밴</span>${bans}</div></div>
+   <div class="dgrid">${tiles}</div>
+   <div class="bar dnote"><span class="meta" style="margin:0;flex:1 1 160px">군사를 꾹 누르면(마우스는 올려 두면) 자세한 능력이 나와요. 진행 막대의 빗금은 밴, 색은 고르는 사람입니다.</span><button onclick="unitInfo()">ⓘ 군사 설명</button></div></div>`;
+}
+// ---------- 군사 상세 설명: 꾹 누르기 / 마우스 올려 두기 / 모아 보기 ----------
+const TIP_PRESS_MS=420, TIP_HOVER_MS=450, TIP_MOVE_PX=10;
+let TIP={timer:0,x:0,y:0,swallow:false};
+function tipHide(){ clearTimeout(TIP.timer); TIP.timer=0; const d=document.getElementById('utip'); if(d) d.style.display='none'; }
+function tipShow(t,el){
+  if(!U[t]) return;
+  let d=document.getElementById('utip'); if(!d){ d=document.createElement('div'); d.id='utip'; d.setAttribute('role','tooltip'); document.body.appendChild(d); }
+  d.innerHTML=`<div class="uthd">${coinSVG(t,40)}<div><b>${U[t].n}</b><span>코인 ${U[t].c}개 · ${UTAG[t]||''}</span></div></div><p>${U[t].d}</p>`;
+  d.style.display='block';
+  if(matchMedia('(max-width:560px)').matches){ d.style.left='10px'; d.style.right='10px'; d.style.top='auto'; d.style.bottom='calc(12px + env(safe-area-inset-bottom))'; d.style.width='auto'; return; }
+  const r=el.getBoundingClientRect(), w=300; d.style.right='auto'; d.style.bottom='auto'; d.style.width=w+'px';
+  d.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+'px';
+  const h=d.offsetHeight; d.style.top=(r.bottom+8+h<innerHeight?r.bottom+8:Math.max(8,r.top-h-8))+'px';
+}
+(function tipInit(){
+  const ov=document.getElementById('overlay'), unitEl=e=>e.target.closest&&e.target.closest('[data-u]');
+  ov.addEventListener('pointerdown',e=>{ tipHide(); TIP.swallow=false; if(e.pointerType==='mouse') return; const el=unitEl(e); if(!el) return;
+    TIP.x=e.clientX; TIP.y=e.clientY; TIP.timer=setTimeout(()=>{ TIP.swallow=true; tipShow(el.dataset.u,el); },TIP_PRESS_MS); });
+  ov.addEventListener('pointermove',e=>{ if(TIP.timer&&!TIP.swallow&&Math.hypot(e.clientX-TIP.x,e.clientY-TIP.y)>TIP_MOVE_PX){ clearTimeout(TIP.timer); TIP.timer=0; } });
+  for(const ev of ['pointerup','pointercancel']) ov.addEventListener(ev,()=>{ if(!TIP.swallow){ clearTimeout(TIP.timer); TIP.timer=0; } });
+  ov.addEventListener('click',e=>{ if(TIP.swallow){ TIP.swallow=false; e.stopPropagation(); e.preventDefault(); } },true);   // 꾹 누른 뒤 손을 뗄 때는 고르지 않음
+  ov.addEventListener('contextmenu',e=>{ if(unitEl(e)) e.preventDefault(); });
+  ov.addEventListener('mouseover',e=>{ const el=unitEl(e); if(!el||!matchMedia('(hover:hover)').matches) return; clearTimeout(TIP.timer); TIP.timer=setTimeout(()=>tipShow(el.dataset.u,el),TIP_HOVER_MS); });
+  ov.addEventListener('mouseout',e=>{ const el=unitEl(e); if(el&&!el.contains(e.relatedTarget)&&matchMedia('(hover:hover)').matches) tipHide(); });
+  ov.addEventListener('scroll',tipHide,true);
+})();
+function unitInfo(){
+  tipHide();
+  let d=document.getElementById('uinfo'); if(!d){ d=document.createElement('div'); d.id='uinfo'; document.body.appendChild(d); d.addEventListener('click',e=>{ if(e.target===d) unitInfoClose(); }); }
+  const pool=draft&&draft.pool&&document.querySelector('#overlay .dbox')?draft.pool:UNIT_KEYS;
+  d.innerHTML=`<div class="box" role="dialog" aria-label="군사 설명"><div class="dhead"><h2>군사 설명 <span class="meta">${pool.length}종</span></h2></div>
+   <ul class="ulist">${pool.map(t=>`<li>${coinSVG(t,38)}<div><b>${U[t].n}</b> <span class="meta" style="margin:0">코인 ${U[t].c}개 · ${UTAG[t]||''}</span><p>${U[t].d}</p></div></li>`).join('')}</ul>
+   <div class="bar dfoot"><button class="pri" style="flex:1;min-height:46px;font-weight:800" onclick="unitInfoClose()">닫기</button></div></div>`;
+  d.style.display='flex';
+}
+function unitInfoClose(){ const d=document.getElementById('uinfo'); if(d) d.style.display='none'; }
+function renderDraft4(ov,st,msg0){
   const [ph,pl]=st||[], last=draft.i===draft.steps.length-1, nb=4;
-  const msg=!st?'드래프트 완료! 게임을 시작합니다…':last?'마지막 군사는 자동으로 정해집니다…':pl===0?`<b style="color:var(--me)">내 차례</b> — ${ph==='ban'?'<b>밴</b>할 군사를 고르세요 (아무도 못 씀)':'가져올 군사를 고르세요'}`:`<b style="color:${ownCol(pl)}">${dname(pl)} — ${ph==='ban'?'밴':'선택'} 중…</b>`;
-  const order=[0,1,2,3].map(i=>(FIRST+i)%4);
-  const line=p=>`<span style="color:${ownCol(p)}"><b>${dname(p)}</b>: ${draft.picks[p].map(t=>U[t].n).join(', ')||'-'}</span>`;
-  ov.innerHTML=`<div class="box"><h2 style="margin-top:0">2대2 드래프트 — ${draft.i<nb?'밴 단계':'선택 단계'} (${draft.i}/${draft.steps.length})</h2>
-   <p class="meta">순서: ${order.map(p=>`<b style="color:${ownCol(p)}">${dname(p)}</b>`).join(' → ')} · 한 명씩 밴 → a-b-c-d-d-c-b-a-b-c-d-a 순서로 3종씩<br>${msg}</p>
-   <p class="meta">밴: ${draft.bans.map(b=>`${dname(b.pl)}: ${U[b.t].n}`).join(', ')||'-'}<br>우리 팀 — ${line(0)} / ${line(2)}<br>상대 팀 — ${line(1)} / ${line(3)}</p>
-   <div class="grid">${draft.pool.map(t=>{ const own=draft.picks.findIndex(p=>p.includes(t)), bn=draft.bans.some(b=>b.t===t);
-     return `<div class="pick ${bn?'ban':own===0?'mine':own>=0?(own===2?'mate':'ais'):(pl!==0?'off':'')}" onclick="draftPick('${t}')"><div class="hd">${badge(t,50)}<div><b>${U[t].n}</b><br><span class="meta" style="margin:0">코인 ${U[t].c}${bn?' · 밴':own>=0?' · '+dname(own):''}</span></div></div>${U[t].d}</div>`}).join('')}</div></div>`;
+  const msg=st&&!last&&pl!==0?`<b style="color:${ownCol(pl)}">${dname(pl)}</b> — ${ph==='ban'?'밴':'선택'} 중…`:msg0;
+  ov.innerHTML=draftBody(`2대2 드래프트 · ${draft.i<nb?'밴':'선택'}`,msg,!!st&&pl===0&&!last,[0,1,2,3],3,(p,short)=>short?(p===0?'나':N4_LABEL[p]):dname(p),(t,own,bn)=>bn?'ban':own===0?'mine':own===2?'mate':own>=0?'ais':(pl!==0?'off':''));
 }
 function draftDo(t){
   const [ph,pl]=draft.steps[draft.i];
@@ -1797,9 +1942,11 @@ function showEnd(){
   const ov=document.getElementById('overlay'); ov.style.display='flex'; INTRO_ID++; ov.onclick=null;
   const rm=NET.on&&!n4On()?(NET.rm.me?`<p class="meta">재대결을 요청했어요. 상대의 답을 기다리는 중…</p>`:NET.rm.opp?`<p class="meta" style="color:var(--me)"><b>상대가 재대결을 요청했어요.</b></p>`:''):'';
   const rmBtn=NET.on&&!n4On()?`<button class="pri" onclick="netRematch()" ${NET.rm.me||!NET.linked?'disabled':''}>${NET.rm.opp&&!NET.rm.me?'재대결 수락':'재대결 요청'}</button>`:'';
-  ov.innerHTML=`<div class="box" style="max-width:420px;text-align:center"><h2>${S.winner===0?'🎉 승리!':'😵 패배'}</h2>
-   <p>${S.round}라운드 · 거점 ${is4()?'우리 팀':'나'} ${ctrl(0)} : ${ctrl(1)} ${is4()?'상대 팀':OPPN()}</p>${endWhyText()?`<p><b>${endWhyText()}</b></p>`:''}${rm}
-   <div class="bar" style="justify-content:center">${rmBtn}<button onclick="document.getElementById('overlay').style.display='none'">보드 보기</button>${NET.role?'':`<button onclick="replayOpen(encRec())">리플레이</button>${SHARE_URL&&REC?`<button onclick="shareOpen(encRec(),REC.id)">기보 공개</button>`:''}<button onclick="showRecord()">기보 보관함</button>`}<button class="${NET.on?'':'pri'}" onclick="showSetup()">${NET.role==='guest'?'대기실':NET.on?'설정 바꾸기':'새 게임'}</button></div></div>`;
+  const win=S.winner===0, n4=is4();
+  ov.innerHTML=`<div class="box endbox" style="max-width:420px;text-align:center"><h2 style="color:var(${win?'--me':'--ai'})">${win?'🎉 승리!':'😵 패배'}</h2>
+   <div class="endscore"><span class="me">${ctrl(0)}<small>${n4?'우리 팀':'나'}</small></span><i>:</i><span class="ai">${ctrl(1)}<small>${n4?'상대 팀':esc(OPPN())}</small></span></div>
+   <p class="meta">${S.round}라운드 · 거점 ${WIN}곳을 먼저 차지하면 승리</p>${endWhyText()?`<p><b>${endWhyText()}</b></p>`:''}${rm}
+   <div class="endacts">${rmBtn}<button class="wide ${NET.on?'':'pri'}" onclick="showSetup()">${NET.role==='guest'?'대기실':NET.on?'설정 바꾸기':'새 게임'}</button><button onclick="document.getElementById('overlay').style.display='none'">보드 보기</button>${NET.role?'':`<button onclick="replayOpen(encRec())">리플레이</button>${SHARE_URL&&REC?`<button onclick="shareOpen(encRec(),REC.id)">기보 공개</button>`:''}<button onclick="showRecord()">기보 보관함</button>`}</div></div>`;
 }
 
 // ---------------- 온라인 1대1 (기기끼리 직접 연결, PeerJS) ----------------
@@ -1812,7 +1959,7 @@ const OPPN=()=>NET.on?'상대':'AI';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const neg=h=>{const [q,r]=parse(h);return key(-q,-r);};
 const fmtLog=l=>NET.on?l.replace(/‹([0-3])›/g,(m,d)=>n4On()?dname((+d-(NET.role==='guest'?NET.me4:0)+4)%4):+d===NET.me?'나':'상대'):l;
-function netNames(on){ NAMES=on?(NET.kind==='2v2'?['‹0›','‹1›','‹2›','‹3›']:['‹0›','‹1›']):(typeof S!=='undefined'&&S&&S.p.length===4?NAMES4:NAMES2); HIDE_FD=on; }
+function netNames(on){ NAMES=on?(NET.kind==='2v2'?['‹0›','‹1›','‹2›','‹3›']:['‹0›','‹1›']):((draft&&draft.n4&&!NET.role)||(S&&S.p.length===4)?NAMES4:NAMES2); HIDE_FD=on; }
 // 방장 상태 → 참가자가 보는 상태 (진영 교환 + 좌표 반전 + 상대의 비공개 정보 가림)
 function netView(S0){
   const m=structuredClone(S0); delete m.endShown;
@@ -1868,7 +2015,7 @@ function n4Send(seat,o){ const g=NET.g4[seat]; try{ if(g&&g.conn&&g.conn.open) g
 function n4Lobby(){ if(NET.role!=='host') return; const names=n4NamesAbs();
   for(const x of [1,2,3]) n4Send(x,{t:'l4',seat:x,names,phase:NET.phase});
   if(!netLive()&&document.querySelector('#overlay .setup.net')) showSetup(); else if(S) render(); }
-function n4Sync(fx){ if(NET.role!=='host'||!S) return; NET.phase='game'; const names=n4NamesAbs(), path=(fx&&fx.a&&fx.a.path)||lastPath||[];
+function n4Sync(fx){ if(NET.role!=='host'||!S||S.p.length!==4) return; NET.phase='game'; const names=n4NamesAbs(), path=(fx&&fx.a&&fx.a.path)||lastPath||[];
   for(const x of [1,2,3]) n4Send(x,{t:'s4',gid:GID,seat:x,names,S:n4View(S,x),log:LOG.slice(-NET_LOG_MAX),path:x&1?path.map(neg):path}); }
 function n4DraftSync(){ if(NET.role!=='host'||!draft) return; NET.phase='draft'; const names=n4NamesAbs();
   for(const x of [1,2,3]) n4Send(x,{t:'d4',seat:x,names,draft:n4DraftView(draft,x),first:(FIRST-x+4)%4}); }
@@ -1967,9 +2114,10 @@ function n4LobbyHtml(){
   const list=`<p class="meta" style="margin-bottom:4px"><b>우리 팀</b></p><ul class="rooms">${row(0)}${row(2)}</ul><p class="meta" style="margin:8px 0 4px"><b>상대 팀</b></p><ul class="rooms">${row(1)}${row(3)}</ul>`;
   if(!host) return `<p><b style="color:var(--me)">방 ${NET.slot}(2대2)에 들어왔어요.</b></p>${list}<p class="meta">방장이 게임을 시작하기를 기다리는 중… 빈자리는 AI가 둡니다.</p>`;
   const link=netLink(), friends=[1,2,3].filter(x=>NET.g4[x]).length;
-  return `<p class="netcode">방 ${NET.slot} · 2대2</p>${list}
+  return `${list}
     <p class="meta">친구가 들어오는 순서대로 동료 → 적 A → 적 B 자리에 앉습니다. 지금 사람 ${n}명${friends===1?' · 듀오(친구와 한 팀)':friends===3?' · 4인 대결':''}. 빈자리는 AI(어려움)가 둡니다.</p>
-    <div class="bar"><button class="pri" onclick="startRandom()">랜덤 배정으로 시작</button><button onclick="startDraft()">드래프트로 시작</button>${friends?`<button onclick="n4Rotate()">자리 돌리기</button>`:''}${link?`<button onclick="netCopy('${link}')">초대 링크 복사</button>`:''}</div>
+    <div class="starts"><button class="startc pri" onclick="startRandom()"><b>랜덤 배정</b><small>무작위 군사로 바로 시작</small></button><button class="startc" onclick="startDraft()"><b>드래프트</b><small>밴픽으로 번갈아 고르기</small></button></div>
+    <div class="bar" style="margin-top:10px">${link?`<button onclick="netCopy('${link}')">🔗 초대 링크 복사</button>`:''}${friends?`<button onclick="n4Rotate()">↻ 자리 돌리기</button>`:''}</div>
     <p class="meta" id="netMsg"></p>`;
 }
 
@@ -2199,6 +2347,7 @@ function netHost(n,kind){
   const slot=n||1, name=n?NET.name:netMyName(), k=kind||NET.kind;
   if(slot>NET_SLOTS) return netFail({type:'noslot'});
   netReset(); NET.err=''; NET.rooms=null; NET.role='host'; NET.me=0; NET.slot=slot; NET.name=name; NET.kind=k==='2v2'?'2v2':'1v1';
+  if(S||draft){ S=null; draft=null; GID++; busy=false; ui={coin:null,prefix:[]}; LOG.length=0; render(); }   // 두던 AI 대전은 접고 방을 엶(남겨 두면 AI가 계속 두어 방 상태가 꼬임)
   showSetup();
   netLoadLib().then(()=>{ if(NET.role!=='host'||NET.slot!==slot) return;
     netPeer(slotId(slot),g=>{ NET.ready=true; if(NET.kind==='2v2'){ NET.on=true; NET.linked=true; netNames(true); } g.on('connection',netIncoming); showSetup(); relayHost(slot); }); }).catch(netFail);
@@ -2264,7 +2413,7 @@ function showNetSetup(ov){
         <div class="bar"><label for="cfgLimit"><b>턴 제한</b></label><select id="cfgLimit" onchange="netCfg()">${NET_LIMITS.map(v=>`<option value="${v}" ${v===NET.cfg.limit?'selected':''}>${v?v+'초':'무제한'}</option>`).join('')}</select>
          <label for="cfgBanks"><b>타임 뱅크</b></label><select id="cfgBanks" onchange="netCfg()">${NET_BANKS.map(v=>`<option value="${v}" ${v===NET.cfg.banks?'selected':''}>${v}개</option>`).join('')}</select></div>
         <p class="meta">제한 시간이 끝나면 타임 뱅크 1개를 써서 ${NET_BANK_SEC}초를 더 받습니다. 뱅크도 없으면 임의의 수가 자동으로 두어집니다.</p>
-        <div class="bar"><button class="pri" onclick="startRandom()">랜덤 배정으로 시작</button><button onclick="startDraft()">드래프트로 시작</button></div>`;
+        <div class="starts" style="margin-top:12px"><button class="startc pri" onclick="startRandom()"><b>랜덤 배정</b><small>무작위 군사로 바로 시작</small></button><button class="startc" onclick="startDraft()"><b>드래프트</b><small>밴픽으로 번갈아 고르기</small></button></div>`;
   } else {
     body=!NET.linked?`<p>방 ${NET.slot}에 연결하는 중…</p><div class="bar"><button onclick="netJoin(${NET.slot})">다시 연결</button></div>`
       :`<p><b style="color:var(--me)">방 ${NET.slot}(${opp}님의 방)에 들어왔어요.</b></p><p class="meta">방장이 게임을 시작하기를 기다리는 중…</p>`;
