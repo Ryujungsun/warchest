@@ -253,6 +253,10 @@ button.homeb{display:flex;align-items:center;gap:14px;width:100%;text-align:left
 button.homeb .mico{font-size:26px;width:34px;text-align:center;flex:none}
 button.homeb b{display:block;font-size:16.5px}
 button.homeb small{display:block;font-size:12.5px;opacity:.75;font-weight:500;margin-top:1px}
+.netbar{position:fixed;left:50%;top:max(8px,env(safe-area-inset-top));transform:translateX(-50%);z-index:9;display:flex;align-items:center;gap:10px;max-width:calc(100vw - 16px);padding:8px 8px 8px 14px;border-radius:999px;background:#2b2620;color:#fff;font-size:13.5px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.28);white-space:nowrap}
+.netbar button{min-height:36px;padding:4px 14px;border-radius:999px;font-weight:800;white-space:nowrap;background:#fff;color:#2b2620;border:none}
+.joinbar{margin-top:10px;flex-wrap:nowrap}
+.modepanel .joinbar .codein{width:auto;flex:1 1 8em;min-width:0;text-transform:uppercase;letter-spacing:.12em}
 .modes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:0}
 button.mode{display:grid;justify-items:center;gap:2px;padding:12px 8px 10px;border-radius:14px 14px 0 0;border:2px solid var(--line);border-bottom:none;background:#efe7d6;color:var(--muted);opacity:.75}
 button.mode .mico{font-size:26px;line-height:1}button.mode b{font-size:15px}button.mode small{font-size:11.5px}
@@ -1267,7 +1271,7 @@ function showHome(){
   const live=S&&S.winner==null;
   ov.innerHTML=`<div class="box home" style="max-width:440px"><h1 class="hometitle">워체스트 <small>솔로 · 온라인</small></h1>
    ${S?`<button class="homeb ${live?'pri':''}" onclick="document.getElementById('overlay').style.display='none'"><span class="mico">▶</span><span><b>${live?'하던 게임으로 돌아가기':'끝난 판 다시 보기'}</b><small>${live?'지금 두고 있는 판을 이어서':'보드를 그대로 봅니다'}</small></span></button>`:''}
-   ${netLast()?`<button class="homeb pri" onclick="netLastJoin()"><span class="mico">↩</span><span><b>방 ${netLast().slot}에 다시 들어가기</b><small>조금 전에 있던 온라인 방</small></span></button>`:''}
+   ${netLast()?`<button class="homeb pri" onclick="netLastJoin()"><span class="mico">↩</span><span><b>방 ${netLast().code}에 다시 들어가기</b><small>조금 전에 있던 온라인 방</small></span></button>`:''}
    <button class="homeb ${live||netLast()?'':'pri'}" onclick="setupMode('ai')"><span class="mico">🤖</span><span><b>AI 대전</b><small>혼자서 AI와 1대1 · 2대2</small></span></button>
    <button class="homeb" onclick="setupMode('net')"><span class="mico">👥</span><span><b>온라인 대전</b><small>친구와 1대1 · 2대2</small></span></button>
    <button class="homeb" onclick="showRecord()"><span class="mico">📜</span><span><b>기보 보관함</b><small>내 판 다시 보기 · 공개 기보</small></span></button>
@@ -1292,12 +1296,13 @@ function showSetup(){
    <p class="meta"><b>드래프트</b> · 16종 중 무작위 10종 공개 → 선부터 1개씩 밴 → 남은 8종을 선-후-후-선-선-후-후-선 순서로 4종씩. 마지막 1종은 자동으로 정해집니다.</p></details>`;
   const netPanel=`${NET.err?`<p class="meta" style="color:var(--ai)">${esc(NET.err)}</p>`:''}
   <label class="field"><span class="flabel">내 이름 (방 목록에 보임)</span><input id="nick" class="codein" maxlength="${NET_NAME_MAX}" placeholder="이름" autocomplete="off" spellcheck="false" value="${esc(netSavedName())}"></label>
-  <div class="starts"><button class="startc pri" onclick="netHost(0,'1v1')"><b>1대1 방 만들기</b><small>친구 한 명과 대결</small></button><button class="startc" onclick="netHost(0,'2v2')"><b>2대2 방 만들기</b><small>듀오 · 4인 대결</small></button></div>
+  <div class="starts"><button class="startc pri" onclick="netHost('1v1')"><b>1대1 방 만들기</b><small>친구 한 명과 대결</small></button><button class="startc" onclick="netHost('2v2')"><b>2대2 방 만들기</b><small>듀오 · 4인 대결</small></button></div>
   <div class="listhd"><b>열려 있는 방</b><button onclick="netList()" aria-label="방 목록 새로고침">↻ 새로고침</button></div>
   <div id="roomList"></div>
+  <div class="bar joinbar"><input id="joinCode" class="codein" maxlength="${NET_CODE_LEN}" placeholder="방 코드 ${NET_CODE_LEN}글자" aria-label="방 코드" autocapitalize="characters" autocomplete="off" spellcheck="false" onkeydown="if(event.key==='Enter') netJoin(this.value)"><button onclick="netJoin(document.getElementById('joinCode').value)">코드로 들어가기</button></div>
   <details class="help"><summary>도움말</summary>
    <p class="meta"><b>2대2 방</b> · 친구가 1명 들어오면 듀오(친구가 내 동료, 상대 둘은 AI), 3명이면 4인 대결입니다. 빈자리와 연결이 끊긴 자리는 AI가 대신 둡니다. 시간 제한·실행취소·재대결은 아직 없어요.</p>
-   <p class="meta">방을 만들면 목록에 뜨고 상대가 골라 들어옵니다. 각자 자기 진영이 아래로 보입니다. 방은 이 화면을 여는 누구에게나 보입니다.</p></details>`;
+   <p class="meta">방을 만들면 4글자 <b>방 코드</b>가 생깁니다. 상대는 목록에서 고르거나, 코드를 입력하거나, 초대 링크로 들어옵니다. 방은 방장이 이 화면을 열어 둔 동안만 살아 있고, 목록은 이 화면을 여는 누구에게나 보입니다.</p></details>`;
   ov.innerHTML=`<div class="box setup ${net?'net':'ai'}" style="max-width:480px">${navRow('새 게임')}
   <div class="modes" role="tablist" aria-label="대전 방식">${tab('ai','🤖','AI 대전','혼자서 AI와')}${tab('net','👥','온라인 대전','친구와 1대1 · 2대2')}</div>
   <div class="modepanel" role="tabpanel">${net?netPanel:aiPanel}</div></div>`;
@@ -2055,7 +2060,7 @@ function showEnd(){
 // 방장(host)이 규칙 엔진을 돌리고, 참가자(guest)는 "판을 180° 뒤집고 양쪽을 바꾼" 상태를 받아 그대로 그린다.
 // → 참가자 화면에서도 자기가 0번(아래 진영)이라 기존 화면 코드를 그대로 쓴다. 참가자는 고른 행동만 방장에게 보낸다.
 const PEER_SRC='https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
-const NET_PREFIX='warchest-solo-', NET_SLOTS=8, NET_LIST_MS=6000, NET_SCAN_MS=3500, NET_NAME_MAX=12, NET_LOG_MAX=150, NET_KEY_MAX=200;
+const NET_PREFIX='warchest-solo-', NET_CODE_LEN=4, NET_LIST_MS=10000, NET_LIST_AFTER_MS=2500, NET_BEACON_MS=3000, NET_HOST_MS=15000, NET_SWAP_MS=1500, NET_REJOIN_WAIT_MS=5000, NET_REJOIN_GAP_MS=15000, NET_NAME_MAX=12, NET_LOG_MAX=150, NET_KEY_MAX=200;
 const NET={kind:'1v1',g4:{},me4:0,names4:null,relay:null,relayTimer:0,on:false,role:null,me:0,peer:null,conn:null,slot:0,ready:false,linked:false,phase:'idle',gid:null,err:'',name:'',oppName:'',guestId:null,rooms:null,probe:null,listing:false,listTimer:0,cid:''};
 const OPPN=()=>NET.on?'상대':'AI';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2129,8 +2134,8 @@ function n4Join(c,d){
   if(!seat||!id){ try{ c.send({t:'full'}); }catch(e){} return; }
   const old=NET.g4[seat]&&NET.g4[seat].conn;
   NET.g4[seat]={conn:c,id,name,seen:Date.now(),away:false};
-  if(old&&old!==c){ try{ old.relay&&c.relay?old.drop():old.close(); }catch(e){} }
-  n4Send(seat,{t:'welcome',name:NET.name,kind:'2v2',rid:NET.rid,v:NET.alt});
+  if(old&&old!==c){ try{ old.relay?old.drop():old.close(); }catch(e){} }
+  n4Send(seat,{t:'welcome',name:NET.name,kind:'2v2',seq:NET.wseq=(NET.wseq||0)+1});
   toast(`${name}님이 들어왔어요`);
   n4Lobby();
   if(NET.phase==='game'&&S) n4Sync(null); else if(NET.phase==='draft'&&draft) n4DraftSync();
@@ -2163,7 +2168,7 @@ function n4Rotate(){ if(NET.role!=='host'||NET.phase!=='idle') return; const g=N
 function n4Pulse(){
   if(NET.role!=='host'||NET.kind!=='2v2') return;
   const now=Date.now();
-  if(now-(NET.pinged||0)>=NET_PING_MS){ NET.pinged=now; for(const x of [1,2,3]) n4Send(x,{t:'ping'}); }
+  if(now-(NET.pinged||0)>=NET_PING_MS){ NET.pinged=now; for(const x of [1,2,3]) n4Send(x,{t:'ping',ai:netLive()&&!n4Human(x)}); }   // ai: 방장이 그 자리를 AI에 넘긴 상태임을 본인에게 알림
   for(const x of [1,2,3]){ const g=NET.g4[x]; if(g&&g.conn&&!g.away&&now-g.seen>NET_STALE_MS) n4Gone(x,false); }
 }
 function n4ValidState(m){
@@ -2216,7 +2221,7 @@ function n4LobbyHtml(){
   const list=`<p class="meta" style="margin-bottom:4px"><b>우리 팀</b></p><ul class="rooms">${row(0)}${row(2)}</ul><p class="meta" style="margin:8px 0 4px"><b>상대 팀</b></p><ul class="rooms">${row(1)}${row(3)}</ul>`;
   if(!host) return `<p><b style="color:var(--me)">방 ${NET.slot}(2대2)에 들어왔어요.</b></p>${list}<p class="meta">방장이 게임을 시작하기를 기다리는 중… 빈자리는 AI가 둡니다.</p>`;
   const link=netLink(), friends=[1,2,3].filter(x=>NET.g4[x]).length;
-  return `${list}
+  return `<p class="netcode">방 코드 ${NET.slot}</p>${list}
     <p class="meta">친구가 들어오는 순서대로 동료 → 적 A → 적 B 자리에 앉습니다. 지금 사람 ${n}명${friends===1?' · 듀오(친구와 한 팀)':friends===3?' · 4인 대결':''}. 빈자리는 AI(어려움)가 둡니다.</p>
     <div class="starts"><button class="startc pri" onclick="startDraft()"><b>드래프트</b><small>밴픽으로 번갈아 고르기</small></button><button class="startc" onclick="startRandom()"><b>랜덤 배정</b><small>무작위 군사로 바로 시작</small></button></div>
     <div class="bar" style="margin-top:10px">${link?`<button onclick="netCopy('${link}')">🔗 초대 링크 복사</button>`:''}${friends?`<button onclick="n4Rotate()">↻ 자리 돌리기</button>`:''}</div>
@@ -2244,7 +2249,8 @@ function netOnData(msg){
   if(!msg||typeof msg.t!=='string') return;
   NET.seen=Date.now();
   if(NET.stale){ NET.stale=false; NET.linked=true; toast('상대와 다시 연결됐어요'); if(NET.role==='host'&&NET.phase==='game'&&S) netResync(); render(); }   // 신호가 다시 옴
-  if(msg.t==='ping') return;
+  if(msg.t==='ping'){ if(NET.role==='guest') netProxy(!!msg.ai); return; }
+  if(msg.t==='closed'&&NET.role==='guest'){ netClose(); NET.err='방장이 방을 닫았어요.'; showSetup(); return; }
   if(NET.role==='host'){
     if(msg.t==='act'){
       if(typeof msg.key!=='string'||msg.key.length>NET_KEY_MAX||!S||S.winner!=null||S.cur!==1||(PEND&&PEND.who!==1)) return netResync();
@@ -2262,7 +2268,7 @@ function netOnData(msg){
     }
     return;
   }
-  if(msg.t==='welcome'){ netLast({slot:NET.slot,v:Number.isInteger(msg.v)?msg.v:null,rid:cleanRid(msg.rid),kind:msg.kind==='2v2'?'2v2':'1v1'}); NET.kindKnown=''; NET.kind=msg.kind==='2v2'?'2v2':'1v1'; NET.on=true; NET.linked=true; NET.stale=false; NET.seen=Date.now(); NET.err=''; NET.oppName=cleanName(msg.name); netNames(true); if(!S) showSetup(); else renderStatus(); return; }
+  if(msg.t==='welcome'){ clearTimeout(NET.joinTimer); clearTimeout(NET.relayTimer); netLast({code:NET.slot,kind:msg.kind==='2v2'?'2v2':'1v1'}); NET.kindKnown=''; NET.proxied=0; NET.badAt=0; NET.rejoinN=0; NET.kind=msg.kind==='2v2'?'2v2':'1v1'; NET.on=true; NET.linked=true; NET.stale=false; NET.seen=Date.now(); NET.err=''; NET.oppName=cleanName(msg.name); netNames(true); if(!S) showSetup(); else renderStatus(); return; }
   if(msg.t==='full') return netFail({type:'full'});
   if(n4On()) return n4GuestData(msg);
   if(msg.t==='rematch'){ NET.rm.opp=true; return netRematchCheck(); }
@@ -2300,8 +2306,8 @@ function netLoadLib(){
 // ---- 중계 연결: 공유기·통신사 사정으로 직접(P2P) 연결이 안 되는 상대를 위해, 공개 메시지 중계 서버(MQTT)를 거쳐 같은 내용을 주고받음 ----
 // 방장은 방을 열 때 중계 쪽에도 귀를 열어 두고, 참가자는 직접 연결이 RELAY_WAIT_MS 안에 안 되면 중계로 넘어감. 방 목록은 두 길을 모두 물어봄.
 const RELAY_SRC='https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js', RELAY_SRI='sha384-u4uqeACkFcoKl57rBQJHVGDd1pqhW4w8X3WjTu1ZksPdxoLqdt34jpoNkJisE25W';
-const RELAY_URL='wss://broker.emqx.io:8084/mqtt', RELAY_TOPIC='warchest-solo/v1/room/', RELAY_WAIT_MS=4000, RELAY_RETRY_MS=2000, RELAY_CID_MAX=24;
-const relayRoom=n=>RELAY_TOPIC+n+'/';
+const RELAY_URLS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'], RELAY_SEEN_MAX=4000, RELAY_TOPIC='warchest-solo/v2/', RELAY_WAIT_MS=1500, RELAY_RETRY_MS=2000, RELAY_CID_MAX=24;
+const relayRoom=code=>RELAY_TOPIC+'r/'+code+'/', RELAY_DIR=RELAY_TOPIC+'dir/';   // 방마다 전용 통로 + 방 목록용 공용 게시판
 const relayCid=v=>String(v==null?'':v).replace(/[^a-z0-9]/gi,'').slice(0,RELAY_CID_MAX);
 function relayLoad(){
   return new Promise((ok,no)=>{ if(window.mqtt) return ok();
@@ -2309,16 +2315,27 @@ function relayLoad(){
     s.onload=()=>window.mqtt?ok():no({type:'lib'}); s.onerror=()=>no({type:'lib'}); document.head.appendChild(s); });
 }
 // onUp은 처음 붙었을 때와 끊겼다 다시 붙었을 때마다 불림
+// 공개 중계 서버는 느리거나 잠깐 안 될 때가 있어 두 곳에 함께 붙음: 보낼 때는 붙어 있는 곳 모두로, 받을 때는 같은 메시지(_i)를 한 번만.
 function relayOpen(onUp){
-  const m=NET.relay=mqtt.connect(RELAY_URL,{reconnectPeriod:RELAY_RETRY_MS,connectTimeout:8000,keepalive:20});
-  m.wcOn={};
-  m.on('connect',()=>{ if(NET.relay===m) onUp(m); });
-  m.on('message',(tp,buf)=>{ if(NET.relay!==m) return; let d; try{ d=JSON.parse(String(buf)); }catch(e){ return; } const h=m.wcOn[tp]; if(h&&d&&typeof d.t==='string') h(d); });
-  m.on('error',()=>{});   // 중계는 보조 수단: 실패해도 직접 연결 쪽 안내만 보여 줌
+  if(NET.relay){ const m0=NET.relay; m0.ups.push(onUp); if(m0.connected) onUp(m0); return m0; }   // 세션에 하나만(새로 만들면 먼저 맺은 중계 연결의 수신이 끊김)
+  const m=NET.relay={wcOn:{},ups:[onUp],cs:[],seen:new Set(),sid:Math.random().toString(36).slice(2,8),seq:0,
+    get connected(){ return m.cs.some(c=>c.connected); },
+    subscribe(tp){ for(const c of m.cs){ try{ if(c.connected) c.subscribe(tp); }catch(e){} } },
+    publish(tp,o){ const str=JSON.stringify(Object.assign({},o,{_i:m.sid+(m.seq++)})); for(const c of m.cs){ try{ if(c.connected) c.publish(tp,str); }catch(e){} } },
+    end(){ for(const c of m.cs){ try{ c.end(true); }catch(e){} } } };
+  for(const url of RELAY_URLS){
+    let c; try{ c=mqtt.connect(url,{reconnectPeriod:RELAY_RETRY_MS,connectTimeout:8000,keepalive:20,resubscribe:false}); }catch(e){ continue; }
+    m.cs.push(c);
+    c.on('connect',()=>{ if(NET.relay!==m) return; for(const tp in m.wcOn){ try{ c.subscribe(tp); }catch(e){} } for(const f of m.ups.slice()) f(m); });   // 처음 붙었을 때와 다시 붙었을 때마다
+    c.on('message',(tp,buf)=>{ if(NET.relay!==m) return; let d; try{ d=JSON.parse(String(buf)); }catch(e){ return; } if(!d||typeof d.t!=='string') return;
+      if(d._i){ const k=tp+'|'+d._i; if(m.seen.has(k)) return; if(m.seen.size>RELAY_SEEN_MAX) m.seen.clear(); m.seen.add(k); }
+      const h=m.wcOn[tp]; if(h) h(d); });
+    c.on('error',()=>{});   // 한 곳이 안 돼도 다른 곳과 직접 연결이 있음
+  }
   return m;
 }
-const relaySub=(m,tp,fn)=>{ m.wcOn[tp]=fn; try{ m.subscribe(tp); }catch(e){} };
-const relayPub=(m,tp,o)=>{ try{ m.publish(tp,JSON.stringify(o)); }catch(e){} };
+const relaySub=(m,tp,fn)=>{ m.wcOn[tp]=fn; m.subscribe(tp); };
+const relayPub=(m,tp,o)=>{ m.publish(tp,o); };
 // PeerJS 연결과 같은 모양(send/close/on/open)의 중계 연결
 function relayConn(m,tx,rx){
   const c={open:true,relay:true,h:{},on(e,f){ c.h[e]=f; return c; },
@@ -2331,49 +2348,45 @@ function relayConn(m,tx,rx){
   relaySub(m,rx,got);
   return c;
 }
-function relayHost(slot){
-  relayLoad().then(()=>{ if(NET.role!=='host'||NET.slot!==slot) return;
-    relayOpen(m=>{ relaySub(m,relayRoom(slot)+'req',d=>{
-      const cid=relayCid(d.cid); if(!cid) return;
-      const base=relayRoom(slot)+'c/'+cid;
-      if(d.t==='probe'){ relayPub(m,base+'/h',netInfo()); return; }
-      if(d.t!=='join'||(d.rid&&cleanRid(d.rid)!==NET.rid)) return;   // 같은 번호의 다른 방을 찾는 참가는 받지 않음
-      const c=relayConn(m,base+'/h',base+'/g'); netIncoming(c); c.h.data(d);
-    }); }); }).catch(()=>{});
-}
-function relayJoin(slot,name){
-  relayLoad().then(()=>{ if(NET.role!=='guest'||NET.slot!==slot||NET.linked) return;
-    const cid=netClientId(), base=relayRoom(slot)+'c/'+cid;
-    relayOpen(m=>{
-      if(NET.linked&&NET.conn&&!NET.conn.relay) return;   // 그사이 직접 연결이 됐음
-      if(!NET.conn||!NET.conn.relay||!NET.conn.open){
-        const c=NET.conn=relayConn(m,base+'/g',base+'/h');
-        c.on('data',d=>{ if(NET.conn===c) netOnData(d); });
-        c.on('close',()=>{ if(NET.conn!==c) return; const was=NET.linked; NET.linked=false; if(was) toast('방장과 연결이 끊겼어요'); renderStatus(); showSetup(); });
-      }
-      relayPub(m,relayRoom(slot)+'req',{t:'join',id:cid,cid,name,rid:NET.want&&NET.want.rid||''});
+function relayHost(code){
+  relayLoad().then(()=>{ if(NET.role!=='host'||NET.slot!==code) return;
+    relayOpen(m=>{ if(NET.role!=='host'||NET.slot!==code) return;
+      relaySub(m,relayRoom(code)+'req',d=>{
+        const cid=relayCid(d.cid); if(!cid||d.t!=='join') return;
+        const base=relayRoom(code)+'c/'+cid;
+        const c=relayConn(m,base+'/h',base+'/g'); netIncoming(c); c.h.data(d);
+      });
+      relaySub(m,RELAY_DIR+'who',()=>netBeacon(true));   // 누가 방 목록을 열면 바로 알림
+      NET.relayUp=true; if(!NET.ready) netHostReady();
+      netBeacon(true);
     }); }).catch(()=>{});
 }
-function relayList(){
-  relayLoad().then(()=>{ if(!NET.listing) return;
-    relayOpen(m=>{ const cid=netClientId();
-      for(let n=1;n<=NET_SLOTS;n++){
-        relaySub(m,relayRoom(n)+'c/'+cid+'/h',d=>{ if(NET.listing) netProbeGot(n,null,d); });
-        relayPub(m,relayRoom(n)+'req',{t:'probe',cid});
-      } }); }).catch(()=>{});
+// 방장: 방 목록 게시판에 "이 방 열려 있음"을 주기적으로 알림(닫으면 gone). 목록은 지금 살아서 알리는 방만 보여 주므로 유령 방이 생기지 않음.
+function netBeacon(force){
+  const m=NET.relay; if(NET.role!=='host'||!NET.ready||!m||!m.connected) return;
+  const now=Date.now(); if(!force&&now-(NET.beaconAt||0)<NET_BEACON_MS) return;
+  NET.beaconAt=now; relayPub(m,RELAY_DIR+'here',netInfo());
 }
-// 방은 번호가 붙은 고정 자리(방 1~NET_SLOTS)를 쓴다 → 서버 없이도 자리마다 두드려 보면 방 목록을 만들 수 있다.
-// 닫힌 방의 자리(연결 서버의 ID)가 한동안 남아 '유령 방'이 됨 → 자리마다 예비 ID를 NET_ALT개 두고,
-// 방을 만들 때는 먼저 실제로 답하는 방을 찾아본 뒤 비어 있는 가장 앞 번호에, 쓸 수 있는 첫 ID로 연다. 찾는 쪽은 예비 ID까지 모두 두드림.
-const NET_ALT=3;
-// 같은 번호에 예전 방(닫히지 않은 탭)과 새 방이 겹칠 수 있으므로, 방마다 고유 표시(rid)를 주고 목록·접속·중계가 모두 그 표시로 방을 가림.
-const netRid=()=>Math.random().toString(36).slice(2,10);
-const cleanRid=v=>String(v==null?'':v).replace(/[^a-z0-9]/gi,'').slice(0,12);
-function netProbeGot(n,v,d){ if(!NET.probe||!d||d.t!=='info') return; const rid=cleanRid(d.rid), alt=Number.isInteger(+d.v)&&+d.v>=0&&+d.v<NET_ALT?+d.v:v;
-  NET.probe[rid||(n+'-'+(alt==null?'x':alt))]={n,v:alt==null?null:alt,rid,name:cleanName(d.name)||'이름 없음',busy:!!d.busy,kind:d.kind==='2v2'?'2v2':'1v1',cnt:+d.n||0}; renderRooms(); }
-const netInfo=()=>{ const k2=NET.kind==='2v2', n=1+[1,2,3].filter(x=>NET.g4[x]).length; return {t:'info',name:NET.name,kind:NET.kind,n,v:NET.alt,rid:NET.rid,busy:k2?(n>=4||NET.phase!=='idle'):(NET.linked||NET.phase!=='idle')}; };
-const slotId=(n,v)=>NET_PREFIX+'room-'+n+(v?'-'+v:'');
-const slotOf=id=>{ const m=String(id||'').match(/room-(\d+)(?:-\d+)?$/); return m?+m[1]:0; };
+function relayJoin(code,name){
+  relayLoad().then(()=>{ if(NET.role!=='guest'||NET.slot!==code||NET.linked) return;
+    const cid=netClientId(), base=relayRoom(code)+'c/'+cid;
+    relayOpen(m=>{
+      if(NET.role!=='guest'||NET.slot!==code||NET.linked) return;
+      if(!NET.rconn||!NET.rconn.open){ NET.rconn=relayConn(m,base+'/g',base+'/h'); netGuestConn(NET.rconn); }
+      relayPub(m,relayRoom(code)+'req',{t:'join',id:cid,cid,name});
+    }); }).catch(()=>{});
+}
+// ---- 방: 만들 때마다 겹치지 않는 코드(4글자)를 받고, 연결 주소와 중계 통로가 그 코드 전용이다. ----
+// 번호 자리를 여러 방이 돌려 쓰지 않으므로 예전 방과 섞이지 않고, 닫힌 방의 흔적(유령)도 새 방에 영향을 주지 않는다.
+const NET_CODE_CHARS='ABCDEFGHJKMNPQRSTUVWXYZ23456789';   // 헷갈리는 I·L·O·0·1 제외
+const netCode=()=>Array.from({length:NET_CODE_LEN},()=>NET_CODE_CHARS[Math.floor(Math.random()*NET_CODE_CHARS.length)]).join('');
+const cleanCode=v=>[...String(v==null?'':v).toUpperCase()].filter(ch=>NET_CODE_CHARS.includes(ch)).slice(0,NET_CODE_LEN).join('');
+const roomId=code=>NET_PREFIX+'r2-'+code;
+function netProbeGot(d){ const code=cleanCode(d&&d.rid); if(!NET.probe||code.length!==NET_CODE_LEN) return;
+  if(d.t==='gone') delete NET.probe[code];
+  else if(d.t==='info') NET.probe[code]={n:code,name:cleanName(d.name)||'이름 없음',busy:!!d.busy,kind:d.kind==='2v2'?'2v2':'1v1',cnt:+d.n||0};
+  renderRooms(); }
+const netInfo=()=>{ const k2=NET.kind==='2v2', n=1+[1,2,3].filter(x=>NET.g4[x]).length; return {t:'info',rid:NET.slot,name:NET.name,kind:NET.kind,n,busy:k2?(n>=4||NET.phase!=='idle'):(NET.linked||NET.phase!=='idle')}; };
 const cleanName=v=>String(v==null?'':v).replace(/[\u0000-\u001f<>&"']/g,'').trim().slice(0,NET_NAME_MAX);
 function netMyName(){ const el=document.getElementById('nick'); let v=cleanName(el?el.value:'');
   try{ if(el) localStorage.setItem('wc_name',v); else v=cleanName(localStorage.getItem('wc_name')); }catch(e){}
@@ -2382,9 +2395,10 @@ function netClientId(){ try{ let v=sessionStorage.getItem('wc_cid'); if(!v){ v=M
 function netReset(){
   clearTimeout(NET.listTimer);
   clearTimeout(NET.relayTimer); clearTimeout(NET.joinTimer);
-  try{ if(NET.conn) NET.conn.close(); }catch(e){} try{ if(NET.peer) NET.peer.destroy(); }catch(e){}
-  { const m=NET.relay; if(m) setTimeout(()=>{ try{ m.end(true); }catch(e){} },300); }   // 나간다는 신호가 나갈 틈을 준 뒤 닫음
-  Object.assign(NET,{kind:'1v1',g4:{},me4:0,names4:null,relay:null,on:false,role:null,me:0,peer:null,conn:null,slot:0,ready:false,linked:false,phase:'idle',gid:null,listing:false,guestId:null,alt:0,gone:0,making:null,oppName:'',clk:null,rm:{me:false,opp:false},stale:false,seen:0,lostAt:0,why:''});
+  if(NET.role==='host'&&NET.relay&&NET.relay.connected&&NET.slot) relayPub(NET.relay,RELAY_DIR+'here',{t:'gone',rid:NET.slot});   // 방 목록에서 바로 내림
+  try{ if(NET.conn) NET.conn.close(); }catch(e){} try{ if(NET.rconn&&NET.rconn!==NET.conn) NET.rconn.close(); }catch(e){} try{ if(NET.peer) NET.peer.destroy(); }catch(e){}
+  { const m=NET.relay; if(m) setTimeout(()=>{ try{ m.end(); }catch(e){} },300); }   // 나간다는 신호가 나갈 틈을 준 뒤 닫음
+  Object.assign(NET,{kind:'1v1',g4:{},me4:0,names4:null,relay:null,on:false,role:null,me:0,peer:null,conn:null,slot:0,ready:false,linked:false,phase:'idle',gid:null,listing:false,guestId:null,rconn:null,relayUp:false,peerUp:false,listUp:false,wseq:0,soft:false,proxied:0,kindKnown:'',oppName:'',clk:null,rm:{me:false,opp:false},stale:false,seen:0,lostAt:0,why:''});
   PEND=null; GP=null; CLK=null;
   netNames(false);
 }
@@ -2405,80 +2419,72 @@ function syncMode(){
 }
 window.addEventListener('beforeunload',e=>{ if(netLive()){ e.preventDefault(); e.returnValue=''; } });   // 대결 중 새로고침·닫기 실수 방지
 // 참가자가 들어갔던 방(이 탭에서만 기억). 새로고침해도 같은 참가자 번호로 다시 들어가면 방장이 자리를 돌려줌.
-const NET_BACK_MS=10*60*1000, NET_JOIN_MS=12000;
+const NET_BACK_MS=10*60*1000, NET_JOIN_MS=12000, NET_REJOIN_MAX=4;
 function netLast(set){ try{ if(set===null){ sessionStorage.removeItem('wc_room'); return null; } if(set){ sessionStorage.setItem('wc_room',JSON.stringify(Object.assign({t:Date.now()},set))); return null; }
-  const v=JSON.parse(sessionStorage.getItem('wc_room')||'null'); return v&&v.slot>=1&&v.slot<=NET_SLOTS&&Date.now()-v.t<NET_BACK_MS?v:null; }catch(e){ return null; } }
-const netLastJoin=()=>{ const l=netLast(); if(l) netJoin(l.slot,Number.isInteger(l.v)?l.v:null,l.rid||'',l.kind||''); };
-function netClose(){ netLast(null); netReset(); NET.err=''; NET.rooms=null; S=null; draft=null; GID++; busy=false; ui={coin:null,prefix:[]}; LOG.length=0; render(); showSetup(); }
+  const v=JSON.parse(sessionStorage.getItem('wc_room')||'null'); return v&&cleanCode(v.code).length===NET_CODE_LEN&&Date.now()-v.t<NET_BACK_MS?v:null; }catch(e){ return null; } }
+const netLastJoin=()=>{ const l=netLast(); if(l) netJoin(l.code,l.kind||''); };
+function netClose(){
+  if(NET.role==='host'){ if(NET.kind==='2v2'){ for(const x of [1,2,3]) n4Send(x,{t:'closed'}); } else netSend({t:'closed'}); }   // 방을 닫는다고 알림(끊김과 구분)
+  netLast(null); netReset(); NET.err=''; NET.rooms=null; S=null; draft=null; GID++; busy=false; ui={coin:null,prefix:[]}; LOG.length=0; render(); showSetup(); }
 function netFail(e){
   const t=e&&e.type;
-  if(t==='peer-unavailable'&&NET.listing) return;                                             // 목록 확인 중: 그 자리(ID)에 방이 없음
-  if(t==='unavailable-id'&&NET.role==='host') return NET.alt+1<NET_ALT?netHost(NET.slot,NET.kind,NET.alt+1):netHost(netFreeSlot(NET.slot+1),NET.kind,0);   // 유령이 쥔 ID → 예비 ID, 다 막혔으면 다음 빈 번호
-  if(t==='peer-unavailable'&&NET.role==='guest'&&(NET.linked||++NET.gone<(NET.tryN||NET_ALT))) return;    // 예비 ID 중 일부만 없는 것은 정상
-  if(NET.listing&&t!=='lib') return;                                                          // 직접 연결 쪽이 막혀도 중계 쪽 목록은 계속 받음
-  if(NET.role==='guest'&&!NET.linked&&NET.phase==='idle'&&t!=='peer-unavailable'&&t!=='full'&&t!=='lib'&&t!=='timeout'){ clearTimeout(NET.relayTimer); return relayJoin(NET.slot,NET.name); }   // 직접 연결 쪽이 막힘 → 바로 중계로                    // 그 자리는 이미 다른 방 → 다음 자리
-  if((t==='peer-unavailable'||t==='timeout')&&NET.role==='guest'){ const l=netLast(); if(l&&l.slot===NET.slot) netLast(null); }   // 없어진 방은 '다시 들어가기'에서도 지움
-  const msg=t==='peer-unavailable'?'그 방이 없어졌어요. 목록을 새로고침해 주세요.'
-    :t==='timeout'?'그 방에 연결하지 못했어요. 방이 닫혔을 수 있으니 목록을 새로고침해서 다시 골라 주세요.'
-    :t==='lib'?'연결 모듈을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'
+  if(NET.listing) return;                                   // 방 목록은 중계 게시판만 씀
+  if(NET.role==='host'&&t!=='nohost'){
+    if(t==='unavailable-id'&&!NET.peerUp&&!NET.linked&&NET.phase==='idle'&&!Object.keys(NET.g4).length) return netHost(NET.kind);   // 코드가 겹침(아주 드묾) → 새 코드로
+    return;                                                 // 직접 연결 쪽 문제: 방은 그대로 두고 중계로 계속 받음
+  }
+  if(NET.role==='guest'&&t!=='full'&&t!=='timeout'){ if(!NET.linked){ clearTimeout(NET.relayTimer); relayJoin(NET.slot,NET.name); } return; }   // 직접 연결이 안 되면 중계로(방장이 중계로만 열려 있을 수도 있음)
+  if(t==='timeout'&&NET.soft) return;                        // 대결 중 다시 연결 시도가 안 됨: 화면은 그대로, 조금 뒤 다시 시도
+  if(t==='timeout'&&NET.role==='guest'){ const l=netLast(); if(l&&l.code===NET.slot) netLast(null); }   // 없어진 방은 '다시 들어가기'에서도 지움
+  const msg=t==='timeout'?'그 방에 연결하지 못했어요. 방이 닫혔을 수 있어요. 목록을 새로고침하거나 방 코드를 다시 확인해 주세요.'
     :t==='full'?'그 방에는 이미 다른 사람이 들어가 있어요.'
-    :t==='noslot'?`방이 모두 찼어요(최대 ${NET_SLOTS}개). 잠시 뒤 다시 시도해 주세요.`
-    :'연결 중계 서버에 닿지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.';
-  if(NET.role&&(NET.linked||NET.phase==='game')&&t!=='full'){ NET.err=msg; toast(msg); renderStatus(); return; }   // 대결 중이면 판은 그대로 두고 알리기만
+    :t==='nohost'?'방을 열지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.'
+    :'연결 서버에 닿지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.';
   netReset(); NET.err=msg; NET.rooms=NET.rooms||[]; showSetup();
 }
 function netPeer(id,onOpen){
   const g=NET.peer=id?new Peer(id):new Peer();
-  g.on('open',()=>{ if(NET.peer===g) onOpen(g); });
+  g.on('open',()=>{ if(NET.peer!==g||g.wcOpened) return; g.wcOpened=true; onOpen(g); });   // 연결 서버에 다시 붙어도(reconnect) 준비는 한 번만: 두 번 하면 참가·수신이 겹침
   g.on('error',e=>{ if(NET.peer===g) netFail(e); });
   g.on('disconnected',()=>{ try{ if(NET.peer===g&&!g.destroyed) g.reconnect(); }catch(e){} });
   return g;
 }
-// ---- 방 목록: 자리마다 연결해 보고, 방장이 답하면 목록에 올림 ----
-function netList(making){
+// ---- 방 목록: 게시판에 "누구 있어요?"를 묻고, 지금 열려 있는 방장들이 답한 것만 모음 ----
+function netList(){
   const name=netMyName();
-  netReset(); NET.err=''; NET.making=making||null; NET.listing=true; NET.rooms=null; NET.probe={}; NET.name=name; renderRooms();
-  netLoadLib().then(()=>{ if(!NET.listing) return;
-    netPeer(null,g=>{
-      for(let n=1;n<=NET_SLOTS;n++){
-       for(let v=0;v<NET_ALT;v++){
-        const c=g.connect(slotId(n,v),{reliable:true});
-        c.on('open',()=>{ try{ c.send({t:'probe'}); }catch(e){} });
-        c.on('data',d=>{ netProbeGot(n,v,d); try{ c.close(); }catch(e){} });
-       }
-      }
-    }); }).catch(netFail);
-  NET.listTimer=setTimeout(netListDone,making?NET_SCAN_MS:NET_LIST_MS);
-  relayList();
+  netReset(); NET.err=''; NET.listErr=false; NET.listing=true; NET.rooms=null; NET.probe={}; NET.name=name; renderRooms();
+  NET.listTimer=setTimeout(netListDone,NET_LIST_MS);
+  relayLoad().then(()=>{ if(!NET.listing) return;
+    relayOpen(m=>{ if(!NET.listing) return; if(!NET.listUp){ NET.listUp=true; clearTimeout(NET.listTimer); NET.listTimer=setTimeout(netListDone,NET_LIST_AFTER_MS); }
+      relaySub(m,RELAY_DIR+'here',d=>{ if(NET.listing) netProbeGot(d); });
+      relayPub(m,RELAY_DIR+'who',{t:'who'}); }); }).catch(()=>{});
 }
-// 직접 연결과 중계 양쪽에서 답한 같은 방(옛 버전 방장은 rid가 없음)은 하나로
-function netFound(){ const all=Object.values(NET.probe||{}).filter(Boolean), withRid=all.filter(r=>r.rid);
-  return withRid.concat(all.filter(r=>!r.rid&&!withRid.some(x=>x.n===r.n)&&(r.v!=null||!all.some(x=>!x.rid&&x.n===r.n&&x.v!=null)))).sort((a,b)=>a.n-b.n||(a.v||0)-(b.v||0)); }
+const netFound=()=>Object.values(NET.probe||{}).filter(Boolean).sort((a,b)=>a.busy-b.busy||(a.n<b.n?-1:1));
 function netListDone(){
   if(!NET.listing) return;
-  NET.rooms=netFound();
-  const keep=NET.rooms, mk=NET.making; netReset(); NET.rooms=keep;
-  if(mk){ NET.live=keep.map(r=>r.n); NET.name=mk.name; return netHost(netFreeSlot(1),mk.kind,0); }   // 방 만들기: 실제로 답한 방을 피해 가장 앞 번호로
+  const keep=netFound(), up=NET.listUp; netReset(); NET.rooms=keep; NET.listErr=!up;
   renderRooms();
 }
-function netFreeSlot(from){ let n=from; while(n<=NET_SLOTS&&(NET.live||[]).includes(n)) n++; return n; }
 function renderRooms(){
   const el=document.getElementById('roomList'); if(!el) return;
-  const found=NET.listing?netFound():(NET.rooms||[]), last=netLast(), jn=r=>`netJoin(${r.n},${r.v==null?'null':r.v},'${r.rid}','${r.kind}')`;
-  const rows=found.map(r=>`<li class="room ${r.busy?'busy':''}"><span class="rn">방 ${r.n}</span><span class="rw">${esc(r.name)}</span>
-     <span class="rs">${r.kind==='2v2'?`2대2 · ${r.cnt||1}/4명 · `:''}${r.busy?(r.kind==='2v2'&&r.cnt>=4?'가득 참':'대결 중'):r.kind==='2v2'?'모집 중':'상대를 기다리는 중'}</span>${r.busy?(last&&r.n===last.slot&&(!last.rid||last.rid===r.rid)?`<button onclick="${jn(r)}">다시 들어가기</button>`:''):`<button class="pri" onclick="${jn(r)}">들어가기</button>`}</li>`).join('');
+  const found=NET.listing?netFound():(NET.rooms||[]), last=netLast(), jn=r=>`netJoin('${r.n}','${r.kind}')`;
+  const rows=found.map(r=>`<li class="room ${r.busy?'busy':''}"><span class="rn">${r.n}</span><span class="rw">${esc(r.name)}</span>
+     <span class="rs">${r.kind==='2v2'?`2대2 · ${r.cnt||1}/4명 · `:'1대1 · '}${r.busy?(r.kind==='2v2'&&r.cnt>=4?'가득 참':'대결 중'):r.kind==='2v2'?'모집 중':'기다리는 중'}</span>${r.busy?(last&&r.n===last.code?`<button onclick="${jn(r)}">다시 들어가기</button>`:''):`<button class="pri" onclick="${jn(r)}">들어가기</button>`}</li>`).join('');
   el.innerHTML=(rows?`<ul class="rooms">${rows}</ul>`:'')
-    +`<p class="meta" style="margin:6px 0 0">${NET.listing?(NET.making?'빈 방 자리를 찾는 중…':'방을 찾는 중…'):NET.rooms?(found.length?'':'지금 열려 있는 방이 없어요. 방을 만들어 상대를 기다려 보세요.'):'방 목록을 불러오지 않았어요.'}</p>`;
+    +`<p class="meta" style="margin:6px 0 0">${NET.listing?'방을 찾는 중…':NET.listErr?'방 목록 서버에 닿지 못했어요. 새로고침하거나, 방장에게 방 코드를 받아 아래에 입력해 주세요.':NET.rooms?(found.length?'':'지금 열려 있는 방이 없어요. 방을 만들어 상대를 기다려 보세요.'):'방 목록을 불러오지 않았어요.'}</p>`;
 }
-function netHost(n,kind,alt){
-  if(!n){ const k0=kind==='2v2'?'2v2':'1v1'; netList({kind:k0,name:netMyName()}); toast('빈 방 자리를 찾는 중…'); return; }   // 먼저 열려 있는 방을 확인
-  const slot=n, name=NET.name, k=kind||NET.kind, live=NET.live;
-  if(slot>NET_SLOTS){ NET.live=null; return netFail({type:'noslot'}); }
-  netReset(); NET.live=live; NET.err=''; NET.rooms=null; NET.role='host'; NET.me=0; NET.slot=slot; NET.alt=alt||0; NET.rid=netRid(); NET.name=name; NET.kind=k==='2v2'?'2v2':'1v1';
+function netHostReady(){ NET.ready=true; if(NET.kind==='2v2'){ NET.on=true; NET.linked=true; netNames(true); } showSetup(); netBeacon(true); }
+// 방 만들기: 직접 연결(PeerJS)과 중계(MQTT)를 함께 열고, 어느 한쪽만 붙어도 방이 열림
+function netHost(kind){
+  const name=netMyName(), k=kind==='2v2'?'2v2':'1v1', code=netCode();
+  netReset(); NET.err=''; NET.rooms=null; NET.role='host'; NET.me=0; NET.slot=code; NET.name=name; NET.kind=k;
   if(S||draft){ S=null; draft=null; GID++; busy=false; ui={coin:null,prefix:[]}; LOG.length=0; render(); }   // 두던 AI 대전은 접고 방을 엶(남겨 두면 AI가 계속 두어 방 상태가 꼬임)
   showSetup();
-  netLoadLib().then(()=>{ if(NET.role!=='host'||NET.slot!==slot) return;
-    netPeer(slotId(slot,NET.alt),g=>{ NET.ready=true; if(NET.kind==='2v2'){ NET.on=true; NET.linked=true; netNames(true); } g.on('connection',netIncoming); showSetup(); relayHost(slot); }); }).catch(netFail);
+  const tries=NET.tries=(NET.tries||0)+1;
+  NET.joinTimer=setTimeout(()=>{ if(NET.role==='host'&&NET.slot===code&&NET.tries===tries&&!NET.ready) netFail({type:'nohost'}); },NET_HOST_MS);
+  relayHost(code);
+  netLoadLib().then(()=>{ if(NET.role!=='host'||NET.slot!==code) return;
+    netPeer(roomId(code),g=>{ NET.peerUp=true; g.on('connection',netIncoming); if(!NET.ready) netHostReady(); }); }).catch(netFail);
 }
 // 방장: 들어온 연결의 첫 메시지로 "목록 확인"인지 "참가"인지 가림
 function netIncoming(c){
@@ -2486,18 +2492,15 @@ function netIncoming(c){
     if(c===NET.conn) return netOnData(d);
     if(!d||typeof d.t!=='string') return;
     if(NET.kind==='2v2'){ const seat=n4SeatOf(c); if(seat) return n4HostData(seat,d);
-      if(d.t==='probe'){ try{ c.send(netInfo()); }catch(e){} return; }
-      if(d.t==='join'){ if(d.rid&&cleanRid(d.rid)!==NET.rid){ try{ c.send({t:'wrong'}); }catch(e){} } else n4Join(c,d); }
+      if(d.t==='join') n4Join(c,d);
       return; }
-    if(d.t==='probe'){ try{ c.send(netInfo()); }catch(e){} return; }
     if(d.t!=='join') return;
-    if(d.rid&&cleanRid(d.rid)!==NET.rid){ try{ c.send({t:'wrong'}); }catch(e){} return; }
     const id=String(d.id||'').slice(0,24), back=NET.guestId&&id===NET.guestId;
     if((NET.linked||NET.phase!=='idle')&&!back){ try{ c.send({t:'full'}); }catch(e){} return; }   // 이미 상대가 있음(끊겼던 그 상대만 다시 받음)
     const old=NET.conn; NET.conn=c; NET.guestId=id; NET.oppName=cleanName(d.name);
-    if(old&&old!==c){ try{ old.relay&&c.relay?old.drop():old.close(); }catch(e){} }
+    if(old&&old!==c){ try{ old.relay?old.drop():old.close(); }catch(e){} }   // 같은 상대의 새 연결로 바꿈(중계는 '나감' 신호 없이)
     NET.on=true; NET.linked=true; NET.stale=false; NET.seen=Date.now(); NET.err=''; netNames(true);
-    netSend({t:'welcome',name:NET.name,kind:'1v1',rid:NET.rid,v:NET.alt});
+    netSend({t:'welcome',name:NET.name,kind:'1v1',seq:NET.wseq=(NET.wseq||0)+1});
     if(NET.phase==='game'&&S){ netResync(); render(); } else if(NET.phase==='draft'&&draft) netDraftSync(); else showSetup();
     toast(`${NET.oppName||'상대'}님이 들어왔어요`);
   });
@@ -2505,27 +2508,68 @@ function netIncoming(c){
     if(NET.conn!==c) return; NET.linked=false; toast('상대와 연결이 끊겼어요'); renderStatus(); if(NET.phase==='idle') showSetup(); else render(); });
   c.on('error',()=>{ if(NET.conn===c){ NET.err='연결에 문제가 생겼어요.'; renderStatus(); } });
 }
-function netJoin(n,v,rid,kind){
-  const slot=+n, name=netMyName();
-  if(!(slot>=1&&slot<=NET_SLOTS)) return;
-  const alt=Number.isInteger(v)&&v>=0&&v<NET_ALT?v:null, want=cleanRid(rid);
-  netReset(); NET.err=''; NET.rooms=null; NET.role='guest'; NET.me=1; NET.slot=slot; NET.name=name; NET.want={v:alt,rid:want}; NET.kindKnown=kind==='2v2'||kind==='1v1'?kind:''; S=null; GID++; render(); showSetup();
-  NET.relayTimer=setTimeout(()=>{ if(NET.role==='guest'&&NET.slot===slot&&!NET.linked) relayJoin(slot,name); },RELAY_WAIT_MS);   // 직접 연결이 안 되면 중계로
-  const tries=NET.tries=(NET.tries||0)+1; NET.joinTimer=setTimeout(()=>{ if(NET.role==='guest'&&NET.slot===slot&&NET.tries===tries&&!NET.linked) netFail({type:'timeout'}); },NET_JOIN_MS);
-  netLoadLib().then(()=>{ if(NET.role!=='guest'||NET.slot!==slot) return;
-    netPeer(null,g=>{ NET.ready=true;
-     const ids=alt!=null?[alt]:Array.from({length:NET_ALT},(_,k)=>k); NET.tryN=ids.length;   // 어느 예비 ID인지 알면 그것만, 모르면(옛 초대 링크) 모두 두드리고 먼저 열린 쪽
-     for(const k of ids){
-      const c=g.connect(slotId(slot,k),{reliable:true});
-      c.on('open',()=>{ if(NET.conn&&NET.conn.open){ try{ c.close(); }catch(e){} return; } try{ c.send({t:'join',id:netClientId(),name,rid:want}); }catch(e){} });
-      c.on('data',d=>{ if(NET.conn!==c){ if((NET.conn&&NET.conn.open)||(d&&d.t==='wrong')){ try{ c.close(); }catch(e){} return; } NET.conn=c; }   // 같은 번호의 다른 방(옛 방)은 버리고, 받아 준 방만
-        netOnData(d); });
-      c.on('close',()=>{ if(NET.conn!==c) return; const was=NET.linked; NET.linked=false; if(was) toast('방장과 연결이 끊겼어요'); renderStatus(); showSetup(); });
-      c.on('error',()=>{ if(NET.conn===c){ NET.err='연결에 문제가 생겼어요.'; renderStatus(); } });
-     }
-    }); }).catch(netFail);
+// 참가자 쪽 연결(직접·중계 공통). 방장이 받아 준(welcome) 연결만 쓰고, 둘 다 받아 줬으면 방장이 나중에 받은 쪽(seq가 큰 쪽)으로 맞춤.
+function netGuestConn(c){
+  c.on('data',d=>{
+    if(!d||typeof d.t!=='string'||NET.role!=='guest') return;
+    if(NET.conn!==c){
+      if(d.t==='full'&&!NET.linked) return netOnData(d);
+      if(d.t!=='welcome') return;
+      const quiet=x=>{ try{ x.relay?x.drop():x.close(); }catch(e){} };
+      if(NET.conn&&NET.conn.open&&NET.linked&&(+d.seq||0)<(NET.wseq||0)){ quiet(c); if(NET.rconn===c) NET.rconn=null; return; }   // 방장이 이미 버린 옛 연결
+      const old=NET.conn; NET.conn=c; if(old&&old!==c){ quiet(old); if(NET.rconn===old) NET.rconn=null; }
+    }
+    if(d.t==='welcome') NET.wseq=+d.seq||0;
+    netOnData(d);
+  });
+  c.on('close',()=>{ if(NET.conn!==c) return;
+    setTimeout(()=>{ if(NET.conn!==c||NET.role!=='guest') return;   // 방장이 다른 길(직접↔중계)로 바꿔 주는 중일 수 있어 잠깐 기다림
+      const was=NET.linked; NET.linked=false; if(was) toast('방장과 연결이 끊겼어요'); renderStatus(); netBar(); if(!netLive()) showSetup(); },NET_SWAP_MS); });
+  c.on('error',()=>{});
 }
-function netLink(){ return /^https?:$/.test(location.protocol)?location.origin+location.pathname+'?join='+NET.slot+'&v='+NET.alt+'&r='+NET.rid:''; }
+// 방에 들어가기. soft: 대결 중 화면을 그대로 둔 채 연결만 새로 맺음(자리 복귀·다시 연결)
+function netJoin(code0,kind,soft){
+  const code=cleanCode(code0);
+  if(code.length!==NET_CODE_LEN){ toast('방 코드 4글자를 확인해 주세요'); return; }
+  const name=soft?NET.name:netMyName(), keep=soft?{kind:NET.kind,me4:NET.me4,names4:NET.names4,phase:NET.phase,gid:NET.gid,oppName:NET.oppName,on:NET.on}:null;
+  netReset(); NET.err=''; NET.rooms=null; NET.role='guest'; NET.me=1; NET.slot=code; NET.name=name; NET.soft=!!soft; NET.kindKnown=kind==='2v2'||kind==='1v1'?kind:'';
+  if(keep){ Object.assign(NET,keep); netNames(true); render(); netBar(); }
+  else { S=null; draft=null; GID++; render(); showSetup(); }
+  relayLoad().then(()=>{ if(NET.role==='guest'&&NET.slot===code) relayOpen(()=>{}); }).catch(()=>{});   // 중계 접속을 미리 맺어 둠
+  NET.relayTimer=setTimeout(()=>{ if(NET.role==='guest'&&NET.slot===code&&!NET.linked) relayJoin(code,name); },RELAY_WAIT_MS);   // 직접 연결이 금방 안 되면 중계로도 두드림
+  const tries=NET.tries=(NET.tries||0)+1; NET.joinTimer=setTimeout(()=>{ if(NET.role==='guest'&&NET.slot===code&&NET.tries===tries&&!NET.linked) netFail({type:'timeout'}); },NET_JOIN_MS);
+  netLoadLib().then(()=>{ if(NET.role!=='guest'||NET.slot!==code||NET.tries!==tries) return;
+    netPeer(null,g=>{ const c=g.connect(roomId(code),{reliable:true});
+      c.on('open',()=>{ try{ c.send({t:'join',id:netClientId(),name}); }catch(e){} });
+      netGuestConn(c); }); }).catch(netFail);
+}
+// 참가자: 대결 중 연결이 끊겼거나 방장 쪽에서 내 자리를 AI에 넘겼을 때 — 화면 위에 알리고, 버튼(또는 자동)으로 자리를 되찾음
+function netRejoin(auto){ if(NET.role!=='guest'||!NET.slot) return; NET.rejoinAt=Date.now(); if(!auto) toast('다시 연결하는 중…'); netJoin(NET.slot,NET.kind,true); }
+function netProxy(on){
+  if(NET.role!=='guest') return;
+  if(on){ if(!NET.proxied) NET.proxied=Date.now(); netSend({t:'here'}); }
+  else if(NET.proxied){ NET.proxied=0; toast('내 자리로 돌아왔어요'); }
+  netBar();
+}
+function netBar(){
+  let el=document.getElementById('netbar');
+  const live=NET.role==='guest'&&NET.phase!=='idle'&&!!(S||draft)&&!(S&&S.winner!=null&&NET.phase==='game');
+  const lost=live&&!NET.linked, ai=live&&!lost&&!!NET.proxied;
+  if(!lost&&!ai){ if(el) el.remove(); return; }
+  if(!el){ el=document.createElement('div'); el.id='netbar'; el.className='netbar'; el.setAttribute('role','alert'); document.body.appendChild(el); }
+  const key=lost?'lost':'ai'; if(el.dataset.k===key) return; el.dataset.k=key;
+  el.innerHTML=lost?`<span>방장과 연결이 끊겼어요</span><button onclick="netRejoin()">다시 연결</button>`
+    :`<span>🤖 AI가 내 자리를 대신 두는 중</span><button onclick="netRejoin()">자리로 돌아가기</button>`;
+}
+function netGuardTick(){   // 5초 넘게 끊겨 있거나 AI 대행이 안 풀리면 스스로 다시 연결(15초에 한 번)
+  netBar(); if(NET.role!=='guest') return;
+  const el=document.getElementById('netbar'), now=Date.now();
+  if(!el){ NET.badAt=0; return; }
+  if(!NET.badAt) NET.badAt=now;
+  if(now-NET.badAt>NET_REJOIN_WAIT_MS&&now-(NET.rejoinAt||0)>NET_REJOIN_GAP_MS&&navigator.onLine!==false&&(NET.rejoinN||0)<NET_REJOIN_MAX){ NET.rejoinN=(NET.rejoinN||0)+1; netRejoin(true); }   // 몇 번 해도 안 되면 버튼만 남김
+}
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&NET.role==='guest'&&NET.linked) netSend({t:'here'}); });   // 다른 앱에 갔다 돌아오면 바로 알림
+function netLink(){ return /^https?:$/.test(location.protocol)?location.origin+location.pathname+'?room='+NET.slot:''; }
 function netCopy(txt){ const m=document.getElementById('netMsg'); const done=()=>{ if(m) m.textContent='복사했어요. 상대에게 보내 주세요.'; };
   (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(done,()=>{ if(m) m.textContent='자동 복사가 막혔어요. 직접 적어서 보내 주세요: '+txt; }); }
 function showNetSetup(ov){
@@ -2540,8 +2584,8 @@ function showNetSetup(ov){
   else if(NET.role==='host'){
     if(!NET.ready) body=`<p>방을 만드는 중…</p>`;
     else if(!NET.linked){ const link=netLink();
-      body=`<p class="netcode">방 ${NET.slot}</p>
-        <p class="meta">방 목록에 <b>방 ${NET.slot} · ${esc(NET.name)}</b>(으)로 보입니다. 상대가 같은 게임 화면의 방 목록에서 골라 들어오면 시작할 수 있어요.</p>
+      body=`<p class="netcode">방 코드 ${NET.slot}</p>
+        <p class="meta">방 목록에 <b>${NET.slot} · ${esc(NET.name)}</b>(으)로 보입니다. 상대가 목록에서 고르거나 이 코드를 입력해 들어오면 시작할 수 있어요.</p>
         ${link?`<div class="bar"><button onclick="netCopy('${link}')">초대 링크 복사</button></div>`:''}
         <p class="meta" id="netMsg">${NET.phase==='idle'?'상대가 들어오기를 기다리는 중…':'상대가 다시 들어오기를 기다리는 중… (판은 그대로 남아 있어요)'}</p>`; }
     else body=`<p><b style="color:var(--me)">${opp}님과 연결됐어요.</b></p>
@@ -2550,7 +2594,7 @@ function showNetSetup(ov){
         <p class="meta">제한 시간이 끝나면 타임 뱅크 1개를 써서 ${NET_BANK_SEC}초를 더 받습니다. 뱅크도 없으면 임의의 수가 자동으로 두어집니다.</p>
         <div class="starts" style="margin-top:12px"><button class="startc pri" onclick="startDraft()"><b>드래프트</b><small>밴픽으로 번갈아 고르기</small></button><button class="startc" onclick="startRandom()"><b>랜덤 배정</b><small>무작위 군사로 바로 시작</small></button></div>`;
   } else {
-    body=!NET.linked?`<p>방 ${NET.slot}에 연결하는 중…</p><div class="bar"><button onclick="netJoin(${NET.slot},${NET.want&&NET.want.v!=null?NET.want.v:'null'},'${NET.want&&NET.want.rid||''}','${NET.kindKnown||''}')">다시 연결</button></div>`
+    body=!NET.linked?`<p>방 ${NET.slot}에 연결하는 중…</p><div class="bar"><button onclick="netJoin('${NET.slot}','${NET.kindKnown||''}')">다시 연결</button></div>`
       :`<p><b style="color:var(--me)">방 ${NET.slot}(${opp}님의 방)에 들어왔어요.</b></p><p class="meta">방장이 게임을 시작하기를 기다리는 중…</p>`;
   }
   if(live) body=`<p><b>대결이 진행 중이에요.</b></p><p class="meta">${n4On()?(NET.role==='host'?'방장이 나가면 방이 닫혀 대결이 끝납니다.':'나가면 내 자리는 AI가 대신 둡니다.'):'나가면 상대는 1분 뒤 승리로 처리됩니다.'} 계속하려면 돌아가기를 누르세요.</p>${!n4On()&&NET.phase==='game'&&S&&S.winner==null?`<div class="bar"><button class="resign${Date.now()<RESIGN_ARM?' arm':''}" onclick="netResign()" ${canResign()&&!busy?'':'disabled'}>${Date.now()<RESIGN_ARM?'한 번 더 누르면 기권':S.round<RESIGN_MIN_ROUND?`🏳 기권 (${RESIGN_MIN_ROUND}라운드부터)`:'🏳 기권'}</button></div>`:''}`;   // 진행 중에는 새로 시작하는 버튼을 보이지 않음
@@ -2711,7 +2755,7 @@ const endWhyText=()=>!NET.on?'':NET.why==='resign'?(S.winner===0?'상대가 기�
 // 탭을 닫거나 통신이 죽어도 연결 종료 신호가 바로 오지 않으므로, 서로 주기적으로 신호를 보내 끊김을 알아챔
 const NET_PING_MS=2000, NET_STALE_MS=8000;
 function netPulse(){
-  n4Pulse();
+  n4Pulse(); netBeacon(); netGuardTick();
   if(!NET.on||!NET.conn) return;
   const now=Date.now();
   if(now-(NET.pinged||0)>=NET_PING_MS){ NET.pinged=now; netSend({t:'ping'}); }
@@ -2757,11 +2801,11 @@ function lastG(){
 }
 const cleanSegs=v=>Array.isArray(v)?v.slice(0,SEG_MAX).filter(Array.isArray).map(s=>s.slice(0,6).filter(h=>HEXES.includes(h))).filter(s=>s.length):[];
 // 초대 링크(?join=방 번호)로 열었으면 그 방으로 바로 들어감
-const JOIN_SLOT=+(new URLSearchParams(location.search).get('join')||0);
-if(JOIN_SLOT>=1&&JOIN_SLOT<=NET_SLOTS&&Number.isInteger(JOIN_SLOT)){ const q=new URLSearchParams(location.search), jv=q.get('v'); netJoin(JOIN_SLOT,jv==null||jv===''?null:+jv,q.get('r')||''); } else showHome();
+const JOIN_Q=new URLSearchParams(location.search), JOIN_CODE=cleanCode(JOIN_Q.get('room'));
+if(JOIN_CODE.length===NET_CODE_LEN) netJoin(JOIN_CODE); else { showHome(); if(JOIN_Q.get('join')) toast('예전 초대 링크예요. 방 목록에서 골라 들어가 주세요'); }
 // ---- 휴대폰·브라우저의 뒤로 키: 페이지를 떠나는 대신 앱 안에서 한 단계 뒤로 ----
-// 기록에 '앱' 항목을 하나 더 얹어 두고, 뒤로 키로 그것이 빠질 때마다 앱 안에서 처리한 뒤 다시 얹음. 메인 화면에서 한 번 더 누르면 그때는 페이지를 떠남.
-const navArm=()=>{ try{ if(!history.state||history.state.wc!=='app') history.pushState({wc:'app'},''); }catch(e){} };
+// 브라우저는 "사용자가 화면을 만진 뒤에 쌓은 기록"만 뒤로 키에서 쳐 준다(만지기 전에 쌓은 기록은 건너뛰고 페이지를 떠남).
+// 그래서 기록은 화면을 누를 때마다, 지금 화면 깊이에 모자란 만큼 한 칸씩만 쌓는다. 뒤로 키로 기록이 한 칸 빠지면 앱도 한 단계 뒤로 간다.
 function navBack(){
   const ov=document.getElementById('overlay'), shown=ov.style.display!=='none', u=document.getElementById('uinfo');
   if(u&&u.style.display==='flex'){ unitInfoClose(); return true; }
@@ -2772,9 +2816,19 @@ function navBack(){
   if(SCREEN==='home'){ if(S&&S.winner==null){ ov.style.display='none'; return true; } return false; }   // 메인: 두던 판이 있으면 그 판으로, 없으면 페이지를 떠남
   goBack(); return true;
 }
-window.addEventListener('popstate',()=>{ if(navBack()) navArm(); else { try{ history.back(); }catch(e){} } });
-for(const ev of ['pointerdown','keydown']) window.addEventListener(ev,navArm,{capture:true,passive:true});   // 브라우저는 사용자가 만진 뒤에 얹은 항목만 뒤로 키에서 쳐 줌
-navArm();
+// 지금 화면에서 뒤로 키가 앱 안에서 처리해야 할 단계 수
+function navWant(){
+  const ov=document.getElementById('overlay'), shown=ov.style.display!=='none', u=document.getElementById('uinfo');
+  const top=(u&&u.style.display==='flex')||REPLAY?1:0;
+  if(NET.role||!shown) return 1+top;
+  if(document.querySelector('#overlay .intro,#overlay .endbox')) return 1+top;
+  const base=SCREEN==='home'?(S&&S.winner==null?1:0):['custom','draft','shared'].includes(SCREEN)?2:1;
+  return base+top;
+}
+const navDepth=()=>{ try{ return history.state&&history.state.wc==='app'?(+history.state.d||0):0; }catch(e){ return 0; } };
+const navTopUp=()=>{ try{ const d=navDepth(); if(d<navWant()) history.pushState({wc:'app',d:d+1},''); }catch(e){} };   // 한 번 누를 때 한 칸만(칸마다 '만진 기록'이 있어야 함)
+for(const ev of ['click','pointerup','touchend','keyup']) window.addEventListener(ev,()=>setTimeout(navTopUp,0),{capture:true,passive:true});   // 누른 결과로 화면이 바뀐 뒤에 셈
+window.addEventListener('popstate',()=>{ if(!navBack()){ try{ if(navDepth()>0) history.back(); }catch(e){} } });   // 더 갈 곳이 없으면 남은 칸도 비워 페이지를 떠나게 함
 document.addEventListener('keydown',e=>{ if(e.key!=='Escape'||REPLAY||NET.role) return; const u=document.getElementById('uinfo'); if(u&&u.style.display==='flex') return unitInfoClose();
   const ov=document.getElementById('overlay'); if(ov.style.display!=='none'&&['setup','custom','draft','record','shared'].includes(SCREEN)&&!document.querySelector('#overlay .intro,#overlay .endbox')) goBack(); });
 </script>
