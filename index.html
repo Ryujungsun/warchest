@@ -32,6 +32,9 @@ main{display:flex;gap:16px;padding:14px;flex-wrap:wrap;align-items:flex-start}
 .fx-float{animation:fxFloat 1s ease-out forwards}
 .fx-trail{animation:fxTrail .8s ease-out forwards}
 .fx-pop{animation:fxPop .45s ease-out forwards}
+.fx-win{animation:fxRing 1.3s ease-out both}
+.fx-wintext{animation:fxWinText 1.7s ease-out forwards}
+@keyframes fxWinText{0%{transform:scale(.5);opacity:0}18%{transform:scale(1.15);opacity:1}30%{transform:scale(1)}85%{opacity:1}100%{opacity:0}}
 @keyframes fxRing{from{transform:scale(.55);opacity:.95}to{transform:scale(1.35);opacity:0}}
 @keyframes fxFlash{from{opacity:.55}to{opacity:0}}
 @keyframes fxFloat{0%{transform:translateY(4px);opacity:0}15%{opacity:1}100%{transform:translateY(-20px);opacity:0}}
@@ -41,7 +44,7 @@ main{display:flex;gap:16px;padding:14px;flex-wrap:wrap;align-items:flex-start}
 .toast{background:rgba(43,38,32,.82);color:#fff;font-size:13px;font-weight:700;padding:5px 12px;border-radius:999px;animation:fxToast 1.6s ease forwards;white-space:nowrap}
 .toast.me{background:rgba(47,111,179,.9)} .toast.ai{background:rgba(184,55,47,.9)}
 @keyframes fxToast{0%{opacity:0;transform:translateY(-4px)}12%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}
-@media (prefers-reduced-motion: reduce){.fx-ring,.fx-flash,.fx-float,.fx-trail,.fx-pop,.toast{animation-duration:.01s}}
+@media (prefers-reduced-motion: reduce){.fx-win,.fx-wintext,.fx-ring,.fx-flash,.fx-float,.fx-trail,.fx-pop,.toast{animation-duration:.01s}}
 #boardWrap{flex:1 1 520px;max-width:640px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px}
 svg{width:100%;height:auto;display:block}
 #board{overflow:visible}
@@ -110,6 +113,9 @@ button.ghost{border-style:dashed;color:var(--muted)}
 .pick{border:2px solid var(--line);border-radius:10px;padding:8px;background:#fff;cursor:pointer;font-size:12px;line-height:1.45}
 .pick b{font-size:14px}
 .pick.mine{border-color:var(--me);background:#e8f0fa}
+.pick.mate{border-color:#178a84;background:#e3f3f1;cursor:default}
+h4.psub{margin:10px 0 4px;font-size:13.5px}
+h4.psub:first-of-type{margin-top:4px}
 .pick.ais{border-color:var(--ai);background:#fbe9e7;cursor:default}
 .pick.off{opacity:.5;cursor:default}
 details{font-size:13px;line-height:1.6}
@@ -337,25 +343,35 @@ const R = 3;
 const DIRS = [[1,0],[1,-1],[0,-1],[-1,0],[-1,1],[0,1]];
 const key = (q,r)=>q+','+r;
 const parse = k=>k.split(',').map(Number);
-const HEXES = [];
-for (let q=-R;q<=R;q++) for (let r=-R;r<=R;r++) if (Math.abs(q+r)<=R) HEXES.push(key(q,r));
-const HEXSET = new Set(HEXES);
-const NB = {};
-for (const h of HEXES){ const [q,r]=parse(h); NB[h]=DIRS.map(([a,b])=>key(q+a,r+b)).filter(x=>HEXSET.has(x)); }
+// 판은 두 가지: 2인(37칸) / 4인(양옆 날개 10칸을 더한 47칸). setBoard로 바꿔 끼움.
+const HEX2 = [];
+for (let q=-R;q<=R;q++) for (let r=-R;r<=R;r++) if (Math.abs(q+r)<=R) HEX2.push(key(q,r));
+const WING = [[4,-3],[4,-2],[4,-1],[5,-3],[5,-2],[-4,1],[-4,2],[-4,3],[-5,2],[-5,3]].map(([q,r])=>key(q,r));
+const HEX4 = [...HEX2,...WING];
 // 거리·직선·한칸이동을 미리 계산해 둠 (속도)
 const _D={}, _L={}, _ST={};
-for(const a of HEXES){ const [q1,r1]=parse(a); _D[a]={}; _L[a]={}; _ST[a]=[];
-  for(const b of HEXES){ const [q2,r2]=parse(b); _D[a][b]=(Math.abs(q1-q2)+Math.abs(r1-r2)+Math.abs(q1+r1-q2-r2))/2; _L[a][b]=q1===q2||r1===r2||(q1+r1)===(q2+r2); }
+for(const a of HEX4){ const [q1,r1]=parse(a); _D[a]={}; _L[a]={}; _ST[a]=[];
+  for(const b of HEX4){ const [q2,r2]=parse(b); _D[a][b]=(Math.abs(q1-q2)+Math.abs(r1-r2)+Math.abs(q1+r1-q2-r2))/2; _L[a][b]=q1===q2||r1===r2||(q1+r1)===(q2+r2); }
   for(let d=0;d<6;d++){ _ST[a][d]=[]; for(let n=1;n<=3;n++) _ST[a][d][n]=key(q1+DIRS[d][0]*n, r1+DIRS[d][1]*n); } }
 function dist(a,b){ return _D[a][b]; }
 function step(h,d,n){ return _ST[h][d][n]; }
 function inLine(a,b){ return _L[a][b]; }
-// 실물 2인 보드: 평평한 윗변 육각형, 7열(4-5-6-7-6-5-4) 37칸, 기지 2+2, 중립 6
-const BASES = [[key(1,2),key(-2,3)],[key(-1,-2),key(2,-3)]];   // 0 = 나(아래), 1 = AI(위)
-const NEUTRAL = [key(-2,0),key(2,0),key(-3,2),key(3,-2),key(-1,1),key(1,-1)];
-const LOCS = [...BASES[0],...BASES[1],...NEUTRAL];
-const LOCSET = new Set(LOCS);
-const WIN = 6;
+// 실물 2인 보드: 평평한 윗변 육각형, 7열(4-5-6-7-6-5-4) 37칸, 기지 2+2, 중립 6, 6곳 점령 시 승리
+// 4인(2대2) 보드: 날개 포함 47칸, 팀마다 시작 거점 3, 중립 8, 8곳 점령 시 승리. 날개 쪽 거점 위치는 임시 배치(실물 판과 대조 필요).
+const BOARDS = {
+  2:{hex:HEX2,bases:[[key(1,2),key(-2,3)],[key(-1,-2),key(2,-3)]],neutral:[key(-2,0),key(2,0),key(-3,2),key(3,-2),key(-1,1),key(1,-1)],win:6},
+  4:{hex:HEX4,bases:[[key(1,2),key(-2,3),key(-5,3)],[key(-1,-2),key(2,-3),key(5,-3)]],neutral:[key(-2,0),key(2,0),key(-3,2),key(3,-2),key(-1,1),key(1,-1),key(-4,1),key(4,-1)],win:8},
+};
+for(const n in BOARDS){ const B=BOARDS[n]; B.set=new Set(B.hex); B.nb={};
+  for(const h of B.hex){ const [q,r]=parse(h); B.nb[h]=DIRS.map(([a,b])=>key(q+a,r+b)).filter(x=>B.set.has(x)); }
+  B.locs=[...B.bases[0],...B.bases[1],...B.neutral]; B.locset=new Set(B.locs); }
+let HEXES, HEXSET, NB, BASES, NEUTRAL, LOCS, LOCSET, WIN, BOARD_N=0;   // BASES[팀]: 0 = 아래(내 팀), 1 = 위
+function setBoard(n){ n=n>2?4:2; if(n===BOARD_N) return; const B=BOARDS[n]; BOARD_N=n;
+  HEXES=B.hex; HEXSET=B.set; NB=B.nb; BASES=B.bases; NEUTRAL=B.neutral; LOCS=B.locs; LOCSET=B.locset; WIN=B.win; }
+setBoard(2);
+const useBoard = S => { if(BOARD_N!==(S.p.length>2?4:2)) setBoard(S.p.length); };
+// 팀: 2인은 0/1 그대로, 4인은 앉은 순서 0(a)·1(b)·2(c)·3(d)에서 0·2가 한 팀, 1·3이 한 팀. 거점 소유(S.control)와 승자(S.winner)는 팀 번호.
+const team = pl => pl&1;
 const ALL = ['move','attack','control'];
 
 let LOG = [];
@@ -368,17 +384,20 @@ const nm = t => t==='royal' ? '국왕 코인' : U[t].n;
 let NAMES=['나','AI'], HIDE_FD=false;   // 온라인 1대1에서는 화면 쪽이 이름 표지와 뒷면 코인 비공개 여부를 바꿈
 const who = pl => NAMES[pl];
 
-function newGame(types0, types1, firstInit, seed){
+function newGame(types0, types1, firstInit, seed){ return newGameN([types0,types1],firstInit,seed); }
+// types: 플레이어별 군사 목록(2명 또는 4명). 4명이면 2대2.
+function newGameN(types, firstInit, seed){
   if(seed==null) seed=(Math.random()*2**31)|0;
-  const S = {seed,rs:seed,dead:[{},{}],units:[],nid:1,control:{},p:[],init:firstInit,initClaimed:false,cur:firstInit,pq:[],round:1,winner:null,bonus:[0,0],sim:false};
+  setBoard(types.length);
+  const S = {seed,rs:seed,dead:types.map(()=>({})),units:[],nid:1,control:{},p:[],init:firstInit,initClaimed:false,cur:firstInit,pq:[],round:1,winner:null,bonus:types.map(()=>0),sim:false};
   for (const l of LOCS) S.control[l]=-1;
-  for (const pl of [0,1]) for (const b of BASES[pl]) S.control[b]=pl;
-  [types0,types1].forEach((types,pl)=>{
-    const P={types:[...types],bag:['royal'],hand:[],disc:[],supply:{}};
-    for (const t of types){ P.bag.push(t,t); P.supply[t]=U[t].c-2; }
+  for (const tm of [0,1]) for (const b of BASES[tm]) S.control[b]=tm;
+  types.forEach(ts=>{
+    const P={types:[...ts],bag:['royal'],hand:[],disc:[],supply:{}};
+    for (const t of ts){ P.bag.push(t,t); P.supply[t]=U[t].c-2; }
     shuffle(P.bag,()=>srand(S)); S.p.push(P);
   });
-  draw(S,0,3); draw(S,1,3);
+  for(let pl=0;pl<types.length;pl++) draw(S,pl,3);
   return S;
 }
 function draw(S,pl,n){
@@ -398,13 +417,14 @@ const canHit = (a,t)=>t.type!=='knight'||a.coins>=2;
 function maneuvers(S,u,allowed){
   const out=[];
   if(allowed.includes('move')) for(const n of NB[u.h]) if(isEmpty(S,n)) out.push({kind:'move',uid:u.id,to:n,path:[u.h,n]});
-  if(allowed.includes('control')&&LOCSET.has(u.h)&&S.control[u.h]!==u.owner) out.push({kind:'control',uid:u.id,path:[u.h]});
+  if(allowed.includes('control')&&LOCSET.has(u.h)&&S.control[u.h]!==team(u.owner)) out.push({kind:'control',uid:u.id,path:[u.h]});
   if(allowed.includes('attack')&&u.type!=='archer'&&u.type!=='lancer')
-    for(const n of NB[u.h]){ const t=unitAt(S,n); if(t&&t.owner!==u.owner&&canHit(u,t)) out.push({kind:'attack',uid:u.id,tid:t.id,path:[u.h,n]}); }
+    for(const n of NB[u.h]){ const t=unitAt(S,n); if(t&&team(t.owner)!==team(u.owner)&&canHit(u,t)) out.push({kind:'attack',uid:u.id,tid:t.id,path:[u.h,n]}); }
   return out;
 }
 
 function legal(S){
+  useBoard(S);
   const pl=S.cur, P=S.p[pl], pd=S.pq[0];
   if(pd&&pd.type==='man'){
     const u=getU(S,pd.uid);
@@ -419,23 +439,23 @@ function legal(S){
 }
 
 function coinActions(S,pl,c){
-  const P=S.p[pl], out=[];
+  const P=S.p[pl], out=[], tm=team(pl);
   const A=o=>{o.coin=c; out.push(o);};
   A({kind:'pass',path:[]});
-  if(S.init!==pl&&!S.initClaimed) A({kind:'init',path:[]});
+  if(team(S.init)!==tm&&!S.initClaimed) A({kind:'init',path:[]});   // 같은 팀이 가진 선공 표시는 가져올 수 없음
   for(const t of P.types) if(P.supply[t]>0) A({kind:'recruit',rt:t,path:[]});
   if(c==='royal'){
     const rg=myUnits(S,pl,'royalguard')[0];
     if(rg){ const seen=new Set();
       for(const n of NB[rg.h]) if(isEmpty(S,n)){ seen.add(n); for(const m of NB[n]) if(m!==rg.h&&isEmpty(S,m)) seen.add(m); }
-      for(const h of seen) if(LOCSET.has(h)&&S.control[h]===pl) A({kind:'rgmove',uid:rg.id,to:h,path:[rg.h,h]}); }
+      for(const h of seen) if(LOCSET.has(h)&&S.control[h]===tm) A({kind:'rgmove',uid:rg.id,to:h,path:[rg.h,h]}); }
     return out;
   }
   const us=myUnits(S,pl,c);
   if(us.length < (c==='footman'?2:1)){
     const cand=new Set();
-    for(const l of LOCS) if(S.control[l]===pl&&isEmpty(S,l)) cand.add(l);
-    if(c==='scout') for(const f of S.units) if(f.owner===pl) for(const n of NB[f.h]) if(isEmpty(S,n)) cand.add(n);
+    for(const l of LOCS) if(S.control[l]===tm&&isEmpty(S,l)) cand.add(l);
+    if(c==='scout') for(const f of S.units) if(team(f.owner)===tm) for(const n of NB[f.h]) if(isEmpty(S,n)) cand.add(n);
     for(const h of cand) A({kind:'deploy',h,path:[h]});
   }
   for(const u of us){
@@ -443,21 +463,21 @@ function coinActions(S,pl,c){
     for(const m of maneuvers(S,u,ALL)) A(m);
     switch(c){
       case 'archer':
-        for(const t of S.units) if(t.owner!==pl&&dist(u.h,t.h)===2&&canHit(u,t)) A({kind:'tac',tk:'ranged',uid:u.id,tid:t.id,path:[u.h,t.h]});
+        for(const t of S.units) if(team(t.owner)!==tm&&dist(u.h,t.h)===2&&canHit(u,t)) A({kind:'tac',tk:'ranged',uid:u.id,tid:t.id,path:[u.h,t.h]});
         break;
       case 'crossbow':
         for(let d=0;d<6;d++){ const m=step(u.h,d,1), f=step(u.h,d,2);
-          if(HEXSET.has(f)&&isEmpty(S,m)){ const t=unitAt(S,f); if(t&&t.owner!==pl&&canHit(u,t)) A({kind:'tac',tk:'ranged',uid:u.id,tid:t.id,path:[u.h,f]}); } }
+          if(HEXSET.has(f)&&isEmpty(S,m)){ const t=unitAt(S,f); if(t&&team(t.owner)!==tm&&canHit(u,t)) A({kind:'tac',tk:'ranged',uid:u.id,tid:t.id,path:[u.h,f]}); } }
         break;
       case 'cavalry':
         for(const n of NB[u.h]) if(isEmpty(S,n)) for(const m of NB[n]){ const t=unitAt(S,m);
-          if(t&&t.owner!==pl&&canHit(u,t)) A({kind:'tac',tk:'moveatk',uid:u.id,to:n,tid:t.id,path:[u.h,n,m]}); }
+          if(t&&team(t.owner)!==tm&&canHit(u,t)) A({kind:'tac',tk:'moveatk',uid:u.id,to:n,tid:t.id,path:[u.h,n,m]}); }
         break;
       case 'lancer':
         for(let d=0;d<6;d++) for(let k=1;k<=2;k++){
           const to=step(u.h,d,k); if(!HEXSET.has(to)||!isEmpty(S,to)) break;
           const m=step(u.h,d,k+1); const t=HEXSET.has(m)&&unitAt(S,m);
-          if(t&&t.owner!==pl&&canHit(u,t)) A({kind:'tac',tk:'moveatk',uid:u.id,to,tid:t.id,path:[u.h,to,m]});
+          if(t&&team(t.owner)!==tm&&canHit(u,t)) A({kind:'tac',tk:'moveatk',uid:u.id,to,tid:t.id,path:[u.h,to,m]});
         }
         break;
       case 'lightcav': {
@@ -466,12 +486,12 @@ function coinActions(S,pl,c){
         for(const h of seen) A({kind:'tac',tk:'move',uid:u.id,to:h,path:[u.h,h]});
         break; }
       case 'ensign':
-        for(const f of S.units) if(f.owner===pl&&f.id!==u.id&&dist(f.h,u.h)<=2)
+        for(const f of S.units) if(team(f.owner)===tm&&f.id!==u.id&&dist(f.h,u.h)<=2)
           for(const n of NB[f.h]) if(isEmpty(S,n)&&dist(n,u.h)<=2) A({kind:'tac',tk:'ensign',uid:u.id,mid:f.id,to:n,path:[f.h,n]});
         break;
       case 'marshall':
-        for(const f of S.units) if(f.owner===pl&&f.id!==u.id&&dist(f.h,u.h)<=2&&f.type!=='archer'&&f.type!=='lancer')
-          for(const n of NB[f.h]){ const t=unitAt(S,n); if(t&&t.owner!==pl&&canHit(f,t)) A({kind:'tac',tk:'marshall',uid:u.id,aid:f.id,tid:t.id,path:[f.h,n]}); }
+        for(const f of S.units) if(team(f.owner)===tm&&f.id!==u.id&&dist(f.h,u.h)<=2&&f.type!=='archer'&&f.type!=='lancer')
+          for(const n of NB[f.h]){ const t=unitAt(S,n); if(t&&team(t.owner)!==tm&&canHit(f,t)) A({kind:'tac',tk:'marshall',uid:u.id,aid:f.id,tid:t.id,path:[f.h,n]}); }
         break;
     }
   }
@@ -479,7 +499,7 @@ function coinActions(S,pl,c){
 }
 
 function fastClone(S){
-  return {seed:S.seed,rs:S.rs,dead:[Object.assign({},S.dead[0]),Object.assign({},S.dead[1])],
+  return {seed:S.seed,rs:S.rs,dead:S.dead.map(d=>Object.assign({},d)),
     units:S.units.map(u=>({id:u.id,owner:u.owner,type:u.type,h:u.h,coins:u.coins})),nid:S.nid,control:Object.assign({},S.control),
     p:S.p.map(P=>({types:P.types,bag:P.bag.slice(),hand:P.hand.slice(),disc:P.disc.slice(),supply:Object.assign({},P.supply)})),
     init:S.init,initClaimed:S.initClaimed,cur:S.cur,pq:S.pq.slice(),round:S.round,winner:S.winner,bonus:S.bonus.slice(),sim:S.sim,quiet:S.quiet};
@@ -514,21 +534,22 @@ function doManeuver(S,a,newP,noTrig){
   const u=a.uid!=null?getU(S,a.uid):null;
   switch(a.kind){
     case 'move': u.h=a.to; trig(S,u,'move',newP,noTrig); break;
-    case 'control': S.control[u.h]=u.owner; trig(S,u,'control',newP,noTrig); break;
+    case 'control': S.control[u.h]=team(u.owner); trig(S,u,'control',newP,noTrig); break;
     case 'attack': hit(S,u,getU(S,a.tid)); trig(S,u,'attack',newP,noTrig); break;
     case 'tac':
       switch(a.tk){
         case 'ranged': hit(S,u,getU(S,a.tid)); break;
         case 'moveatk': u.h=a.to; hit(S,u,getU(S,a.tid)); break;
         case 'move': u.h=a.to; break;
-        case 'ensign': { const m=getU(S,a.mid); m.h=a.to; trig(S,m,'move',newP,false); break; }
-        case 'marshall': { const f=getU(S,a.aid); hit(S,f,getU(S,a.tid)); trig(S,f,'attack',newP,false); break; }
+        case 'ensign': { const m=getU(S,a.mid); m.h=a.to; trig(S,m,'move',newP,m.owner!==u.owner); break; }
+        case 'marshall': { const f=getU(S,a.aid); hit(S,f,getU(S,a.tid)); trig(S,f,'attack',newP,f.owner!==u.owner); break; }
         case 'footman': for(const f of myUnits(S,S.cur,'footman')) newP.push({type:'man',uid:f.id,allowed:ALL,noTrig:true,why:'보병 전술: 보병마다 작전 1회'}); break;
       }
   }
 }
 
 function apply(S,a){
+  useBoard(S);
   const pl=S.cur, P=S.p[pl], newP=[];
   if(a.fu){
     const pd=S.pq.shift();
@@ -558,23 +579,20 @@ function apply(S,a){
   }
   S.pq.unshift(...newP);
   while(S.pq.length&&S.pq[0].type==='man'&&!getU(S,S.pq[0].uid)) S.pq.shift();
-  for(const p of [0,1]) if(LOCS.filter(l=>S.control[l]===p).length>=WIN) S.winner=p;
+  for(const tm of [0,1]) if(LOCS.filter(l=>S.control[l]===tm).length>=WIN) S.winner=tm;
   if(!S.sim&&S.winner==null&&!S.pq.length) nextTurn(S);
 }
 
 function nextTurn(S){
-  const o=1-S.cur;
-  if(S.p[o].hand.length) S.cur=o;
-  else if(S.p[S.cur].hand.length) {}
-  else {
-    S.round++; S.initClaimed=false; draw(S,0,3); draw(S,1,3); S.cur=S.init;
-    L(S,`━━ ${S.round}라운드 시작 (선공: ${who(S.init)}) ━━`);
-  }
+  const n=S.p.length;
+  for(let i=1;i<=n;i++){ const p=(S.cur+i)%n; if(S.p[p].hand.length){ S.cur=p; return; } }   // 시계 방향으로 손패가 남은 다음 사람
+  S.round++; S.initClaimed=false; for(let pl=0;pl<n;pl++) draw(S,pl,3); S.cur=S.init;
+  L(S,`━━ ${S.round}라운드 시작 (선공: ${who(S.init)}) ━━`);
 }
 
 function describe(S,a){
   const pl=S.cur, w=who(pl), g=id=>{const u=getU(S,id);return u?U[u.type].n:'?';};
-  const hidden = pl===1||HIDE_FD; // AI(온라인에서는 양쪽 모두)의 뒷면 코인은 공개하지 않음
+  const hidden = pl!==0||HIDE_FD; // AI(온라인에서는 양쪽 모두)의 뒷면 코인은 공개하지 않음
   const fd = hidden||!a.coin ? '코인 1개를 뒷면으로 버리고' : `${a.coin==='royal'?'국왕 코인':nm(a.coin)+' 코인'}을 뒷면으로 버리고`;
   switch(a.kind){
     case 'pass': return `${w}: ${fd} 패스`;
@@ -654,7 +672,17 @@ const W0={ctrl:300,win5me:250,win5op:450,coin:22,coinX:8,unit:20,capBase:55,capP
 // 자기대전 약 1000판×수백 회 튜닝 결과 (보통/어려움/고수가 사용, 쉬움은 W0)
 const WT={"ctrl":463.19,"win5me":610.67,"win5op":331.47,"coin":14.06,"coinX":10.08,"unit":38.87,"capBase":55,"capP":169.72,"capEnemy":1.4,"capOp":0.89,"distW":14.54,"defend":13.71,"lossBase":16.65,"lossKill":43.34,"lossLoc":40,"pike":26.67,"thrMe":0.5,"thrOp":0.9,"circ":6.21,"circX":5,"init":10.26,"vuln":106.67,"types":9.98,"handUse":5.06,"center":2,"mercFix":1,"bersReach":1,"mercP":0.9,"capOwn":150,"lossHold":150,"vuln2":0.5,"dev":30,"bersStack":1,"dead":20,"frozen":60,"priest2":1,"bersVuln":0.5,"mpVuln":3,"feed":160,"mpDef":400,"mpDef2":0.3,"ctlSkip":60,"bagOver":50,"circCap":5};
 let EW=[WT,WT];
+// 2대2용: 팀을 한 사람처럼 합쳐 본 판(군사 종류가 사람마다 달라 합쳐도 정보가 섞이지 않음). 1대1 평가를 그대로 쓰기 위한 것.
+function teamView(S){
+  const mg=(a,b)=>{ const o=Object.assign({},a); for(const k in b) o[k]=(o[k]||0)+b[k]; return o; };
+  const p=[0,1].map(tm=>{ const A=S.p[tm], B=S.p[tm+2];
+    return {k:2,types:[...A.types,...B.types],bag:[...A.bag,...B.bag],hand:[...A.hand,...B.hand],disc:[...A.disc,...B.disc],supply:Object.assign({},A.supply,B.supply)}; });
+  return {view:true,units:S.units.map(u=>({id:u.id,owner:u.owner&1,type:u.type,h:u.h,coins:u.coins})),control:S.control,p,init:S.init&1,cur:S.cur&1,pq:S.pq,round:S.round,winner:S.winner,
+    bonus:[S.bonus[0]+S.bonus[2],S.bonus[1]+S.bonus[3]],dead:[mg(S.dead[0],S.dead[2]),mg(S.dead[1],S.dead[3])]};
+}
 function evaluate(S,me){
+  useBoard(S);
+  if(S.p.length>2){ S=teamView(S); me=team(me); }
   const op=1-me, W=EW[me];
   if(S.winner===me) return 1e6; if(S.winner===op) return -1e6;
   let sc=0; const cnt=[0,0];
@@ -705,7 +733,7 @@ function evaluate(S,me){
   if(W.types) sc+=W.types*(typesOn[me].size-typesOn[op].size);
   if(W.dev){ const n=[0,0]; for(const u of S.units) n[u.owner]++; sc+=W.dev*(Math.min(n[me],4)-Math.min(n[op],4)); }
   if(W.handUse){ let k=0; for(const c of S.p[me].hand) if(typesOn[me].has(c)) k++; sc+=W.handUse*k; }
-  for(const pl of [0,1]){ const P=S.p[pl]; const circ=P.bag.length+P.hand.length+P.disc.length-1; const cap=W.circCap||7; sc+=(pl===me?1:-1)*(W.circ*Math.min(circ,cap)+(W.circCap?0:W.circX)*Math.max(0,circ-cap)); }
+  for(const pl of [0,1]){ const P=S.p[pl]; const k=P.k||1, circ=(P.bag.length+P.hand.length+P.disc.length-k)/k; const cap=W.circCap||7; sc+=(pl===me?1:-1)*(W.circ*Math.min(circ,cap)+(W.circCap?0:W.circX)*Math.max(0,circ-cap)); }
   if(W.dead&&S.dead){ const dn=pl=>{ let n=0; const d=S.dead[pl]; if(d) for(const k in d) n+=d[k]; return n; }; sc+=W.dead*(dn(op)-dn(me)); }
   if(S.init===me) sc+=W.init;
   return sc+S.bonus[me]-S.bonus[op];
@@ -734,11 +762,13 @@ function mpThreat(c,me,W){
 }
 function actPen(S,a,c,me,acts,W){
   if(!W.feed&&!W.idleAtk&&!W.initPen&&!W.mpDef&&!W.ctlSkip&&!W.bagOver) return 0;
+  const P0=S.p[me];   // 주머니 크기는 사람별로 봄
+  if(S.p.length>2){ S=teamView(S); c=teamView(c); me=team(me); }
   const op=1-me; let pen=0;
   if(W.mpDef&&c.winner==null) pen+=W.mpDef*mpThreat(c,me,W);
   if(W.ctlSkip&&!S.pq.length&&a.kind!=='control'&&acts.some(x=>x.kind==='control')) pen+=W.ctlSkip;
   if(W.bagOver&&a.kind==='recruit'){
-    const P=S.p[me], circ=[...P.bag,...P.hand,...P.disc.map(d=>d.t)], over=circ.length+1-BAG_MAX;
+    const P=P0, circ=[...P.bag,...P.hand,...P.disc.map(d=>d.t)], over=circ.length+1-BAG_MAX;
     let opc=0; for(const l of LOCS) if(S.control[l]===op) opc++;
     const onBoard=S.units.some(u=>u.owner===me&&u.type===a.rt);
     const exempt=(a.rt==='mercenary'&&onBoard)||opc>=WIN-1||(onBoard&&!circ.includes(a.rt));
@@ -779,8 +809,8 @@ function aiChoose(S,level){
   const me=S.cur, acts=legal(S);
   if(acts.length===1) return acts[0];
   if(level==='easy'&&Math.random()<0.25) return acts[Math.floor(Math.random()*acts.length)];
-  let scored=acts.map(a=>{ const c=simApply(S,a,me); return {a,c,v:evaluate(c,me)-actPen(S,a,c,me,acts,EW[me])}; });
-  if(level==='hard'&&!S.pq.length){
+  let scored=acts.map(a=>{ const c=simApply(S,a,me); return {a,c,v:evaluate(c,me)-actPen(S,a,c,me,acts,EW[team(me)])}; });
+  if(level==='hard'&&!S.pq.length&&S.p.length===2){
     scored.sort((x,y)=>y.v-x.v);
     const op=1-me;
     scored=scored.slice(0,8);
@@ -807,7 +837,7 @@ function aiChoose(S,level){
     }
   }
   const noise=level==='easy'?160:level==='normal'?10:level==='greedy'?0:3;
-  const pp=EW[me].passPen||0;
+  const pp=EW[team(me)].passPen||0;
   for(const s of scored) s.v+=(Math.random()-0.5)*noise-(s.a.kind==='pass'?pp:0);
   scored.sort((x,y)=>y.v-x.v);
   return scored[0].a;
@@ -818,9 +848,9 @@ function aiChoose(S,level){
 // 이번 라운드 남은 부분 + 다음 라운드까지 양쪽 모두 '보통' AI로 끝까지 둬 본 뒤 결과를 평균.
 function determinize(S,me){
   const c=fastClone(S); c.sim=false; c.quiet=true;
-  const op=1-me, P=c.p[op], hs=P.hand.length;
-  const pool=shuffle([...P.bag,...P.hand]); P.hand=pool.slice(0,hs); P.bag=pool.slice(hs);
-  shuffle(c.p[me].bag);
+  for(let pl=0;pl<c.p.length;pl++){ const P=c.p[pl];
+    if(pl===me){ shuffle(P.bag); continue; }
+    const hs=P.hand.length, pool=shuffle([...P.bag,...P.hand]); P.hand=pool.slice(0,hs); P.bag=pool.slice(hs); }
   return c;
 }
 function rollout(S,a,me,hz=1,maxp=20,pol='normal'){
@@ -828,7 +858,7 @@ function rollout(S,a,me,hz=1,maxp=20,pol='normal'){
   apply(c,a);
   const endRound=c.round+hz; let plies=0;
   while(c.winner==null&&c.round<=endRound&&plies<maxp){ apply(c,aiChoose(c,pol)); plies++; }
-  if(c.winner===me) return 3000; if(c.winner===1-me) return -3000;
+  if(c.winner===team(me)) return 3000; if(c.winner!=null) return -3000;
   return evaluate(c,me);
 }
 const SEARCH_PLAN={hard:[[8,5],[4,8],[2,10]], expert:[[16,16],[8,32],[3,64]], master:[[24,32],[12,64],[5,128]]};
@@ -837,10 +867,10 @@ const SEARCH_HZ={hard:[1,20],expert:[1,20],master:[2,40]};
 function* searchIter(S,level){
   const me=S.cur, acts=legal(S);
   if(acts.length===1) return acts[0];
-  let C=acts.map(a=>{ const c=simApply(S,a,me), v=evaluate(c,me); return {a,v1:v>=1e6?v:v-actPen(S,a,c,me,acts,EW[me]),pen:actPen(S,a,c,me,acts,EW[me]),n:0,sum:0}; });
+  let C=acts.map(a=>{ const c=simApply(S,a,me), v=evaluate(c,me); return {a,v1:v>=1e6?v:v-actPen(S,a,c,me,acts,EW[team(me)]),pen:actPen(S,a,c,me,acts,EW[team(me)]),n:0,sum:0}; });
   // 즉시 승리 수가 있으면 바로
   const win=C.find(c=>c.v1>=1e6); if(win) return win.a;
-  const pp=EW[me].passPen||0;
+  const pp=EW[team(me)].passPen||0;
   const mean=c=>(c.n?c.sum/c.n-c.pen:c.v1)-(c.a.kind==='pass'?pp:0);
   for(const [keep,k] of SEARCH_PLAN[level]){
     C.sort((x,y)=>mean(y)-mean(x)); C=C.slice(0,keep);
@@ -956,7 +986,7 @@ function aiDraftPick(avail,ctx){
   }));
 }
 
-if(typeof module!=='undefined') module.exports={aiDraftPick,draftValue,AI_PICK,_rollout:rollout,WT,MCTS_CFG,mctsIter,getMctsLast:()=>MCTS_LAST,SEARCH_PLAN,SEARCH_HZ,W0,setEW:(a,b)=>{EW=[a,b];},getEW:()=>EW,nextTurn,actKey,findAct,aiChooseSync,searchIter,U,UNIT_KEYS,newGame,legal,apply,aiChoose,describe,LOCS,LOG:()=>LOG,shuffle,aiDraftPick};
+if(typeof module!=='undefined') module.exports={aiDraftPick,draftValue,AI_PICK,_rollout:rollout,WT,MCTS_CFG,mctsIter,getMctsLast:()=>MCTS_LAST,SEARCH_PLAN,SEARCH_HZ,W0,setEW:(a,b)=>{EW=[a,b];},getEW:()=>EW,nextTurn,actKey,findAct,aiChooseSync,searchIter,U,UNIT_KEYS,newGame,newGameN,team,setBoard,BOARDS,evaluate,legal,apply,aiChoose,describe,LOCS,LOG:()=>LOG,shuffle,aiDraftPick};
 
 </script>
 <script>
@@ -1006,7 +1036,10 @@ const SZ=34, SQ3=Math.sqrt(3);
 const COMPACT_MQ=matchMedia('(max-width:560px), (max-height:520px)');
 let CMP=COMPACT_MQ.matches;
 const VIEWBOX={wide:'-300 -240 600 480',compact:'-196 -214 392 428'};
-function applyViewBox(){ for(const id of ['board','fx']) document.getElementById(id).setAttribute('viewBox',CMP?VIEWBOX.compact:VIEWBOX.wide); }
+// 2대2(4인)는 양옆 날개 칸까지 쓰므로 좁은 화면에서도 넓은 판으로 그림
+const is4=()=>typeof S!=='undefined'&&!!S&&S.p.length===4;
+const cmpView=()=>CMP&&!is4();
+function applyViewBox(){ const v=cmpView()?VIEWBOX.compact:VIEWBOX.wide; for(const id of ['board','fx']){ const el=document.getElementById(id); if(el.getAttribute('viewBox')!==v) el.setAttribute('viewBox',v); } }
 COMPACT_MQ.addEventListener('change',e=>{ CMP=e.matches; applyViewBox(); render(); });
 applyViewBox();
 // 세로가 짧은 휴대폰에서는 머리글이 한 줄이라 상태 문구를 줄여 씀
@@ -1027,18 +1060,22 @@ function showSetup(){
   syncMode();
   const net=SETUP_MODE==='net';
   const tab=(m,ico,name,sub)=>`<button class="mode ${m}${SETUP_MODE===m?' on':''}" role="tab" aria-selected="${SETUP_MODE===m}" onclick="setupMode('${m}')"><span class="mico">${ico}</span><b>${name}</b><small>${sub}</small></button>`;
-  const aiPanel=`<div class="bar"><b>AI 난이도</b>
+  const f4=FORMAT==='2v2';
+  const aiPanel=`<div class="bar"><b>형식</b><button class="${f4?'':'pri'}" aria-pressed="${!f4}" onclick="setFormat('1v1')">1대1</button><button class="${f4?'pri':''}" aria-pressed="${f4}" onclick="setFormat('2v2')">2대2 솔로 (나 + 동료 AI)</button></div>
+  <div class="bar"><b>AI 난이도</b>
    <select id="lvl" aria-label="AI 난이도"><option value="easy">쉬움</option><option value="normal">보통</option><option value="hard">어려움</option><option value="expert">고수</option><option value="master" selected>최강</option></select></div>
-  <div class="bar"><button class="pri" onclick="startRandom()">랜덤 배정으로 시작</button><button onclick="startDraft()">드래프트(밴픽)로 시작</button><button onclick="startCustom()">직접 고르기</button></div>
+  <div class="bar"><button class="pri" onclick="startRandom()">랜덤 배정으로 시작</button><button onclick="startDraft()">드래프트(밴픽)로 시작</button>${f4?'':`<button onclick="startCustom()">직접 고르기</button>`}</div>
   <details class="help"><summary>도움말</summary>
+   <p class="meta"><b>2대2 솔로</b> · 나와 동료 AI가 한 팀으로 AI 두 명과 겨룹니다. 군사는 한 사람에 3종, 거점 8곳을 먼저 차지하면 승리. 같은 팀끼리는 거점을 함께 쓰고, 드래프트는 16종 전체에서 한 명씩 밴한 뒤 a-b-c-d-d-c-b-a-b-c-d-a 순서로 고릅니다.</p>
    <p class="meta"><b>직접 고르기</b> · 선공·후공과 양쪽 군사 4종씩을 내가 정합니다(AI 군사는 무작위로 채울 수도 있음).</p>
    <p class="meta"><b>난이도</b> · 쉬움: 연습용 / 보통: 한 수 앞을 봄 / 어려움: 내 손패를 여러 번 가정해 가상으로 둬 봄 / 고수: 어려움의 약 8배(한 수 1~2초) / 최강: 더 길고 많이 읽음(한 수 4~7초).</p>
    <p class="meta"><b>드래프트</b> · 16종 중 무작위 10종 공개 → 선부터 1개씩 밴 → 남은 8종을 선-후-후-선-선-후-후-선 순서로 4종씩. 마지막 1종은 자동으로 정해집니다.</p></details>`;
   const netPanel=`${NET.err?`<p class="meta" style="color:var(--ai)">${esc(NET.err)}</p>`:''}
   <div class="bar"><input id="nick" class="codein" maxlength="${NET_NAME_MAX}" placeholder="이름" aria-label="방 목록에 보일 이름" autocomplete="off" spellcheck="false" value="${esc(netSavedName())}">
-   <button class="pri" onclick="netHost()">방 만들기</button><button onclick="netList()" aria-label="방 목록 새로고침">↻ 목록</button></div>
+   <button class="pri" onclick="netHost(0,'1v1')">1대1 방 만들기</button><button onclick="netHost(0,'2v2')">2대2 방 만들기</button><button onclick="netList()" aria-label="방 목록 새로고침">↻ 목록</button></div>
   <div id="roomList"></div>
   <details class="help"><summary>도움말</summary>
+   <p class="meta"><b>2대2 방</b> · 친구가 1명 들어오면 듀오(친구가 내 동료, 상대 둘은 AI), 3명이면 4인 대결입니다. 빈자리와 연결이 끊긴 자리는 AI가 대신 둡니다. 시간 제한·실행취소·재대결은 아직 없어요.</p>
    <p class="meta">방을 만들면 목록에 뜨고 상대가 골라 들어옵니다. 각자 자기 진영이 아래로 보입니다. 방은 이 화면을 여는 누구에게나 보입니다.</p></details>`;
   ov.innerHTML=`<div class="box setup ${net?'net':'ai'}" style="max-width:480px">
   <div class="modes" role="tablist" aria-label="대전 방식">${tab('ai','🤖','AI 대전','혼자서 AI와')}${tab('net','👥','온라인 1대1','다른 사람과')}</div>
@@ -1080,26 +1117,39 @@ function customGo(){
   draft=null; NET.mode='random';
   begin(P[0].slice(),P[1].slice(),CUSTOM.first==='me'?0:CUSTOM.first==='ai'?1:null);
 }
+let FORMAT='1v1'; try{ if(localStorage.getItem('wc_format')==='2v2') FORMAT='2v2'; }catch(e){}
+function setFormat(f){ const lv=document.getElementById('lvl'), keep=lv?lv.value:null; FORMAT=f==='2v2'?'2v2':'1v1'; try{ localStorage.setItem('wc_format',FORMAT); }catch(e){} showSetup(); const l2=document.getElementById('lvl'); if(l2&&keep) l2.value=keep; }
+const solo4=()=>!NET.on&&FORMAT==='2v2';
+const four=()=>n4On()?NET.role==='host':solo4();   // 이번 판을 2대2로 시작하는가
 function startRandom(){
   if(NET.on&&(NET.role!=='host'||!NET.linked)) return;
-  pickLevel(); NET.mode='random';
-  draft=null; const k=shuffle([...UNIT_KEYS]); begin(k.slice(0,4),k.slice(4,8));
+  pickLevel(); NET.mode='random'; n4Prune();
+  draft=null; const k=shuffle([...UNIT_KEYS]);
+  if(four()) return begin([k.slice(0,3),k.slice(3,6),k.slice(6,9),k.slice(9,12)]);
+  begin(k.slice(0,4),k.slice(4,8));
 }
 let draft=null, FIRST=0;
 const DRAFT_AUTO_MS=700, INTRO_MS=2800; let INTRO_ID=0;
 function startDraft(){
   if(NET.on&&(NET.role!=='host'||!NET.linked)) return;
-  pickLevel(); NET.mode='draft';
+  pickLevel(); NET.mode='draft'; n4Prune();
+  if(four()){   // 2대2: 16종 전부 공개 → a·b·c·d 밴 → a b c d d c b a b c d a 순서로 3종씩 (a = 선, 시계 방향)
+    if(!NET.on) NAMES=NAMES4; FIRST=Math.floor(Math.random()*4); const [a,b,c,d]=[0,1,2,3].map(i=>(FIRST+i)%4);
+    draft={n4:true,pool:[...UNIT_KEYS],bans:[],picks:[[],[],[],[]],i:0,
+      steps:[['ban',a],['ban',b],['ban',c],['ban',d],...[a,b,c,d,d,c,b,a,b,c,d,a].map(x=>['pick',x])]};
+    renderDraft(); netDraftSync(); advanceDraft(); return;
+  }
   FIRST=Math.random()<.5?0:1; const F=FIRST, X=1-F;
   draft={pool:shuffle([...UNIT_KEYS]).slice(0,10),bans:[],picks:[[],[]],i:0,
     steps:[['ban',F],['ban',X],['pick',F],['pick',X],['pick',X],['pick',F],['pick',F],['pick',X],['pick',X],['pick',F]]};
   renderDraft(); netDraftSync(); advanceDraft();
 }
-function draftTaken(t){return draft.bans.some(b=>b.t===t)||draft.picks[0].includes(t)||draft.picks[1].includes(t);}
+function draftTaken(t){return draft.bans.some(b=>b.t===t)||draft.picks.some(p=>p.includes(t));}
 function renderDraft(){
   const ov=document.getElementById('overlay');
   const st=draft.steps[draft.i]; const [ph,pl]=st||[];
   const msg=!st?'드래프트 완료! 게임을 시작합니다…':draft.i===draft.steps.length-1?'마지막 군사는 자동으로 정해집니다…':pl===0?`<b style="color:var(--me)">내 차례</b> — ${ph==='ban'?'<b>밴</b>할 군사를 고르세요 (아무도 못 씀)':'가져올 군사를 고르세요'}`:`<b style="color:var(--ai)">${OPPN()}가 ${ph==='ban'?'밴':'선택'} 중…</b>`;
+  if(draft.n4) return renderDraft4(ov,st);
   const dn=pl=>pl===0?'나':OPPN();
   const bans=draft.bans.map(b=>`${dn(b.pl)}: ${U[b.t].n}`).join(', ')||'-';
   ov.innerHTML=`<div class="box"><h2 style="margin-top:0">드래프트 — ${draft.i<2?'밴 단계':'선택 단계'} (${draft.i}/10)</h2>
@@ -1107,6 +1157,17 @@ function renderDraft(){
    <p class="meta">밴: ${bans}<br>나: ${draft.picks[0].map(t=>U[t].n).join(', ')||'-'} / ${OPPN()}: ${draft.picks[1].map(t=>U[t].n).join(', ')||'-'}</p>
    <div class="grid">${draft.pool.map(t=>{const m=draft.picks[0].includes(t),a=draft.picks[1].includes(t),bn=draft.bans.some(b=>b.t===t);
      return `<div class="pick ${bn?'ban':m?'mine':a?'ais':(pl!==0?'off':'')}" onclick="draftPick('${t}')"><div class="hd">${badge(t,50)}<div><b>${U[t].n}</b><br><span class="meta" style="margin:0">코인 ${U[t].c}${bn?' · 밴':''}</span></div></div>${U[t].d}</div>`}).join('')}</div></div>`;
+}
+function renderDraft4(ov,st){
+  const [ph,pl]=st||[], last=draft.i===draft.steps.length-1, nb=4;
+  const msg=!st?'드래프트 완료! 게임을 시작합니다…':last?'마지막 군사는 자동으로 정해집니다…':pl===0?`<b style="color:var(--me)">내 차례</b> — ${ph==='ban'?'<b>밴</b>할 군사를 고르세요 (아무도 못 씀)':'가져올 군사를 고르세요'}`:`<b style="color:${ownCol(pl)}">${dname(pl)} — ${ph==='ban'?'밴':'선택'} 중…</b>`;
+  const order=[0,1,2,3].map(i=>(FIRST+i)%4);
+  const line=p=>`<span style="color:${ownCol(p)}"><b>${dname(p)}</b>: ${draft.picks[p].map(t=>U[t].n).join(', ')||'-'}</span>`;
+  ov.innerHTML=`<div class="box"><h2 style="margin-top:0">2대2 드래프트 — ${draft.i<nb?'밴 단계':'선택 단계'} (${draft.i}/${draft.steps.length})</h2>
+   <p class="meta">순서: ${order.map(p=>`<b style="color:${ownCol(p)}">${dname(p)}</b>`).join(' → ')} · 한 명씩 밴 → a-b-c-d-d-c-b-a-b-c-d-a 순서로 3종씩<br>${msg}</p>
+   <p class="meta">밴: ${draft.bans.map(b=>`${dname(b.pl)}: ${U[b.t].n}`).join(', ')||'-'}<br>우리 팀 — ${line(0)} / ${line(2)}<br>상대 팀 — ${line(1)} / ${line(3)}</p>
+   <div class="grid">${draft.pool.map(t=>{ const own=draft.picks.findIndex(p=>p.includes(t)), bn=draft.bans.some(b=>b.t===t);
+     return `<div class="pick ${bn?'ban':own===0?'mine':own>=0?(own===2?'mate':'ais'):(pl!==0?'off':'')}" onclick="draftPick('${t}')"><div class="hd">${badge(t,50)}<div><b>${U[t].n}</b><br><span class="meta" style="margin:0">코인 ${U[t].c}${bn?' · 밴':own>=0?' · '+dname(own):''}</span></div></div>${U[t].d}</div>`}).join('')}</div></div>`;
 }
 function draftDo(t){
   const [ph,pl]=draft.steps[draft.i];
@@ -1116,30 +1177,36 @@ function draftDo(t){
 function draftPick(t){
   const st=draft&&draft.steps[draft.i];
   if(!st||st[1]!==0||draftTaken(t)) return;
-  if(NET.role==='guest') return netSend({t:'pick',unit:t});
+  if(NET.role==='guest') return netSend({t:n4On()?'p4':'pick',unit:t});
   draftDo(t);
 }
 function advanceDraft(){
-  if(draft.i>=draft.steps.length){ setTimeout(()=>begin(draft.picks[0],draft.picks[1],FIRST),700); return; }
+  if(draft.i>=draft.steps.length){ const d=draft; setTimeout(()=>{ if(draft!==d) return; d.n4?begin(d.picks.map(p=>p.slice()),null,FIRST):begin(d.picks[0],d.picks[1],FIRST); },700); return; }
   const [ph,pl]=draft.steps[draft.i];
   if(draft.i===draft.steps.length-1){   // 마지막 1종은 고를 것이 없으므로 자동 확정
     if(NET.role==='guest') return;       // 온라인에서는 방장 쪽이 처리
     const d=draft; setTimeout(()=>{ if(draft!==d||d.i!==d.steps.length-1) return; const left=d.pool.filter(t=>!draftTaken(t)); if(left.length) draftDo(left[0]); },DRAFT_AUTO_MS); return;
   }
+  if(draft.n4){ if(NET.role==='guest') return; if(pl!==0&&!(n4On()&&n4Human(pl))){ const d=draft, i=d.i; setTimeout(()=>{ if(draft!==d||d.i!==i) return; const avail=d.pool.filter(t=>!draftTaken(t)), tm=team(pl);   // 2대2: 팀 전체를 내 군사·상대 군사로 보고 1대1 평가표를 그대로 씀
+      draftDo(aiDraftPick(avail,{phase:ph,aiFirst:false,mine:[...d.picks[tm],...d.picks[tm+2]],theirs:[...d.picks[1-tm],...d.picks[3-tm]]})); },600); } return; }
   if(pl===1&&!NET.on) setTimeout(()=>{ const avail=draft.pool.filter(t=>!draftTaken(t)); draftDo(aiDraftPick(avail,{phase:ph,aiFirst:FIRST===1,mine:draft.picks[1],theirs:draft.picks[0]})); },600);
 }
+// 이름 표지: 1대1은 나/AI, 2대2 솔로는 나·적 A·동료·적 B (앉은 순서 0·1·2·3, 0·2가 한 팀)
+const NAMES2=['나','AI'], NAMES4=['나','적 A','동료','적 B'];
 function begin(t0,t1,first){
+  const types=Array.isArray(t0[0])?t0:[t0,t1], n4=types.length===4;
+  if(!NET.on) NAMES=n4?NAMES4:NAMES2;
   document.getElementById('overlay').style.display='none';
   if(REPLAY){ clearInterval(REPLAY.timer); REPLAY=null; }
   LOG.length=0;
-  if(first==null) first=Math.random()<.5?0:1;
+  if(first==null) first=Math.floor(Math.random()*types.length);
   GID++; busy=false;
   EW=[WT, LEVEL==='easy'?W0:WT];
-  S=newGame(t0,t1,first);
-  REC={v:3,id:Date.now(),date:new Date().toISOString(),seed:S.seed,level:LEVEL,t:[t0,t1],first,draft:draft&&draft.i>=10?{pool:draft.pool,bans:draft.bans}:null,a:[]};
+  S=newGameN(types,first);
+  REC={v:3,id:Date.now(),date:new Date().toISOString(),seed:S.seed,level:LEVEL,t:types,first,draft:draft&&draft.i>=draft.steps.length?{pool:draft.pool,bans:draft.bans}:null,a:[]};
   PEND=null; GP=null; NET.rm={me:false,opp:false}; NET.why=''; NET.lostAt=0; RESIGN_ARM=0;
-  if(NET.on){ NET.bank=[NET.cfg.banks,NET.cfg.banks]; netClockStart(NET_START_GRACE_MS); }
-  LOG.push(NET.on?`━━ 1라운드 시작 (선: ${who(first)}) · 온라인 1대1 · ${netCfgText()} ━━`:`━━ 1라운드 시작 (선: ${who(first)}) · AI 난이도: ${{easy:'쉬움',normal:'보통',hard:'어려움',expert:'고수',master:'최강'}[LEVEL]} ━━`);
+  if(NET.on&&!n4On()){ NET.bank=[NET.cfg.banks,NET.cfg.banks]; netClockStart(NET_START_GRACE_MS); }
+  LOG.push(n4On()?`━━ 1라운드 시작 (선: ${who(first)}) · 온라인 2대2 ━━`:NET.on?`━━ 1라운드 시작 (선: ${who(first)}) · 온라인 1대1 · ${netCfgText()} ━━`:`━━ 1라운드 시작 (선: ${who(first)}) · ${n4?'2대2 솔로 · ':''}AI 난이도: ${{easy:'쉬움',normal:'보통',hard:'어려움',expert:'고수',master:'최강'}[LEVEL]} ━━`);
   ui={coin:null,prefix:[]}; lastPath=[],lastSegs=[]; UNDO=[];
   netSync(null); render(); showIntro(); loop();
 }
@@ -1148,7 +1215,7 @@ function showIntro(){
   if(!S) return;
   const ov=document.getElementById('overlay'), id=++INTRO_ID;
   const row=(pl,name,col)=>`<div class="introrow"><b style="color:var(${col})">${name}${S.init===pl?' · 👑 선공':''}</b><div class="introcoins">${S.p[pl].types.map(t=>`<div class="ic">${coinSVG(t,58)}<small>${U[t].n}</small></div>`).join('')}</div></div>`;
-  ov.innerHTML=`<div class="box intro" onclick="hideIntro(${id})">${row(1,OPPN(),'--ai')}<div class="vs">VS</div>${row(0,'나','--me')}<p class="meta" style="text-align:center;margin:10px 0 0">화면을 누르면 바로 시작</p></div>`;
+  ov.innerHTML=`<div class="box intro" onclick="hideIntro(${id})">${is4()?row(1,dname(1),'--ai')+row(3,dname(3),'--ai'):row(1,OPPN(),'--ai')}<div class="vs">VS</div>${row(0,'나','--me')}${is4()?row(2,dname(2),'--me'):''}<p class="meta" style="text-align:center;margin:10px 0 0">화면을 누르면 바로 시작</p></div>`;
   ov.style.display='flex'; ov.onclick=()=>hideIntro(id);
   setTimeout(()=>hideIntro(id),INTRO_MS);
 }
@@ -1158,7 +1225,8 @@ function hideIntro(id){ const ov=document.getElementById('overlay'); if(id!==INT
 function loop(){
   if(!S||S.winner!=null){ render(); return; }
   if(NET.role==='guest'){ render(); return; }
-  if(NET.role==='host'){   // 온라인 방장: 내 차례면 준비, 아니면 상대의 착수를 기다림
+  if(n4On()){ if(S.cur!==0&&n4Human(S.cur)){ busy=false; render(); return; } }   // 2대2 방: 사람 자리는 기다리고, 빈자리·끊긴 자리는 아래에서 AI가 둠
+  else if(NET.role==='host'){   // 온라인 방장: 내 차례면 준비, 아니면 상대의 착수를 기다림
     busy=false;
     if(S.cur===0&&!(PEND&&PEND.who===0&&PEND.done)){
       const acts=legal(S);
@@ -1168,13 +1236,13 @@ function loop(){
     }
     render(); return;
   }
-  if(S.cur===1){
+  if(S.cur!==0){
     busy=true; render();
-    const deep=!!(SEARCH_PLAN[LEVEL]||MCTS_CFG[LEVEL]), g=GID, S0=S;
-    setTimeout(()=>{ if(g!==GID||S0!==S) return; runAI(S0,LEVEL,a=>{
+    const deep=!!(SEARCH_PLAN[aiLevel()]||MCTS_CFG[aiLevel()]), g=GID, S0=S;
+    setTimeout(()=>{ if(g!==GID||S0!==S) return; runAI(S0,aiLevel(),a=>{
       if(g!==GID||S0!==S) return;   // 그사이 새 게임이 시작됐으면 버림
       LOG.push(describe(S,a)); lastPath=a.path||[]; lastSegs=a.path&&a.path.length?[a.path]:[];
-      recAct(a); const fb=fxSnap(S), actor=S.cur, bers=a.fu&&S.pq[0]&&S.pq[0].cost==='bers'&&a.kind!=='skip'?S.pq[0].uid:null; apply(S,a); busy=false; render(); playFx(fb,fxSnap(S),a,actor,bers); loop();
+      recAct(a); const fb=fxSnap(S), actor=S.cur, bers=a.fu&&S.pq[0]&&S.pq[0].cost==='bers'&&a.kind!=='skip'?S.pq[0].uid:null; apply(S,a); busy=false; render(); playFx(fb,fxSnap(S),a,actor,bers); netSync({a}); loop();
     }); }, deep?150:(S.pq.length?450:750));
   } else {
     const acts=legal(S);
@@ -1185,6 +1253,9 @@ function loop(){
     render();
   }
 }
+// 2대2는 내 차례 사이에 AI 셋이 두므로, 기다림이 길어지지 않게 한 단계 가벼운 읽기를 씀
+const LEVEL_4P={master:'expert',expert:'hard'};
+const aiLevel=()=>n4On()?N4_AI_LEVEL:is4()?(LEVEL_4P[LEVEL]||LEVEL):LEVEL;
 function runAI(S0,level,cb){
   if(!SEARCH_PLAN[level]&&!MCTS_CFG[level]){ cb(aiChoose(S0,level)); return; }
   const it=MCTS_CFG[level]?mctsIter(S0,level):searchIter(S0,level), g=GID;
@@ -1215,7 +1286,7 @@ try{ const old=localStorage.getItem('wc_last_record'); if(old){ const r=JSON.par
   localStorage.removeItem('wc_last_record'); } }catch(e){}
 function showRecord(){
   if(NET.role){ toast('온라인 중에는 기보 보관함을 열 수 없어요'); return; }
-  const list=loadRecs().slice().reverse();
+  const list=loadRecs().slice().reverse(), shared=sharedIds();
   if(!recSel.size) list.forEach(r=>recSel.add(r.id));
   const ov=document.getElementById('overlay'); ov.style.display='flex'; INTRO_ID++; ov.onclick=null;
   const res=r=>r.winner===0?'<b style="color:var(--me)">승</b>':r.winner===1?'<b style="color:var(--ai)">패</b>':'<span class="meta">진행 중</span>';
@@ -1225,12 +1296,80 @@ function showRecord(){
    <div style="max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:10px">
    <table class="ut rec" style="font-size:13px"><thead><tr><th><input type="checkbox" ${recSel.size===list.length?'checked':''} onchange="recAll(this.checked)"></th><th>날짜</th><th>난이도</th><th>결과</th><th>거점</th><th>라운드</th><th></th></tr></thead><tbody>
    ${list.map(r=>`<tr><td style="text-align:center"><input type="checkbox" ${recSel.has(r.id)?'checked':''} onchange="recToggle(${r.id},this.checked)"></td><td>${dt(r.date)}</td><td>${LVN[r.level]||r.level}</td><td>${res(r)}</td><td style="text-align:center">${r.score?r.score.join(' : '):'-'}</td><td style="text-align:center">${r.round||'-'}</td>
-     <td style="white-space:nowrap"><button onclick="replayRec(${r.id})" title="한 차례씩 다시 보기">보기</button> <button onclick="recDel(${r.id})" title="이 기보 삭제">삭제</button></td></tr>`).join('')}
+     <td style="white-space:nowrap"><button onclick="replayRec(${r.id})" title="한 차례씩 다시 보기">보기</button> ${SHARE_URL&&r.winner!=null?(shared.includes(r.id)?'<span class="meta">공개됨</span> ':`<button onclick="shareRec(${r.id})" title="코멘트를 달아 공개 보관처에 올리기">공개</button> `):''}<button onclick="recDel(${r.id})" title="이 기보 삭제">삭제</button></td></tr>`).join('')}
    </tbody></table></div>
    <textarea id="recbox" readonly style="position:absolute;left:-9999px;top:0"></textarea>
    <div class="bar" style="margin-top:10px"><button class="pri" onclick="copyRec()">선택 복사 (${list.filter(r=>recSel.has(r.id)).length}판)</button><span id="cpmsg" class="meta"></span>`:'<p>아직 저장된 기보가 없어요. 게임을 두면 자동으로 쌓여요.</p><div class="bar">'}
-   <span style="flex:1"></span><button onclick="document.getElementById('overlay').style.display='none'">닫기</button></div></div>`;
+   <span style="flex:1"></span>${SHARE_URL?`<button onclick="showShared()">공개 기보 보기</button>`:''}<button onclick="document.getElementById('overlay').style.display='none'">닫기</button></div></div>`;
 }
+// ---- 기보 공개: 내 기보를 코멘트와 함께 공개 보관처(구글 시트)에 올리고, 남이 올린 기보를 불러와 봄 ----
+// SHARE_URL 은 tools/share-server.gs 를 웹 앱으로 배포해 받은 주소. 비어 있으면 공개 기능이 숨겨짐.
+const SHARE_URL='https://script.google.com/macros/s/AKfycbyoIaMG6GnfR-6vRvmxkKxyjsiQQ0ECazMNkOyTMy93LO2iksfbQRWC6rgKndDMXIaL/exec';
+const SHARE_NOTE_MAX=60, SHARE_CODE_MAX=20000, SHARE_LIST_N=100;
+const SHARE_ERR={note:'코멘트를 적어 주세요.',code:'기보 형식이 맞지 않아요.',full:'보관처가 가득 찼어요.',busy:'지금 올라오는 기보가 너무 많아요. 잠시 뒤 다시 시도해 주세요.'};
+let SHARE={code:'',id:0,busy:false,msg:'',list:null,err:'',loading:false};
+const shareNote=v=>String(v==null?'':v).replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,SHARE_NOTE_MAX);
+const sharedIds=()=>{ try{ return JSON.parse(localStorage.getItem('wc_shared')||'[]'); }catch(e){ return []; } };
+// 남이 만든 기보는 믿지 않음: 모양과 군사 이름을 확인한 것만 씀
+function recValid(r){ if(!r||!Array.isArray(r.t)||!Array.isArray(r.a)||!r.a.every(k=>typeof k==='string')) return false;
+  const n=r.t.length, per=n===4?3:4;   // 1대1: 2명×4종 / 2대2: 4명×3종
+  return (n===2||n===4)&&r.t.every(x=>Array.isArray(x)&&x.length===per&&x.every(k=>UNIT_KEYS.includes(k)))&&new Set(r.t.flat()).size===n*per&&Number.isInteger(r.first)&&r.first>=0&&r.first<n; }
+function shareOpen(code,id){
+  if(!SHARE_URL) return;
+  SHARE=Object.assign(SHARE,{code,id,busy:false,msg:''}); shareForm();
+}
+function shareRec(id){ const r=loadRecs().find(x=>x.id===id); if(r) shareOpen(r.code,id); }
+function shareForm(){
+  const ov=document.getElementById('overlay'); ov.style.display='flex'; INTRO_ID++; ov.onclick=null;
+  let last=''; try{ last=shareNote(localStorage.getItem('wc_share_note')); }catch(e){}
+  ov.innerHTML=`<div class="box" style="max-width:440px"><h2 style="margin-top:0">기보 공개</h2>
+   <p class="meta">이 판의 기보를 공개 보관처에 올립니다. 올린 기보와 코멘트는 누구나 볼 수 있고, 올린 뒤에는 여기서 지울 수 없어요.</p>
+   <label for="shNote"><b>코멘트</b> <span class="meta">(필수 · 누가 올렸는지 알 수 있게)</span></label>
+   <input id="shNote" class="codein" style="width:100%;margin:6px 0" maxlength="${SHARE_NOTE_MAX}" placeholder="예: 홍길동 · 최강 상대로 역전승" autocomplete="off" value="${esc(last)}">
+   <p class="meta" id="shMsg" style="min-height:1.4em">${esc(SHARE.msg)}</p>
+   <div class="bar"><button class="pri" onclick="shareSend()" ${SHARE.busy?'disabled':''}>${SHARE.busy?'올리는 중…':'공개하기'}</button><span style="flex:1"></span><button onclick="showRecord()">닫기</button></div></div>`;
+}
+function shareSend(){
+  const el=document.getElementById('shNote'), note=shareNote(el?el.value:'');
+  if(SHARE.busy) return;
+  if(!note){ SHARE.msg=SHARE_ERR.note; return shareForm(); }
+  if(!/^WC1:/.test(SHARE.code)||SHARE.code.length>SHARE_CODE_MAX){ SHARE.msg=SHARE_ERR.code; return shareForm(); }
+  try{ localStorage.setItem('wc_share_note',note); }catch(e){}
+  SHARE.busy=true; SHARE.msg=''; shareForm();
+  fetch(SHARE_URL,{method:'POST',body:JSON.stringify({code:SHARE.code,note})}).then(r=>r.json()).then(d=>{
+    SHARE.busy=false;
+    if(!d||!d.ok){ SHARE.msg=SHARE_ERR[d&&d.err]||'올리지 못했어요. 잠시 뒤 다시 시도해 주세요.'; return shareForm(); }
+    try{ const ids=sharedIds().filter(x=>x!==SHARE.id); ids.push(SHARE.id); localStorage.setItem('wc_shared',JSON.stringify(ids.slice(-300))); }catch(e){}
+    SHARE.list=null; toast('기보를 공개했어요'); showRecord();
+  }).catch(()=>{ SHARE.busy=false; SHARE.msg='보관처에 닿지 못했어요. 인터넷 연결을 확인해 주세요.'; shareForm(); });
+}
+function showShared(reload){
+  if(!SHARE_URL) return;
+  if(NET.role){ toast('온라인 중에는 공개 기보를 열 수 없어요'); return; }
+  const ov=document.getElementById('overlay'); ov.style.display='flex'; INTRO_ID++; ov.onclick=null;
+  if(reload||(!SHARE.list&&!SHARE.err&&!SHARE.loading)){
+    SHARE.loading=true; SHARE.err='';
+    fetch(`${SHARE_URL}?n=${SHARE_LIST_N}`).then(r=>r.json()).then(d=>{
+      if(!d||!d.ok||!Array.isArray(d.list)) throw 0;
+      SHARE.list=d.list.map(it=>{ const code=String(it.code||''); if(code.length>SHARE_CODE_MAX) return null; let r; try{ r=decRec(code); }catch(e){ return null; }
+        return recValid(r)?{at:+it.at||0,note:shareNote(it.note),code,r}:null; }).filter(Boolean).reverse();
+    }).catch(()=>{ SHARE.err='공개 기보를 불러오지 못했어요.'; }).then(()=>{ SHARE.loading=false; if(document.getElementById('sharedBox')) showShared(); });
+  }
+  const dt=d=>{const x=new Date(d);return `${x.getMonth()+1}/${x.getDate()} ${String(x.getHours()).padStart(2,'0')}:${String(x.getMinutes()).padStart(2,'0')}`;};
+  const res=r=>r.winner===0?'<b style="color:var(--me)">승</b>':r.winner===1?'<b style="color:var(--ai)">패</b>':'<span class="meta">미완</span>';
+  const L=SHARE.list||[];
+  ov.innerHTML=`<div class="box" id="sharedBox"><h2 style="margin-top:0">공개 기보 <span class="meta">(최근 ${SHARE_LIST_N}판까지 · 결과는 올린 사람 기준)</span></h2>
+   ${SHARE.loading?'<p>불러오는 중…</p>':SHARE.err?`<p style="color:var(--ai)">${esc(SHARE.err)}</p>`:!L.length?'<p>아직 공개된 기보가 없어요.</p>':`
+   <div style="max-height:52vh;overflow:auto;border:1px solid var(--line);border-radius:10px">
+   <table class="ut rec" style="font-size:13px"><thead><tr><th>올린 때</th><th>코멘트</th><th>난이도</th><th>결과</th><th>라운드</th><th></th></tr></thead><tbody>
+   ${L.map((x,i)=>`<tr><td style="white-space:nowrap">${dt(x.at)}</td><td>${esc(x.note)}</td><td>${esc(LVN[x.r.level]||'-')}</td><td style="text-align:center">${res(x.r)}</td><td style="text-align:center">${+x.r.round||'-'}</td>
+     <td style="white-space:nowrap"><button onclick="sharedView(${i})">보기</button> <button onclick="sharedCopy(${i})" title="기보 코드 복사">복사</button></td></tr>`).join('')}
+   </tbody></table></div>`}
+   <div class="bar" style="margin-top:10px"><button onclick="showShared(true)" ${SHARE.loading?'disabled':''}>↻ 새로고침</button><span id="shCp" class="meta"></span><span style="flex:1"></span><button onclick="showRecord()">내 기보 보관함</button><button onclick="document.getElementById('overlay').style.display='none'">닫기</button></div></div>`;
+}
+function sharedView(i){ const x=(SHARE.list||[])[i]; if(x) replayOpen(x.code); }
+function sharedCopy(i){ const x=(SHARE.list||[])[i], m=document.getElementById('shCp'); if(!x) return;
+  (navigator.clipboard?navigator.clipboard.writeText(x.code):Promise.reject()).then(()=>{ if(m) m.textContent='복사했어요.'; },()=>{ if(m) m.textContent='자동 복사가 막혔어요.'; }); }
 // ---- 리플레이: 기보를 한 차례(코인 1개와 그에 딸린 추가 작전)씩 넘겨 봄 ----
 const REPLAY_AUTO_MS=1100;
 let REPLAY=null;
@@ -1238,17 +1377,18 @@ const decRec=code=>JSON.parse(decodeURIComponent(escape(atob(String(code).trim()
 function replayOpen(code){
   if(NET.role){ toast('온라인 중에는 리플레이를 열 수 없어요'); return; }
   let r; try{ r=decRec(code); }catch(e){ r=null; }
-  if(!r||!Array.isArray(r.t)||!Array.isArray(r.a)){ toast('기보를 읽지 못했어요'); return; }
+  if(!recValid(r)){ toast('기보를 읽지 못했어요'); return; }
   if(REPLAY) replayClose(true);
-  const keep={S,LOG:LOG.slice(),ui,lastPath,lastSegs,busy};
+  const keep={S,LOG:LOG.slice(),ui,lastPath,lastSegs,busy,NAMES};
+  if(!NET.on) NAMES=r.t.length===4?NAMES4:NAMES2;
   GID++;   // 생각 중이던 AI의 답은 버림(닫을 때 다시 시작)
   LOG.length=0;
-  const T=newGame(r.t[0],r.t[1],r.first,r.seed);
+  let T; try{ T=newGameN(r.t,r.first,r.seed); }catch(e){ NAMES=keep.NAMES; LOG.push(...keep.LOG); toast('기보를 읽지 못했어요'); return; }
   LOG.push(`━━ 1라운드 시작 (선: ${who(r.first)}) ━━`);
   const frames=[{S:structuredClone(T),log:LOG.length,segs:[],actor:null}];
   let segs=[], actor=null, bad=false;
   for(const k of r.a){
-    const a=findAct(T,k); if(!a){ bad=true; break; }   // 엔진 버전이 달라 더는 재생할 수 없음
+    let a=null; try{ a=findAct(T,k); }catch(e){} if(!a){ bad=true; break; }   // 엔진 버전이 달라 더는 재생할 수 없음
     actor=T.cur; LOG.push(describe(T,a)); if(a.path&&a.path.length) segs.push(a.path);
     apply(T,a);
     if(!T.pq.length||T.winner!=null){ frames.push({S:structuredClone(T),log:LOG.length,segs,actor}); segs=[]; }
@@ -1279,7 +1419,7 @@ function replayAuto(){
 function replayClose(quiet){
   const R=REPLAY; if(!R) return;
   clearInterval(R.timer); REPLAY=null;
-  const k=R.keep; S=k.S; LOG.length=0; LOG.push(...k.LOG); ui={coin:null,prefix:[]}; lastPath=k.lastPath; lastSegs=k.lastSegs; busy=false;
+  const k=R.keep; S=k.S; NAMES=k.NAMES; LOG.length=0; LOG.push(...k.LOG); ui={coin:null,prefix:[]}; lastPath=k.lastPath; lastSegs=k.lastSegs; busy=false;
   if(quiet) return;
   render();
   if(S) loop(); else showSetup();
@@ -1303,17 +1443,19 @@ function copyRec(){
   (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(ok,fallback);
 }
 // ---------------- 행동 효과 ----------------
-function fxSnap(S){ return {units:new Map(S.units.map(u=>[u.id,{h:u.h,coins:u.coins,owner:u.owner,type:u.type}])),control:Object.assign({},S.control),init:S.init,rg:[S.p[0].supply.royalguard,S.p[1].supply.royalguard]}; }
+const FX_WIN_COL='#e0a81c', FX_WIN_MS=1800, END_DELAY_MS=1600;   // 마지막 점령 효과 색·길이, 그 효과를 보여 준 뒤 종료 화면을 띄우기까지의 시간
+function fxSnap(S){ return {units:new Map(S.units.map(u=>[u.id,{h:u.h,coins:u.coins,owner:u.owner,type:u.type}])),control:Object.assign({},S.control),init:S.init,rg:S.p.map(P=>P.supply.royalguard)}; }
 function fxAdd(html,ms=1100){ const g=document.getElementById('fx'); if(!g) return; const w=document.createElementNS('http://www.w3.org/2000/svg','g'); w.innerHTML=html; g.appendChild(w); setTimeout(()=>w.remove(),ms); }
 function toast(msg,who){ const t=document.getElementById('toasts'); if(!t||!msg) return; const d=document.createElement('div'); d.className='toast '+(who===0?'me':who===1?'ai':''); d.textContent=msg; t.appendChild(d); while(t.children.length>3) t.firstChild.remove(); setTimeout(()=>d.remove(),1700); }
-const ownCol=o=>o===0?'#2f6fb3':'#b8372f';
+const PCOL=['#2f6fb3','#b8372f','#178a84','#c2701c'];   // 나 · 적(A) · 동료 · 적 B
+const ownCol=o=>PCOL[o]||PCOL[1];
 function fxText(h,txt,col,dy=0){ const [x,y]=px(h); fxAdd(`<text class="fx-float" x="${x}" y="${y-8+dy}" text-anchor="middle" font-size="15" font-weight="900" fill="${col}" stroke="#fff" stroke-width="3" style="paint-order:stroke">${txt}</text>`); }
 function fxRing(h,col,r=SZ*0.9){ const [x,y]=px(h); fxAdd(`<circle class="fx-ring" cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${col}" stroke-width="4"/>`); }
 function fxFlash(h,col){ const [x,y]=px(h); fxAdd(`<polygon class="fx-flash" points="${hexPts(x,y,SZ-1)}" fill="${col}"/>`); }
 function fxTrail(a,b,col,dash){ const [x1,y1]=px(a),[x2,y2]=px(b); fxAdd(`<line class="fx-trail" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="${dash?3:5}" stroke-linecap="round" ${dash?'stroke-dasharray="6 5"':''}/>`); }
 function playFx(B,A,a,actor,bers){
   try{
-    const who=actor===0?'나':OPPN();
+    const who=is4()?dname(actor):actor===0?'나':OPPN();
     // 이동 (흔적 선)
     for(const [id,u] of B.units){ const v=A.units.get(id); if(v&&v.h!==u.h){ fxTrail(u.h,v.h,ownCol(u.owner),true); fxRing(v.h,ownCol(u.owner),SZ*0.7); } }
     // 공격 (공격한 쪽 → 맞은 쪽 선, 맞은 칸 붉게)
@@ -1331,7 +1473,15 @@ function playFx(B,A,a,actor,bers){
     // 왕실 근위대가 공급처 코인으로 막음
     for(const pl of [0,1]) if(A.rg[pl]!=null&&B.rg[pl]!=null&&A.rg[pl]<B.rg[pl]&&a.kind!=='recruit'){ const rg=[...A.units.values()].find(v=>v.owner===pl&&v.type==='royalguard'); if(rg){ fxFlash(rg.h,'#e74c3c'); fxText(rg.h,'방어','#6f2d6b'); } }
     // 점령
-    for(const l of LOCS) if(A.control[l]!==B.control[l]&&A.control[l]>=0){ fxRing(l,ownCol(A.control[l]),SZ*1.0); fxText(l,'점령',ownCol(A.control[l]),-6); toast(`${A.control[l]===0?'나':OPPN()}: 거점 점령 (${LOCS.filter(x=>A.control[x]===A.control[l]).length}/${WIN})`,A.control[l]); }
+    for(const l of LOCS) if(A.control[l]!==B.control[l]&&A.control[l]>=0){ fxRing(l,ownCol(A.control[l]),SZ*1.0); fxText(l,'점령',ownCol(A.control[l]),-6); toast(`${is4()?(A.control[l]===0?'우리 팀':'상대 팀'):A.control[l]===0?'나':OPPN()}: 거점 점령 (${LOCS.filter(x=>A.control[x]===A.control[l]).length}/${WIN})`,A.control[l]); }
+    // 게임을 끝내는 마지막 점령: 그 칸에 금빛 고리 세 겹 + 이긴 쪽 거점 전부 반짝 + 큰 글자
+    for(const tm of [0,1]){ const own=LOCS.filter(l=>A.control[l]===tm), last=own.find(l=>B.control[l]!==tm);
+      if(own.length<WIN||last==null) continue;
+      const [x,y]=px(last), col=ownCol(tm);
+      for(const d of [0,.25,.5]) fxAdd(`<circle class="fx-win" cx="${x}" cy="${y}" r="${SZ*1.9}" fill="none" stroke="${FX_WIN_COL}" stroke-width="5" style="animation-delay:${d}s"/>`,FX_WIN_MS);
+      for(const l of own){ const [lx,ly]=px(l); fxAdd(`<polygon class="fx-flash" points="${hexPts(lx,ly,SZ-1)}" fill="${l===last?FX_WIN_COL:col}" style="animation-duration:1.2s"/>`,FX_WIN_MS); }
+      fxAdd(`<text class="fx-wintext" x="${x}" y="${y-SZ*1.25}" text-anchor="middle" font-size="22" font-weight="900" fill="${col}" stroke="#fff" stroke-width="4" style="paint-order:stroke">마지막 점령!</text>`,FX_WIN_MS);
+    }
     // 배치·증원
     for(const [id,v] of A.units) if(!B.units.has(id)){ const [x,y]=px(v.h); fxAdd(`<circle class="fx-pop" cx="${x}" cy="${y}" r="${SZ*0.75}" fill="${ownCol(v.owner)}" fill-opacity=".25" stroke="${ownCol(v.owner)}" stroke-width="2"/>`); }
     if(a.kind==='bolster'){ const v=A.units.get(a.uid); if(v){ fxText(v.h,'+1','#2e7d4f'); fxRing(v.h,'#2e7d4f',SZ*0.75); } }
@@ -1343,8 +1493,9 @@ function playFx(B,A,a,actor,bers){
 }
 function doHuman(a){
   if(REPLAY) return;
+  if(NET.role==='guest'&&n4On()){ const k=actKey(a); netSend({t:'a4',key:NET.me4&1?netKeyFlip(k):k}); busy=true; ui={coin:null,prefix:[]}; render(); return; }
   if(NET.role==='guest'){ if(GP&&GP.done) return; netSend({t:'act',key:netKeyFlip(actKey(a))}); busy=true; ui={coin:null,prefix:[]}; render(); return; }
-  if(NET.role==='host') return netHostAct(a);
+  if(NET.role==='host'&&!n4On()) return netHostAct(a);
   if(!NET.on) UNDO.push({S:structuredClone(S),log:LOG.length,rec:REC?REC.a.length:0,lastPath:[...lastPath]});
   if(UNDO.length>300) UNDO.shift();
   LOG.push(describe(S,a)); lastPath=[],lastSegs=[];
@@ -1451,17 +1602,19 @@ function targets(){ // hex -> 표시 라벨
 
 // ---------------- render ----------------
 function render(){
+  if(S){ useBoard(S); applyViewBox(); }
   renderBoard(); renderPanels(); renderLog(); renderStatus();
-  if(S&&S.winner!=null&&!S.endShown){ S.endShown=true; showEnd(); }
+  if(S&&S.winner!=null&&!S.endShown){ S.endShown=true; const s0=S; setTimeout(()=>{ if(S===s0&&S.winner!=null&&!REPLAY) showEnd(); },END_DELAY_MS); }   // 마지막 점령 효과가 보이도록 종료 화면은 조금 늦게
 }
 function hexPts(cx,cy,s){let p=[];for(let i=0;i<6;i++){const an=Math.PI/180*(60*i);p.push((cx+s*Math.cos(an)).toFixed(1)+','+(cy+s*Math.sin(an)).toFixed(1));}return p.join(' ');}
 function renderBoard(){
   const svg=document.getElementById('board'); if(!S){svg.innerHTML='';return;}
   const tg=targets(), sel=new Set(tg.keys());
   const chosen=new Set(ui.prefix), last=new Set(lastPath);
+  const CMP=cmpView();
   let g=CMP?`<rect x="-196" y="-214" width="392" height="428" rx="14" fill="#a8743f"/>`
     :`<rect x="-292" y="-232" width="584" height="464" rx="18" fill="#8a5a32"/><rect x="-280" y="-220" width="560" height="440" rx="12" fill="#a8743f"/>`;
-  if(!CMP) for(const h of OUTER){const [x,y]=px(h); g+=`<polygon points="${hexPts(x,y,SZ-1)}" fill="#d98a6c" stroke="#c4775a" opacity=".55"/>`;}
+  if(!CMP&&!is4()) for(const h of OUTER){const [x,y]=px(h); g+=`<polygon points="${hexPts(x,y,SZ-1)}" fill="#d98a6c" stroke="#c4775a" opacity=".55"/>`;}
   for(const h of HEXES){
     const [x,y]=px(h); let fill='#f7f1e3';
     if(LOCSET.has(h)){ const c=S.control[h]; fill=c===0?'#cfe0f4':c===1?'#f4d3cf':'#e4e8cf'; }
@@ -1475,7 +1628,7 @@ function renderBoard(){
     }
   }
   for(const u of S.units){
-    const [x,y]=px(u.h), oc=u.owner===0?'#2f6fb3':'#b8372f';
+    const [x,y]=px(u.h), oc=ownCol(u.owner);
     const R=SZ*0.66, nmS=U[u.type].s, fs=CMP?11:9.5, ph=CMP?14.5:13, pw=nmS.length*(fs-0.5)+8, cr=CMP?9.5:8.5, cf=CMP?12.5:11;
     g+=`<g pointer-events="none">${coinG(u.type,x,y-2,R,oc,null)}
       <rect x="${x-pw/2}" y="${y+R-9}" width="${pw}" height="${ph}" rx="${ph/2}" fill="${oc}" stroke="#fff" stroke-width="1.2"/>
@@ -1491,11 +1644,15 @@ function renderBoard(){
     g+=`<circle cx="${x}" cy="${y}" r="${SZ*0.82}" fill="none" stroke="#f2b705" stroke-width="4" pointer-events="none"/>`;
     if(c.length){ const lab=[...new Set(c.map(a=>a.kind==='control'?'점령':a.kind==='bolster'?'증원':hexTag(a,c[0].path.length-1)||'확정'))].join('·')+' (한 번 더)'; const w=lab.length*10+8;
       g+=`<g pointer-events="none"><rect x="${x-w/2}" y="${y+SZ*0.66}" width="${w}" height="15" rx="7" fill="#2e7d4f"/><text x="${x}" y="${y+SZ*0.66+11.5}" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">${lab}</text></g>`; } }
-  svg.innerHTML=g+lastG()+pileG(1)+bagG(1)+bagG(0)+pileG(0);
+  svg.innerHTML=g+lastG()+(is4()?bagG(1)+bagG(3)+bagG(2)+bagG(0):pileG(1)+bagG(1)+bagG(0)+pileG(0));
 }
 // 판 귀퉁이 표시. 좌상 = 상대 버림, 우상 = 상대 주머니, 좌하 = 내 주머니, 우하 = 내 버림
-const cornerXY=(sx,sy)=>CMP?[sx*165,sy*168]:[sx*236,sy*174];
-const CAPCOL=pl=>pl===0?'#e3eefb':'#fde8e4';
+const cornerXY=(sx,sy)=>cmpView()?[sx*165,sy*168]:[sx*236,sy*174];
+// 주머니 자리: 1대1은 좌하(나)·우상(상대). 2대2는 좌하(나)·우하(동료)·좌상(적 A)·우상(적 B)
+const SEAT4=[[-1,1],[-1,-1],[1,1],[1,-1]];
+const bagXY=pl=>is4()?cornerXY(SEAT4[pl][0],SEAT4[pl][1]):cornerXY(pl===0?-1:1,pl===0?1:-1);
+const pname=pl=>is4()?dname(pl):pl===0?'내':OPPN();
+const CAPCOL=pl=>team(pl)===0?'#e3eefb':'#fde8e4';
 const PILE_R=9, PILE_SHOW=6, PILE_STEP=17, PILE_ROW_DY=12, PILE_POP_COLS=6, PILE_POP_STEP=23;   // 버림 더미 코인 크기, 앞면으로 보여 줄 최근 코인 수·간격, 전체 보기 한 줄 개수·간격
 // 뒷면 코인 한 개 (n을 주면 가운데에 숫자)
 function backCoinG(x,y,r,oc,n,fill){
@@ -1534,8 +1691,8 @@ function pilePopShow(pl){ pilePopHide(); if(S) document.getElementById('board').
 })();
 const HAND_R=6.5, HAND_STEP=10.5, HAND_FILL='#f6e7c3';   // 주머니 옆 손패 코인 크기·간격
 function bagG(pl){
-  const P=S.p[pl], n=P.bag.length, h=P.hand.length, s=pl===0?1:-1, [x,y]=cornerXY(-s,s), oc=ownCol(pl);
-  let g=`<g pointer-events="none"><text x="${x}" y="${y-27}" text-anchor="middle" font-size="10.5" font-weight="700" fill="${CAPCOL(pl)}">${pl===0?'내':OPPN()} 주머니</text>
+  const P=S.p[pl], n=P.bag.length, h=P.hand.length, [x,y]=bagXY(pl), oc=ownCol(pl);
+  let g=`<g pointer-events="none"><text x="${x}" y="${y-27}" text-anchor="middle" font-size="10.5" font-weight="700" fill="${CAPCOL(pl)}">${pname(pl)} 주머니</text>
     <g transform="translate(${x-10},${y-3}) scale(.82)"><path d="M-10 -9L-14 -20L-5 -17L0 -21L5 -17L14 -20L10 -9Z" fill="#5e3d22" stroke="#2c2015" stroke-width="1"/>
      <path d="M-10 -9C-24 2 -22 22 0 22C22 22 24 2 10 -9Z" fill="#5e3d22" stroke="${oc}" stroke-width="2.6"/>
      <path d="M-11 -9H11" stroke="#f3dcc6" stroke-width="2.4" stroke-linecap="round"/>
@@ -1571,17 +1728,21 @@ function discView(pl){
 function renderPanels(){
   const ap=document.getElementById('aiPanel'), mp=document.getElementById('mePanel');
   if(!S){ap.innerHTML='';mp.innerHTML='';document.getElementById('handBar').innerHTML='';return;}
-  const A=S.p[1], M=S.p[0];
-  ap.innerHTML=`<h3><span>${NET.on?'🧑 상대':'🤖 AI'} ${S.init===1?'· 👑 선공':''}</span><span class="score">거점 ${ctrl(1)}/${WIN}</span></h3>${unitCards(1)}
+  const A=S.p[1], M=S.p[0], N4=is4();
+  // 2대2: 위 패널에 적 두 명, 아래 패널에 나와 동료
+  const sub=pl=>`<h4 class="psub" style="color:${ownCol(pl)}">${pl===0?'🙂':n4On()&&!/AI( 대행\))?$|\(AI 대행\)$/.test(dname(pl))?'🧑':'🤖'} ${dname(pl)}${S.init===pl?' · 👑 선공':''}${S.cur===pl&&S.winner==null?' · 차례':''}</h4>${unitCards(pl)}
+    <div class="meta">손패 ${S.p[pl].hand.length}개${pl&&Array.isArray(S.open)&&S.open.includes(pl)?` (${S.p[pl].hand.map(nm).join(', ')||'없음'})`:''} · 주머니 ${S.p[pl].bag.length}개 · 버림: ${discView(pl)}</div>`;
+  ap.innerHTML=N4?`<h3><span>🤖 상대 팀</span><span class="score">거점 ${ctrl(1)}/${WIN}</span></h3>${sub(1)}${sub(3)}`
+   :`<h3><span>${NET.on?'🧑 상대':'🤖 AI'} ${S.init===1?'· 👑 선공':''}</span><span class="score">거점 ${ctrl(1)}/${WIN}</span></h3>${unitCards(1)}
     <div class="meta">손패 ${A.hand.length}개 · 주머니 ${A.bag.length}개 · 버림: ${discView(1)}</div>`;
   const pd=S.pq[0], waitCommit=netAwait()&&S.winner==null, myTurn=S.cur===0&&!busy&&S.winner==null&&!waitCommit;
   const handHtml=M.hand.map(c=>`<div class="coin ${ui.coin===c?'sel':''} ${pd?'locked':''}" onclick="selectCoin('${c}')" title="${c==='royal'?'국왕 코인: 뒷면 행동(모집/선공 표시/패스)과 왕실 근위대 전술에만 사용':U[c].d}">${coinSVG(c,62)}<small>${c==='royal'?'국왕 코인':U[c].n}</small></div>`).join('')||'<span class="meta">손패 없음</span>';
   let hint='', btns='';
   if(REPLAY){
     const R=REPLAY, N=R.frames.length-1, f=R.frames[R.i], last=R.i>=N;
-    hint=`<b>리플레이 ${R.i}/${N}</b> · ${S.round}라운드${f.actor==null?' · 시작 배치':` · ${f.actor===0?'나':'AI'}의 차례`}${last&&R.bad?' · <b style="color:var(--ai)">예전 버전 기보라 여기까지만 재생돼요</b>':last&&S.winner!=null?` · <b>${S.winner===0?'승리':'패배'}</b>`:''}
+    hint=`<b>리플레이 ${R.i}/${N}</b> · ${S.round}라운드${f.actor==null?' · 시작 배치':` · ${N4?who(f.actor):f.actor===0?'나':'AI'}의 차례`}${last&&R.bad?' · <b style="color:var(--ai)">예전 버전 기보라 여기까지만 재생돼요</b>':last&&S.winner!=null?` · <b>${S.winner===0?'승리':'패배'}</b>`:''}
       <input type="range" class="rslide" min="0" max="${N}" value="${R.i}" oninput="replayGo(+this.value)" aria-label="리플레이 위치">
-      <div class="rtext">${replayText()||'양쪽 손패를 뽑았습니다.'}</div><div class="rtext meta">상대 손패: ${A.hand.map(nm).join(', ')||'없음'}</div>`;
+      <div class="rtext">${replayText()||'양쪽 손패를 뽑았습니다.'}</div><div class="rtext meta">${N4?[1,2,3].map(pl=>`${who(pl)} 손패: ${S.p[pl].hand.map(nm).join(', ')||'없음'}`).join(' / '):`상대 손패: ${A.hand.map(nm).join(', ')||'없음'}`}</div>`;
     btns=`<div class="actrow"><button onclick="replayGo(0)" ${R.i?'':'disabled'} aria-label="처음으로">⏮</button><button onclick="replayGo(REPLAY.i-1)" ${R.i?'':'disabled'}>◀ 이전</button><button class="pri" onclick="replayGo(REPLAY.i+1)" ${last?'disabled':''}>다음 ▶</button><button onclick="replayGo(${N})" ${last?'disabled':''} aria-label="끝으로">⏭</button></div>
       <div class="actrow"><button onclick="replayAuto()">${R.timer?'⏸ 멈춤':'▶ 자동 재생'}</button><button class="ghost" onclick="replayClose()">✕ 리플레이 닫기</button></div>`;
   } else if(myTurn){
@@ -1606,34 +1767,37 @@ function renderPanels(){
       if(ui.coin!=='__fu') hint+=`<div class="abil"><b>${ui.coin==='royal'?'국왕 코인':U[ui.coin].n}</b> · ${ui.coin==='royal'?'뒷면 행동(모집/선공 표시/패스)과 왕실 근위대 전술에만 사용':U[ui.coin].d}</div>`;
     }
   } else if(waitCommit){ hint=busy?'보내는 중…':'<b>착수</b>를 누르면 이 수가 확정돼요. 바꾸려면 <b>다시 두기</b>(실행취소).'; btns=`<div class="actrow commitrow"><button class="redo" onclick="undo()" ${netCanUndo()&&!busy?'':'disabled'}>↶ 다시 두기</button><button class="pri commit" onclick="netCommit()" ${busy?'disabled':''}>✔ 착수<span id="commitClk"></span></button></div>`; }
-  else if(S.winner==null) hint=NET.on?(NET.linked?(busy?'보내는 중…':'상대가 두는 중…'):'상대와 연결이 끊겼어요. 1분 안에 돌아오지 않으면 승리로 처리돼요.'):LEVEL==='master'?'AI가 깊게 수를 읽는 중…':SEARCH_PLAN[LEVEL]?'AI가 수를 읽는 중…':'AI가 생각 중…';
+  else if(S.winner==null) hint=NET.on&&!n4On()?(NET.linked?(busy?'보내는 중…':'상대가 두는 중…'):'상대와 연결이 끊겼어요. 1분 안에 돌아오지 않으면 승리로 처리돼요.'):N4?`${dname(S.cur)} — 두는 중…${n4On()&&!NET.linked?' (방장과 연결이 끊겼어요)':''}`:LEVEL==='master'?'AI가 깊게 수를 읽는 중…':SEARCH_PLAN[LEVEL]?'AI가 수를 읽는 중…':'AI가 생각 중…';
   document.getElementById('handBar').classList.toggle('committing',!!waitCommit);
   document.getElementById('handBar').classList.toggle('replay',!!REPLAY);
   document.getElementById('handBar').innerHTML=`<div id="hand">${handHtml}</div>
      <div class="hside"><div id="hint">${hint}</div><div id="acts">${btns}</div></div>
      <button class="undo" onclick="undo()" ${(NET.on?netCanUndo()&&!busy:UNDO.length)?'':'disabled'} title="내 마지막 행동 이전으로 되돌리기(그 뒤 AI 행동도 함께 취소)">↶ 실행취소</button>`;
+  const legend=`<div class="legend"><span><i class="pip brd"></i> 보드</span><span><i class="pip cyc"></i> 보유(주머니·손·버림)</span><span><i class="pip sup"></i> 공급(모집 가능)</span><span><i class="pip dead"></i> 제거됨</span><span>· 군사 이름을 누르면 능력 설명</span></div>`;
+  if(N4){ mp.innerHTML=`<h3><span>🙂 우리 팀</span><span class="score">거점 ${ctrl(0)}/${WIN}</span></h3>${sub(0)}${sub(2)}${legend}`; return; }
   mp.innerHTML=`<h3><span>🙂 나 ${S.init===0?'· 👑 선공':''}</span><span class="score">거점 ${ctrl(0)}/${WIN}</span></h3>${unitCards(0)}
     <div class="legend"><span><i class="pip brd"></i> 보드</span><span><i class="pip cyc"></i> 보유(주머니·손·버림)</span><span><i class="pip sup"></i> 공급(모집 가능)</span><span><i class="pip dead"></i> 제거됨</span><span>· 군사 이름을 누르면 능력 설명</span></div>
     <div class="meta">손패 ${M.hand.length}개 · 주머니 ${M.bag.length}개 · 버림: ${discView(0)}</div>`;
 }
 function renderLog(){
   const el=document.getElementById('log');
-  el.innerHTML=LOG.slice().reverse().slice(0,120).map(fmtLog).map(l=>`<li class="${l.startsWith('AI')||l.startsWith('상대')?'ai':l.startsWith('나')?'me':l.startsWith('━')?'sys':''}">${esc(l)}</li>`).join('');
+  el.innerHTML=LOG.slice().reverse().slice(0,120).map(fmtLog).map(l=>`<li class="${l.startsWith('AI')||l.startsWith('상대')||l.startsWith('적')?'ai':l.startsWith('나')||l.startsWith('동료')?'me':l.startsWith('━')?'sys':''}">${esc(l)}</li>`).join('');
 }
 function renderStatus(){
   syncMode();
   const st=document.getElementById('status');
   if(!S){st.textContent=NET.role?'온라인 대기실':'새 게임을 시작하세요';return;}
-  const turn=REPLAY?`리플레이 ${REPLAY.i}/${REPLAY.frames.length-1}`:S.winner!=null?'게임 종료':netAwait()?'내 차례 · 착수 대기':S.cur===0?'내 차례':OPPN()+' 차례', lost=NET.on&&!NET.linked?' · 연결 끊김':'';
-  st.textContent=(SHORT_MQ.matches?`${S.round}R · ${turn} · 나 ${ctrl(0)}:${ctrl(1)} ${OPPN()}`:`${S.round}라운드 · ${turn} · 거점 나 ${ctrl(0)} : ${ctrl(1)} ${OPPN()}`)+lost;
+  const turn=REPLAY?`리플레이 ${REPLAY.i}/${REPLAY.frames.length-1}`:S.winner!=null?'게임 종료':netAwait()?'내 차례 · 착수 대기':S.cur===0?'내 차례':(is4()?dname(S.cur):OPPN())+' 차례', lost=NET.on&&!NET.linked?' · 연결 끊김':'';
+  const meN=is4()?'우리':'나', opN=is4()?'상대':OPPN();
+  st.textContent=(SHORT_MQ.matches?`${S.round}R · ${turn} · ${meN} ${ctrl(0)}:${ctrl(1)} ${opN}`:`${S.round}라운드 · ${turn} · 거점 ${meN} ${ctrl(0)} : ${ctrl(1)} ${opN}`)+lost;
 }
 function showEnd(){
   const ov=document.getElementById('overlay'); ov.style.display='flex'; INTRO_ID++; ov.onclick=null;
-  const rm=NET.on?(NET.rm.me?`<p class="meta">재대결을 요청했어요. 상대의 답을 기다리는 중…</p>`:NET.rm.opp?`<p class="meta" style="color:var(--me)"><b>상대가 재대결을 요청했어요.</b></p>`:''):'';
-  const rmBtn=NET.on?`<button class="pri" onclick="netRematch()" ${NET.rm.me||!NET.linked?'disabled':''}>${NET.rm.opp&&!NET.rm.me?'재대결 수락':'재대결 요청'}</button>`:'';
+  const rm=NET.on&&!n4On()?(NET.rm.me?`<p class="meta">재대결을 요청했어요. 상대의 답을 기다리는 중…</p>`:NET.rm.opp?`<p class="meta" style="color:var(--me)"><b>상대가 재대결을 요청했어요.</b></p>`:''):'';
+  const rmBtn=NET.on&&!n4On()?`<button class="pri" onclick="netRematch()" ${NET.rm.me||!NET.linked?'disabled':''}>${NET.rm.opp&&!NET.rm.me?'재대결 수락':'재대결 요청'}</button>`:'';
   ov.innerHTML=`<div class="box" style="max-width:420px;text-align:center"><h2>${S.winner===0?'🎉 승리!':'😵 패배'}</h2>
-   <p>${S.round}라운드 · 거점 나 ${ctrl(0)} : ${ctrl(1)} ${OPPN()}</p>${endWhyText()?`<p><b>${endWhyText()}</b></p>`:''}${rm}
-   <div class="bar" style="justify-content:center">${rmBtn}<button onclick="document.getElementById('overlay').style.display='none'">보드 보기</button>${NET.role?'':`<button onclick="replayOpen(encRec())">리플레이</button><button onclick="showRecord()">기보 보관함</button>`}<button class="${NET.on?'':'pri'}" onclick="showSetup()">${NET.role==='guest'?'대기실':NET.on?'설정 바꾸기':'새 게임'}</button></div></div>`;
+   <p>${S.round}라운드 · 거점 ${is4()?'우리 팀':'나'} ${ctrl(0)} : ${ctrl(1)} ${is4()?'상대 팀':OPPN()}</p>${endWhyText()?`<p><b>${endWhyText()}</b></p>`:''}${rm}
+   <div class="bar" style="justify-content:center">${rmBtn}<button onclick="document.getElementById('overlay').style.display='none'">보드 보기</button>${NET.role?'':`<button onclick="replayOpen(encRec())">리플레이</button>${SHARE_URL&&REC?`<button onclick="shareOpen(encRec(),REC.id)">기보 공개</button>`:''}<button onclick="showRecord()">기보 보관함</button>`}<button class="${NET.on?'':'pri'}" onclick="showSetup()">${NET.role==='guest'?'대기실':NET.on?'설정 바꾸기':'새 게임'}</button></div></div>`;
 }
 
 // ---------------- 온라인 1대1 (기기끼리 직접 연결, PeerJS) ----------------
@@ -1641,12 +1805,12 @@ function showEnd(){
 // → 참가자 화면에서도 자기가 0번(아래 진영)이라 기존 화면 코드를 그대로 쓴다. 참가자는 고른 행동만 방장에게 보낸다.
 const PEER_SRC='https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
 const NET_PREFIX='warchest-solo-', NET_SLOTS=8, NET_LIST_MS=6000, NET_NAME_MAX=12, NET_LOG_MAX=150, NET_KEY_MAX=200;
-const NET={relay:null,relayTimer:0,on:false,role:null,me:0,peer:null,conn:null,slot:0,ready:false,linked:false,phase:'idle',gid:null,err:'',name:'',oppName:'',guestId:null,rooms:null,probe:null,listing:false,listTimer:0,cid:''};
+const NET={kind:'1v1',g4:{},me4:0,names4:null,relay:null,relayTimer:0,on:false,role:null,me:0,peer:null,conn:null,slot:0,ready:false,linked:false,phase:'idle',gid:null,err:'',name:'',oppName:'',guestId:null,rooms:null,probe:null,listing:false,listTimer:0,cid:''};
 const OPPN=()=>NET.on?'상대':'AI';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const neg=h=>{const [q,r]=parse(h);return key(-q,-r);};
-const fmtLog=l=>NET.on?l.replace(/‹([01])›/g,(m,d)=>+d===NET.me?'나':'상대'):l;
-function netNames(on){ NAMES=on?['‹0›','‹1›']:['나','AI']; HIDE_FD=on; }
+const fmtLog=l=>NET.on?l.replace(/‹([0-3])›/g,(m,d)=>n4On()?dname((+d-(NET.role==='guest'?NET.me4:0)+4)%4):+d===NET.me?'나':'상대'):l;
+function netNames(on){ NAMES=on?(NET.kind==='2v2'?['‹0›','‹1›','‹2›','‹3›']:['‹0›','‹1›']):(typeof S!=='undefined'&&S&&S.p.length===4?NAMES4:NAMES2); HIDE_FD=on; }
 // 방장 상태 → 참가자가 보는 상태 (진영 교환 + 좌표 반전 + 상대의 비공개 정보 가림)
 function netView(S0){
   const m=structuredClone(S0); delete m.endShown;
@@ -1663,11 +1827,150 @@ const netActView=a=>Object.assign({},a,{path:(a.path||[]).map(neg)});
 const netKeyFlip=k=>{ const p=k.split('/'); p[5]=(p[5]||'').split('|').filter(Boolean).map(neg).join('|'); return p.join('/'); };
 const netDraftView=d=>({pool:d.pool,bans:d.bans.map(b=>({t:b.t,pl:1-b.pl})),picks:[d.picks[1],d.picks[0]],i:d.i,steps:d.steps.map(([ph,pl])=>[ph,1-pl])});
 function netSend(o){ try{ if(NET.conn&&NET.conn.open) NET.conn.send(o); }catch(e){ NET.err='전송에 실패했어요.'; } }
-function netSync(fx){ if(NET.role!=='host'||!S) return; NET.phase='game';
+function netSync(fx){ if(n4On()) return n4Sync(fx); if(NET.role!=='host'||!S) return; NET.phase='game';
   const own=PEND&&PEND.who===0, base=own?PEND.start.S:S, log=own?LOG.slice(0,PEND.start.log):LOG;   // 방장이 아직 착수하지 않은 수는 보내지 않음
   netSend({t:'state',gid:GID,S:netView(base),log:log.slice(-NET_LOG_MAX),fx:fx&&fx.a?{a:netActView(fx.a),actor:1-fx.actor,bers:fx.bers}:null,
     paths:fx&&fx.paths?fx.paths.map(neg):null,segs:fx&&fx.segs?fx.segs.map(sg=>sg.map(neg)):null,why:NET.why,pend:null,clock:netClockView()}); }
-function netDraftSync(){ if(NET.role!=='host'||!draft) return; NET.phase='draft'; netSend({t:'draft',draft:netDraftView(draft),first:1-FIRST}); }
+function netDraftSync(){ if(n4On()) return n4DraftSync(); if(NET.role!=='host'||!draft) return; NET.phase='draft'; netSend({t:'draft',draft:netDraftView(draft),first:1-FIRST}); }
+// ================= 온라인 2대2 방 =================
+// 방장이 0번 자리(아래)에서 규칙 엔진을 돌린다. 친구는 들어온 순서대로 2(방장의 동료)·1·3번 자리에 앉고, 빈자리와 끊긴 자리는 AI가 둔다.
+//  → 친구 1명 = 듀오(둘이 한 팀, 상대는 AI 둘) / 친구 3명 = 4인 대결.
+// 참가자는 "자기가 0번이 되도록 자리 번호를 돌린" 판을 받는다(홀수 자리는 판도 180° 돌림). 1대1과 달리 수는 바로 확정되고 시계·실행취소·재대결은 없다.
+const N4_ORDER=[2,1,3], N4_LABEL=['나','적 A','동료','적 B'], N4_AI_LEVEL='hard';
+const n4On=()=>NET.kind==='2v2'&&!!NET.role;
+const n4Human=seat=>{ const g=NET.g4[seat]; return !!(g&&g.conn&&!g.away); };
+const n4SeatOf=c=>[1,2,3].find(x=>NET.g4[x]&&NET.g4[x].conn===c)||0;
+const n4NamesAbs=()=>[NET.name,...[1,2,3].map(x=>NET.g4[x]?NET.g4[x].name+(n4Human(x)?'':'(AI 대행)'):'AI')];
+// 화면에 쓰는 이름: 2대2 방에서는 내 기준 자리 이름 + 닉네임
+function dname(pl){
+  if(!n4On()) return who(pl);
+  if(pl===0) return '나';
+  const abs=(pl+(NET.role==='guest'?NET.me4:0))%4, nick=NET.role==='host'?n4NamesAbs()[abs]:(NET.names4||[])[abs];
+  return N4_LABEL[pl]+(nick?' '+nick:'');
+}
+function n4View(S0,g){
+  const m=structuredClone(S0), fl=g&1, R=p=>(p-g+4)%4, H=h=>fl?neg(h):h; delete m.endShown;
+  for(const u of m.units){ u.owner=R(u.owner); u.h=H(u.h); }
+  const c={}; for(const h in S0.control){ const v=S0.control[h]; c[H(h)]=v<0?-1:fl?1-v:v; } m.control=c;
+  const turn=a=>{ const o=[]; a.forEach((x,p)=>{ o[R(p)]=x; }); return o; };
+  m.p=turn(m.p); m.dead=turn(m.dead); m.bonus=turn(m.bonus);
+  m.init=R(m.init); m.cur=R(m.cur); if(m.winner!=null&&fl) m.winner=1-m.winner;
+  m.seed=0; m.rs=0; m.open=[2];   // 같은 팀 손패는 서로 공개
+  for(const i of [1,2,3]){ const P=m.p[i]; if(i!==2) P.hand=P.hand.map(()=>'royal'); P.bag=P.bag.map(()=>'royal'); P.disc=P.disc.map(d=>d.up?d:{t:'royal',up:false}); }
+  if(m.cur===1||m.cur===3) for(const q of m.pq) if(q.type==='forced') q.coin='royal';
+  return m;
+}
+function n4DraftView(d,g){ const R=p=>(p-g+4)%4, picks=[]; d.picks.forEach((x,p)=>{ picks[R(p)]=x; });
+  return {n4:true,pool:d.pool,bans:d.bans.map(b=>({t:b.t,pl:R(b.pl)})),picks,i:d.i,steps:d.steps.map(([ph,pl])=>[ph,R(pl)])}; }
+function n4Send(seat,o){ const g=NET.g4[seat]; try{ if(g&&g.conn&&g.conn.open) g.conn.send(o); }catch(e){} }
+function n4Lobby(){ if(NET.role!=='host') return; const names=n4NamesAbs();
+  for(const x of [1,2,3]) n4Send(x,{t:'l4',seat:x,names,phase:NET.phase});
+  if(!netLive()&&document.querySelector('#overlay .setup.net')) showSetup(); else if(S) render(); }
+function n4Sync(fx){ if(NET.role!=='host'||!S) return; NET.phase='game'; const names=n4NamesAbs(), path=(fx&&fx.a&&fx.a.path)||lastPath||[];
+  for(const x of [1,2,3]) n4Send(x,{t:'s4',gid:GID,seat:x,names,S:n4View(S,x),log:LOG.slice(-NET_LOG_MAX),path:x&1?path.map(neg):path}); }
+function n4DraftSync(){ if(NET.role!=='host'||!draft) return; NET.phase='draft'; const names=n4NamesAbs();
+  for(const x of [1,2,3]) n4Send(x,{t:'d4',seat:x,names,draft:n4DraftView(draft,x),first:(FIRST-x+4)%4}); }
+// 방장: 새로 들어온 연결을 자리에 앉힘(같은 사람이 다시 들어오면 원래 자리로)
+function n4Join(c,d){
+  const id=String(d.id||'').slice(0,24), name=cleanName(d.name)||'이름 없음';
+  let seat=[1,2,3].find(x=>NET.g4[x]&&NET.g4[x].id===id)||0;
+  if(!seat&&NET.phase==='idle') seat=N4_ORDER.find(x=>!NET.g4[x])||0;
+  if(!seat||!id){ try{ c.send({t:'full'}); }catch(e){} return; }
+  const old=NET.g4[seat]&&NET.g4[seat].conn;
+  NET.g4[seat]={conn:c,id,name,seen:Date.now(),away:false};
+  if(old&&old!==c){ try{ old.relay&&c.relay?old.drop():old.close(); }catch(e){} }
+  n4Send(seat,{t:'welcome',name:NET.name,kind:'2v2'});
+  toast(`${name}님이 들어왔어요`);
+  n4Lobby();
+  if(NET.phase==='game'&&S) n4Sync(null); else if(NET.phase==='draft'&&draft) n4DraftSync();
+}
+// 방장: 자리가 비었거나(나감) 신호가 끊김 → AI가 이어서 둠
+function n4Gone(seat,closed){
+  const g=NET.g4[seat]; if(!g) return;
+  if(closed){ if(NET.phase==='idle'||(S&&S.winner!=null&&NET.phase!=='draft')) delete NET.g4[seat]; else g.conn=null; } else g.away=true;
+  toast(`${g.name}님과 연결이 끊겼어요${netLive()?' · AI가 대신 둡니다':''}`);
+  n4Lobby();
+  if(NET.phase==='draft'&&draft&&draft.steps[draft.i]&&draft.steps[draft.i][1]===seat) advanceDraft();
+  else if(NET.phase==='game'&&S&&S.winner==null&&S.cur===seat&&!busy) loop();
+}
+function n4HostData(seat,d){
+  const g=NET.g4[seat]; g.seen=Date.now();
+  if(g.away){ g.away=false; toast(`${g.name}님이 돌아왔어요`); n4Lobby(); if(NET.phase==='game'&&S) n4Sync(null); else if(NET.phase==='draft'&&draft) n4DraftSync(); }
+  if(d.t==='a4'){
+    if(typeof d.key!=='string'||d.key.length>NET_KEY_MAX||!S||S.winner!=null||S.cur!==seat||NET.phase!=='game') return n4Sync(null);
+    const a=findAct(S,d.key); if(!a) return n4Sync(null);   // 참가자가 방장 좌표로 바꿔 보냄
+    LOG.push(describe(S,a)); lastPath=a.path||[]; lastSegs=a.path&&a.path.length?[a.path]:[];
+    recAct(a); const fb=fxSnap(S), bers=a.fu&&S.pq[0]&&S.pq[0].cost==='bers'&&a.kind!=='skip'?S.pq[0].uid:null; apply(S,a); busy=false; render(); playFx(fb,fxSnap(S),a,seat,bers); n4Sync({a}); loop();
+  } else if(d.t==='p4'){
+    const st=draft&&NET.phase==='draft'&&draft.steps[draft.i];
+    if(st&&st[1]===seat&&draft.i<draft.steps.length-1&&draft.pool.includes(d.unit)&&!draftTaken(d.unit)) draftDo(d.unit);
+  }
+}
+// 대국이 없을 때는 연결이 끊긴 사람의 자리를 비움(다음 판에서 AI 자리가 됨)
+function n4Prune(){ if(NET.role!=='host'||netLive()) return; for(const x of [1,2,3]) if(NET.g4[x]&&!n4Human(x)) delete NET.g4[x]; }
+function n4Rotate(){ if(NET.role!=='host'||NET.phase!=='idle') return; const g=NET.g4; NET.g4={1:g[2],3:g[1],2:g[3]}; for(const x of [1,2,3]) if(!NET.g4[x]) delete NET.g4[x]; n4Lobby(); }
+function n4Pulse(){
+  if(NET.role!=='host'||NET.kind!=='2v2') return;
+  const now=Date.now();
+  if(now-(NET.pinged||0)>=NET_PING_MS){ NET.pinged=now; for(const x of [1,2,3]) n4Send(x,{t:'ping'}); }
+  for(const x of [1,2,3]){ const g=NET.g4[x]; if(g&&g.conn&&!g.away&&now-g.seen>NET_STALE_MS) n4Gone(x,false); }
+}
+function n4ValidState(m){
+  try{
+    if(!m||!Array.isArray(m.units)||!Array.isArray(m.p)||m.p.length!==4||!Array.isArray(m.pq)||!m.control) return false;
+    const pl=[0,1,2,3];
+    if(!pl.includes(m.cur)||!pl.includes(m.init)||!(m.winner==null||m.winner===0||m.winner===1)) return false;
+    for(const u of m.units) if(!UNIT_KEYS.includes(u.type)||!HEXES.includes(u.h)||!pl.includes(u.owner)||!(u.coins>=1)) return false;
+    for(const l of LOCS) if(![-1,0,1].includes(m.control[l])) return false;
+    for(const P of m.p){ if(!P||!Array.isArray(P.types)||!P.types.every(isType)||!P.hand.every(isType)||!P.bag.every(isType)||!P.disc.every(d=>isType(d.t))||!P.supply) return false; }
+    for(const q of m.pq){ if(q.why!=null) q.why=esc(q.why); if(q.coin!=null&&!isType(q.coin)) return false; }
+    m.round=+m.round||1; m.dead=pl.map(i=>(m.dead&&m.dead[i])||{}); m.bonus=[0,0,0,0]; m.open=[2];
+    return true;
+  }catch(e){ return false; }
+}
+function n4ValidDraft(d){
+  try{ return Array.isArray(d.pool)&&d.pool.length<=UNIT_KEYS.length&&d.pool.every(t=>UNIT_KEYS.includes(t))&&Array.isArray(d.bans)&&d.bans.every(b=>UNIT_KEYS.includes(b.t)&&[0,1,2,3].includes(b.pl))
+    &&Array.isArray(d.picks)&&d.picks.length===4&&d.picks.every(p=>Array.isArray(p)&&p.every(t=>UNIT_KEYS.includes(t)))&&Array.isArray(d.steps)&&d.steps.length<=20&&d.steps.every(x=>Array.isArray(x)&&(x[0]==='ban'||x[0]==='pick')&&[0,1,2,3].includes(x[1]))&&d.i>=0; }catch(e){ return false; }
+}
+function n4TakeSeat(msg){ if([1,2,3].includes(msg.seat)) NET.me4=msg.seat; if(Array.isArray(msg.names)) NET.names4=msg.names.slice(0,4).map(v=>cleanName(v)||'AI'); }
+// 참가자: 방장이 보낸 것
+function n4GuestData(msg){
+  if(msg.t==='l4'){ n4TakeSeat(msg); if(netLive()) render(); else if(!S||document.querySelector('#overlay .setup.net')) showSetup(); return; }
+  if(msg.t==='d4'&&n4ValidDraft(msg.draft)){
+    n4TakeSeat(msg); draft=Object.assign(msg.draft,{n4:true}); FIRST=[0,1,2,3].includes(msg.first)?msg.first:0; NET.phase='draft';
+    INTRO_ID++; document.getElementById('overlay').onclick=null; document.getElementById('overlay').style.display='flex'; renderDraft(); return;
+  }
+  if(msg.t!=='s4') return;
+  setBoard(4);
+  if(!n4ValidState(msg.S)) return;
+  n4TakeSeat(msg);
+  const fresh=msg.gid!==NET.gid;
+  S=msg.S; NET.gid=msg.gid; NET.phase='game'; LEVEL='pvp'; REC=null; UNDO=[]; draft=null;
+  LOG.length=0; for(const l of (Array.isArray(msg.log)?msg.log:[]).slice(-NET_LOG_MAX)) LOG.push(String(l));
+  if(fresh){ document.getElementById('overlay').style.display='none'; INTRO_ID++; }
+  const opening=fresh&&S.round===1&&!S.units.length&&S.winner==null;
+  lastPath=(Array.isArray(msg.path)?msg.path:[]).slice(0,6).filter(h=>HEXES.includes(h)); lastSegs=lastPath.length?[lastPath]:[];
+  busy=false; ui={coin:null,prefix:[]};
+  if(S.cur===0&&S.winner==null){ const pd=S.pq[0], want=pd&&pd.type==='forced'?pd.coin:pd&&pd.type==='man'?'__fu':null; if(want){ ui.coin=want; autoSelect(); } }
+  render();
+  if(opening) showIntro();
+}
+// 대기실: 자리 배치
+function n4LobbyHtml(){
+  n4Prune();
+  const host=NET.role==='host', me=host?0:NET.me4, names=host?n4NamesAbs():(NET.names4||[]);
+  const row=rel=>{ const abs=(rel+me)%4, nick=names[abs]||'AI', ai=nick==='AI';
+    return `<li class="room"><span class="rn" style="color:${ownCol(rel)}">${rel===0?'나':N4_LABEL[rel]}</span><span class="rw">${rel===0?esc(NET.name):esc(nick)}${abs===0?' · 방장':''}</span><span class="rs">${ai?'AI가 둠':'사람'}</span></li>`; };
+  const n=names.filter(v=>v&&v!=='AI').length;
+  const list=`<p class="meta" style="margin-bottom:4px"><b>우리 팀</b></p><ul class="rooms">${row(0)}${row(2)}</ul><p class="meta" style="margin:8px 0 4px"><b>상대 팀</b></p><ul class="rooms">${row(1)}${row(3)}</ul>`;
+  if(!host) return `<p><b style="color:var(--me)">방 ${NET.slot}(2대2)에 들어왔어요.</b></p>${list}<p class="meta">방장이 게임을 시작하기를 기다리는 중… 빈자리는 AI가 둡니다.</p>`;
+  const link=netLink(), friends=[1,2,3].filter(x=>NET.g4[x]).length;
+  return `<p class="netcode">방 ${NET.slot} · 2대2</p>${list}
+    <p class="meta">친구가 들어오는 순서대로 동료 → 적 A → 적 B 자리에 앉습니다. 지금 사람 ${n}명${friends===1?' · 듀오(친구와 한 팀)':friends===3?' · 4인 대결':''}. 빈자리는 AI(어려움)가 둡니다.</p>
+    <div class="bar"><button class="pri" onclick="startRandom()">랜덤 배정으로 시작</button><button onclick="startDraft()">드래프트로 시작</button>${friends?`<button onclick="n4Rotate()">자리 돌리기</button>`:''}${link?`<button onclick="netCopy('${link}')">초대 링크 복사</button>`:''}</div>
+    <p class="meta" id="netMsg"></p>`;
+}
+
 // 받은 데이터는 믿지 않고 형식을 확인한다 (화면에 그대로 넣는 값이 있어서)
 const isType=t=>t==='royal'||UNIT_KEYS.includes(t);
 function netValidState(m){
@@ -1707,8 +2010,9 @@ function netOnData(msg){
     }
     return;
   }
-  if(msg.t==='welcome'){ NET.on=true; NET.linked=true; NET.stale=false; NET.seen=Date.now(); NET.err=''; NET.oppName=cleanName(msg.name); netNames(true); if(!S) showSetup(); else renderStatus(); return; }
+  if(msg.t==='welcome'){ NET.kind=msg.kind==='2v2'?'2v2':'1v1'; NET.on=true; NET.linked=true; NET.stale=false; NET.seen=Date.now(); NET.err=''; NET.oppName=cleanName(msg.name); netNames(true); if(!S) showSetup(); else renderStatus(); return; }
   if(msg.t==='full') return netFail({type:'full'});
+  if(n4On()) return n4GuestData(msg);
   if(msg.t==='rematch'){ NET.rm.opp=true; return netRematchCheck(); }
   if(msg.clock) netClockTake(msg.clock);
   if(msg.t==='clock'){ if(msg.bank===0||msg.bank===1) toast(`${msg.bank===0?'나':'상대'}: 타임 뱅크 사용 (+${NET_BANK_SEC}초)`,msg.bank); return renderClock(); }
@@ -1767,7 +2071,8 @@ const relayPub=(m,tp,o)=>{ try{ m.publish(tp,JSON.stringify(o)); }catch(e){} };
 function relayConn(m,tx,rx){
   const c={open:true,relay:true,h:{},on(e,f){ c.h[e]=f; return c; },
     send(o){ if(c.open) relayPub(m,tx,o); },
-    close(){ if(!c.open) return; relayPub(m,tx,{t:'bye'}); c.open=false; if(m.wcOn[rx]===got) delete m.wcOn[rx]; } };
+    close(){ if(!c.open) return; relayPub(m,tx,{t:'bye'}); c.open=false; if(m.wcOn[rx]===got) delete m.wcOn[rx]; },
+    drop(){ c.open=false; if(m.wcOn[rx]===got) delete m.wcOn[rx]; } };   // 같은 상대의 새 연결로 바뀔 때: 나간다는 신호 없이 조용히 닫음
   const got=d=>{ if(!c.open) return;
     if(d.t==='bye'){ c.open=false; if(m.wcOn[rx]===got) delete m.wcOn[rx]; if(c.h.close) c.h.close(); return; }
     if(c.h.data) c.h.data(d); };
@@ -1779,7 +2084,7 @@ function relayHost(slot){
     relayOpen(m=>{ relaySub(m,relayRoom(slot)+'req',d=>{
       const cid=relayCid(d.cid); if(!cid) return;
       const base=relayRoom(slot)+'c/'+cid;
-      if(d.t==='probe'){ relayPub(m,base+'/h',{t:'info',name:NET.name,busy:NET.linked||NET.phase!=='idle'}); return; }
+      if(d.t==='probe'){ const n=1+[1,2,3].filter(x=>NET.g4[x]).length, k2=NET.kind==='2v2'; relayPub(m,base+'/h',{t:'info',name:NET.name,kind:NET.kind,n,busy:k2?(n>=4||NET.phase!=='idle'):(NET.linked||NET.phase!=='idle')}); return; }
       if(d.t!=='join') return;
       const c=relayConn(m,base+'/h',base+'/g'); netIncoming(c); c.h.data(d);
     }); }); }).catch(()=>{});
@@ -1801,7 +2106,7 @@ function relayList(){
   relayLoad().then(()=>{ if(!NET.listing) return;
     relayOpen(m=>{ const cid=netClientId();
       for(let n=1;n<=NET_SLOTS;n++){
-        relaySub(m,relayRoom(n)+'c/'+cid+'/h',d=>{ if(d.t==='info'&&NET.listing&&NET.probe){ NET.probe[n]={name:cleanName(d.name)||'이름 없음',busy:!!d.busy}; renderRooms(); } });
+        relaySub(m,relayRoom(n)+'c/'+cid+'/h',d=>{ if(d.t==='info'&&NET.listing&&NET.probe){ NET.probe[n]={name:cleanName(d.name)||'이름 없음',busy:!!d.busy,kind:d.kind==='2v2'?'2v2':'1v1',n:+d.n||0}; renderRooms(); } });
         relayPub(m,relayRoom(n)+'req',{t:'probe',cid});
       } }); }).catch(()=>{});
 }
@@ -1818,7 +2123,7 @@ function netReset(){
   clearTimeout(NET.relayTimer);
   try{ if(NET.conn) NET.conn.close(); }catch(e){} try{ if(NET.peer) NET.peer.destroy(); }catch(e){}
   { const m=NET.relay; if(m) setTimeout(()=>{ try{ m.end(true); }catch(e){} },300); }   // 나간다는 신호가 나갈 틈을 준 뒤 닫음
-  Object.assign(NET,{relay:null,on:false,role:null,me:0,peer:null,conn:null,slot:0,ready:false,linked:false,phase:'idle',gid:null,listing:false,guestId:null,oppName:'',clk:null,rm:{me:false,opp:false},stale:false,seen:0,lostAt:0,why:''});
+  Object.assign(NET,{kind:'1v1',g4:{},me4:0,names4:null,relay:null,on:false,role:null,me:0,peer:null,conn:null,slot:0,ready:false,linked:false,phase:'idle',gid:null,listing:false,guestId:null,oppName:'',clk:null,rm:{me:false,opp:false},stale:false,seen:0,lostAt:0,why:''});
   PEND=null; GP=null; CLK=null;
   netNames(false);
 }
@@ -1842,7 +2147,7 @@ function netClose(){ netReset(); NET.err=''; NET.rooms=null; S=null; draft=null;
 function netFail(e){
   const t=e&&e.type;
   if(t==='peer-unavailable'&&NET.listing){ const n=slotOf(e.message); if(n&&NET.probe&&!NET.probe[n]) { NET.probe[n]=null; renderRooms(); } return; }   // 목록 확인 중: 그 자리에 방이 없음
-  if(t==='unavailable-id'&&NET.role==='host') return netHost(NET.slot+1);
+  if(t==='unavailable-id'&&NET.role==='host') return netHost(NET.slot+1,NET.kind);
   if(NET.listing&&t!=='lib') return;                                                          // 직접 연결 쪽이 막혀도 중계 쪽 목록은 계속 받음
   if(NET.role==='guest'&&!NET.linked&&NET.phase==='idle'&&t!=='peer-unavailable'&&t!=='full'&&t!=='lib'){ clearTimeout(NET.relayTimer); return relayJoin(NET.slot,NET.name); }   // 직접 연결 쪽이 막힘 → 바로 중계로                    // 그 자리는 이미 다른 방 → 다음 자리
   const msg=t==='peer-unavailable'?'그 방이 없어졌어요. 목록을 새로고침해 주세요.'
@@ -1869,7 +2174,7 @@ function netList(){
       for(let n=1;n<=NET_SLOTS;n++){
         const c=g.connect(slotId(n),{reliable:true});
         c.on('open',()=>{ try{ c.send({t:'probe'}); }catch(e){} });
-        c.on('data',d=>{ if(d&&d.t==='info'&&NET.probe){ NET.probe[n]={name:cleanName(d.name)||'이름 없음',busy:!!d.busy}; renderRooms(); } try{ c.close(); }catch(e){} });
+        c.on('data',d=>{ if(d&&d.t==='info'&&NET.probe){ NET.probe[n]={name:cleanName(d.name)||'이름 없음',busy:!!d.busy,kind:d.kind==='2v2'?'2v2':'1v1',n:+d.n||0}; renderRooms(); } try{ c.close(); }catch(e){} });
       }
     }); }).catch(netFail);
   NET.listTimer=setTimeout(netListDone,NET_LIST_MS);
@@ -1884,35 +2189,40 @@ function renderRooms(){
   const el=document.getElementById('roomList'); if(!el) return;
   const found=NET.listing?Object.keys(NET.probe||{}).filter(n=>NET.probe[n]).map(n=>Object.assign({n:+n},NET.probe[n])):(NET.rooms||[]);
   const rows=found.sort((a,b)=>a.n-b.n).map(r=>`<li class="room ${r.busy?'busy':''}"><span class="rn">방 ${r.n}</span><span class="rw">${esc(r.name)}</span>
-     <span class="rs">${r.busy?'대결 중':'상대를 기다리는 중'}</span>${r.busy?'':`<button class="pri" onclick="netJoin(${r.n})">들어가기</button>`}</li>`).join('');
+     <span class="rs">${r.kind==='2v2'?`2대2 · ${r.n||1}/4명 · `:''}${r.busy?(r.kind==='2v2'&&r.n>=4?'가득 참':'대결 중'):r.kind==='2v2'?'모집 중':'상대를 기다리는 중'}</span>${r.busy?'':`<button class="pri" onclick="netJoin(${r.n})">들어가기</button>`}</li>`).join('');
   el.innerHTML=(rows?`<ul class="rooms">${rows}</ul>`:'')
     +`<p class="meta" style="margin:6px 0 0">${NET.listing?'방을 찾는 중…':NET.rooms?(found.length?'':'지금 열려 있는 방이 없어요. 방을 만들어 상대를 기다려 보세요.'):'방 목록을 불러오지 않았어요.'}</p>`;
 }
-function netHost(n){
-  const slot=n||1, name=n?NET.name:netMyName();
+function netHost(n,kind){
+  const slot=n||1, name=n?NET.name:netMyName(), k=kind||NET.kind;
   if(slot>NET_SLOTS) return netFail({type:'noslot'});
-  netReset(); NET.err=''; NET.rooms=null; NET.role='host'; NET.me=0; NET.slot=slot; NET.name=name;
+  netReset(); NET.err=''; NET.rooms=null; NET.role='host'; NET.me=0; NET.slot=slot; NET.name=name; NET.kind=k==='2v2'?'2v2':'1v1';
   showSetup();
   netLoadLib().then(()=>{ if(NET.role!=='host'||NET.slot!==slot) return;
-    netPeer(slotId(slot),g=>{ NET.ready=true; g.on('connection',netIncoming); showSetup(); relayHost(slot); }); }).catch(netFail);
+    netPeer(slotId(slot),g=>{ NET.ready=true; if(NET.kind==='2v2'){ NET.on=true; NET.linked=true; netNames(true); } g.on('connection',netIncoming); showSetup(); relayHost(slot); }); }).catch(netFail);
 }
 // 방장: 들어온 연결의 첫 메시지로 "목록 확인"인지 "참가"인지 가림
 function netIncoming(c){
   c.on('data',d=>{
     if(c===NET.conn) return netOnData(d);
     if(!d||typeof d.t!=='string') return;
+    if(NET.kind==='2v2'){ const seat=n4SeatOf(c); if(seat) return n4HostData(seat,d);
+      if(d.t==='probe'){ const n=1+[1,2,3].filter(x=>NET.g4[x]).length; try{ c.send({t:'info',name:NET.name,kind:'2v2',n,busy:n>=4||NET.phase!=='idle'}); }catch(e){} return; }
+      if(d.t==='join') n4Join(c,d);
+      return; }
     if(d.t==='probe'){ try{ c.send({t:'info',name:NET.name,busy:NET.linked||NET.phase!=='idle'}); }catch(e){} return; }
     if(d.t!=='join') return;
     const id=String(d.id||'').slice(0,24), back=NET.guestId&&id===NET.guestId;
     if((NET.linked||NET.phase!=='idle')&&!back){ try{ c.send({t:'full'}); }catch(e){} return; }   // 이미 상대가 있음(끊겼던 그 상대만 다시 받음)
     const old=NET.conn; NET.conn=c; NET.guestId=id; NET.oppName=cleanName(d.name);
-    if(old&&old!==c){ try{ old.close(); }catch(e){} }
+    if(old&&old!==c){ try{ old.relay&&c.relay?old.drop():old.close(); }catch(e){} }
     NET.on=true; NET.linked=true; NET.stale=false; NET.seen=Date.now(); NET.err=''; netNames(true);
     netSend({t:'welcome',name:NET.name});
     if(NET.phase==='game'&&S){ netResync(); render(); } else if(NET.phase==='draft'&&draft) netDraftSync(); else showSetup();
     toast(`${NET.oppName||'상대'}님이 들어왔어요`);
   });
-  c.on('close',()=>{ if(NET.conn!==c) return; NET.linked=false; toast('상대와 연결이 끊겼어요'); renderStatus(); if(NET.phase==='idle') showSetup(); else render(); });
+  c.on('close',()=>{ if(NET.kind==='2v2'){ const seat=n4SeatOf(c); if(seat) n4Gone(seat,true); return; }
+    if(NET.conn!==c) return; NET.linked=false; toast('상대와 연결이 끊겼어요'); renderStatus(); if(NET.phase==='idle') showSetup(); else render(); });
   c.on('error',()=>{ if(NET.conn===c){ NET.err='연결에 문제가 생겼어요.'; renderStatus(); } });
 }
 function netJoin(n){
@@ -1940,7 +2250,8 @@ function showNetSetup(ov){
   const quit=`${back}<button class="ghost leave${armed?' arm':''}" onclick="netLeave()">${armed?'한 번 더 누르면 나갑니다':live?'대결에서 나가기':'온라인 끝내기'}</button>`;
   const opp=esc(NET.oppName||'상대');
   let body;
-  if(NET.role==='host'){
+  if(NET.kind==='2v2'&&(NET.role==='host'?NET.ready:NET.linked)) body=n4LobbyHtml();
+  else if(NET.role==='host'){
     if(!NET.ready) body=`<p>방을 만드는 중…</p>`;
     else if(!NET.linked){ const link=netLink();
       body=`<p class="netcode">방 ${NET.slot}</p>
@@ -1956,8 +2267,8 @@ function showNetSetup(ov){
     body=!NET.linked?`<p>방 ${NET.slot}에 연결하는 중…</p><div class="bar"><button onclick="netJoin(${NET.slot})">다시 연결</button></div>`
       :`<p><b style="color:var(--me)">방 ${NET.slot}(${opp}님의 방)에 들어왔어요.</b></p><p class="meta">방장이 게임을 시작하기를 기다리는 중…</p>`;
   }
-  if(live) body=`<p><b>대결이 진행 중이에요.</b></p><p class="meta">나가면 상대는 1분 뒤 승리로 처리됩니다. 계속하려면 돌아가기를 누르세요.</p>${NET.phase==='game'&&S&&S.winner==null?`<div class="bar"><button class="resign${Date.now()<RESIGN_ARM?' arm':''}" onclick="netResign()" ${canResign()&&!busy?'':'disabled'}>${Date.now()<RESIGN_ARM?'한 번 더 누르면 기권':S.round<RESIGN_MIN_ROUND?`🏳 기권 (${RESIGN_MIN_ROUND}라운드부터)`:'🏳 기권'}</button></div>`:''}`;   // 진행 중에는 새로 시작하는 버튼을 보이지 않음
-  ov.innerHTML=`<div class="box setup net" style="max-width:520px"><div class="nethead">👥 온라인 1대1 · 방 ${NET.slot} ${NET.role==='host'?'· 방장':'· 참가자'}</div>${err}${body}<div class="bar" style="margin-top:14px">${quit}</div></div>`;
+  if(live) body=`<p><b>대결이 진행 중이에요.</b></p><p class="meta">${n4On()?(NET.role==='host'?'방장이 나가면 방이 닫혀 대결이 끝납니다.':'나가면 내 자리는 AI가 대신 둡니다.'):'나가면 상대는 1분 뒤 승리로 처리됩니다.'} 계속하려면 돌아가기를 누르세요.</p>${!n4On()&&NET.phase==='game'&&S&&S.winner==null?`<div class="bar"><button class="resign${Date.now()<RESIGN_ARM?' arm':''}" onclick="netResign()" ${canResign()&&!busy?'':'disabled'}>${Date.now()<RESIGN_ARM?'한 번 더 누르면 기권':S.round<RESIGN_MIN_ROUND?`🏳 기권 (${RESIGN_MIN_ROUND}라운드부터)`:'🏳 기권'}</button></div>`:''}`;   // 진행 중에는 새로 시작하는 버튼을 보이지 않음
+  ov.innerHTML=`<div class="box setup net" style="max-width:520px"><div class="nethead">👥 온라인 ${NET.kind==='2v2'?'2대2':'1대1'} · 방 ${NET.slot} ${NET.role==='host'?'· 방장':'· 참가자'}</div>${err}${body}<div class="bar" style="margin-top:14px">${quit}</div></div>`;
 }
 
 // ---- 온라인: 착수(확정)·실행취소·제한 시간·타임 뱅크·재대결 ----
@@ -2114,12 +2425,14 @@ const endWhyText=()=>!NET.on?'':NET.why==='resign'?(S.winner===0?'상대가 기�
 // 탭을 닫거나 통신이 죽어도 연결 종료 신호가 바로 오지 않으므로, 서로 주기적으로 신호를 보내 끊김을 알아챔
 const NET_PING_MS=2000, NET_STALE_MS=8000;
 function netPulse(){
+  n4Pulse();
   if(!NET.on||!NET.conn) return;
   const now=Date.now();
   if(now-(NET.pinged||0)>=NET_PING_MS){ NET.pinged=now; netSend({t:'ping'}); }
   if(NET.linked&&NET.seen&&now-NET.seen>NET_STALE_MS){ NET.linked=false; NET.stale=true; toast('상대와 연결이 끊겼어요'); if(S) render(); }
 }
 function netLeftTick(){
+  if(n4On()) return;   // 2대2 방은 끊긴 자리를 AI가 대신 두므로 몰수 처리가 없음
   const live=NET.on&&NET.phase==='game'&&S&&S.winner==null;
   if(!live||NET.linked){ NET.lostAt=0; return; }
   if(!NET.lostAt){ NET.lostAt=Date.now(); return; }
