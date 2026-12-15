@@ -1215,8 +1215,9 @@ function showIntro(){
   if(!S) return;
   const ov=document.getElementById('overlay'), id=++INTRO_ID;
   const row=(pl,name,col)=>`<div class="introrow"><b style="color:var(${col})">${name}${S.init===pl?' · 👑 선공':''}</b><div class="introcoins">${S.p[pl].types.map(t=>`<div class="ic">${coinSVG(t,58)}<small>${U[t].n}</small></div>`).join('')}</div></div>`;
-  ov.innerHTML=`<div class="box intro" onclick="hideIntro(${id})">${is4()?row(1,dname(1),'--ai')+row(3,dname(3),'--ai'):row(1,OPPN(),'--ai')}<div class="vs">VS</div>${row(0,'나','--me')}${is4()?row(2,dname(2),'--me'):''}<p class="meta" style="text-align:center;margin:10px 0 0">화면을 누르면 바로 시작</p></div>`;
-  ov.style.display='flex'; ov.onclick=()=>hideIntro(id);
+  ov.innerHTML=`<div class="box intro">${is4()?row(1,dname(1),'--ai')+row(3,dname(3),'--ai'):row(1,OPPN(),'--ai')}<div class="vs">VS</div>${row(0,'나','--me')}${is4()?row(2,dname(2),'--me'):''}<p class="meta" style="text-align:center;margin:10px 0 0">화면을 누르면 바로 시작</p></div>`;
+  ov.style.display='flex'; ov.onclick=null;
+  setTimeout(()=>{ if(id===INTRO_ID) ov.onclick=()=>hideIntro(id); },0);   // 시작 버튼을 누른 그 클릭이 여기까지 올라와 소개 화면을 바로 닫지 않도록, 다음 순간부터 누르면 닫힘
   setTimeout(()=>hideIntro(id),INTRO_MS);
 }
 function hideIntro(id){ const ov=document.getElementById('overlay'); if(id!==INTRO_ID) return; INTRO_ID++; ov.onclick=null; ov.style.display='none'; }
