@@ -202,7 +202,7 @@ details{font-size:13px;line-height:1.6}
   header button{white-space:nowrap}
   main{padding:6px max(6px,env(safe-area-inset-right)) 6px max(6px,env(safe-area-inset-left));gap:8px}
   #boardWrap{flex:1 1 100%;max-width:none;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;padding:4px}
-  .bwrap{grid-column:1;grid-row:1;width:calc((100vh - 62px)*.916);width:calc((100dvh - 62px)*.916)}
+  .bwrap{grid-column:1;grid-row:1;width:calc((100vh - 62px)*var(--bratio,.916));width:calc((100dvh - 62px)*var(--bratio,.916))}
   #handBar{grid-column:2;grid-row:1;height:calc(100vh - 62px);height:calc(100dvh - 62px);grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr)}
   .coin svg{width:54px;height:54px}
   .hside{grid-column:1/-1;height:100%}
@@ -1212,16 +1212,18 @@ const ICON2={
 const COL={knight:'#1A8FA3',footman:'#1B8A72',swordsman:'#2F4B70',cavalry:'#B4752F',lightcav:'#5F9A45',lancer:'#B4472F',
  archer:'#2E9470',crossbow:'#7E4544',scout:'#1479A6',mercenary:'#9A3524',pikeman:'#ADA54E',berserker:'#2F8F45',
  priest:'#6B4A52',royalguard:'#C4625C',ensign:'#8FA83E',marshall:'#B5522E',royal:'#b8962e'};
-// 칩 모양 코인: 가장자리 줄무늬 + 안쪽 원판 + 아이콘 (+이름)
+// 코인: 두툼한 테두리(어두운 가장자리 + 밝은 안쪽 선)와 큰 그림으로 실물 칩 느낌을 냄. 그림은 자체 제작 실루엣.
+const shade=(hex,k)=>{ const n=parseInt(hex.slice(1),16), f=v=>Math.max(0,Math.min(255,Math.round(k<0?v*(1+k):v+(255-v)*k))); return '#'+[n>>16&255,n>>8&255,n&255].map(v=>f(v).toString(16).padStart(2,'0')).join(''); };
+const COIN_RIM={}, COIN_LIT={};
 function coinG(t,x,y,r,oc,label){
-  const base=COL[t], inner=r*0.7, C=2*Math.PI*r*0.85, d=C/16;
-  const icS=label?inner*1.32:inner*1.55, icY=label?y-r*0.14:y;
-  let g=`<circle cx="${x}" cy="${y}" r="${r}" fill="${base}" stroke="${oc||'rgba(0,0,0,.35)'}" stroke-width="${oc?r*0.16:1.2}"/>`
-   +`<circle cx="${x}" cy="${y}" r="${r*0.85}" fill="none" stroke="rgba(255,248,230,.9)" stroke-width="${r*0.14}" stroke-dasharray="${d.toFixed(2)} ${d.toFixed(2)}"/>`
-   +`<circle cx="${x}" cy="${y}" r="${inner}" fill="${base}" stroke="rgba(0,0,0,.28)" stroke-width="1"/>`
-   +`<ellipse cx="${x}" cy="${y-inner*0.45}" rx="${inner*0.75}" ry="${inner*0.35}" fill="#fff" opacity=".12"/>`
-   +`<g transform="translate(${x-icS/2},${icY-icS/2}) scale(${icS/48})">${ICON2[t]('#fff6e0',base)}</g>`;
-  if(label) g+=`<text x="${x}" y="${y+r*0.56}" text-anchor="middle" font-size="${r*(label.length>2?0.34:0.4)}" font-weight="800" fill="#fff6e0">${label}</text>`;
+  const base=COL[t], rim=COIN_RIM[t]||(COIN_RIM[t]=shade(base,-0.38)), lit=COIN_LIT[t]||(COIN_LIT[t]=shade(base,0.16));
+  const big=r>=13, face=r*0.86, icS=label?r*1.02:r*1.3, icY=label?y-r*0.15:y;
+  let g=`<circle cx="${x}" cy="${y}" r="${r}" fill="${rim}" stroke="${oc||'rgba(0,0,0,.4)'}" stroke-width="${oc?r*0.16:big?1.2:0.8}"/>`
+   +`<circle cx="${x}" cy="${y}" r="${face}" fill="${base}"/>`;
+  if(big) g+=`<path d="M${x-face*0.86} ${y-face*0.5}A${face} ${face} 0 0 1 ${x+face*0.86} ${y-face*0.5}A${face*1.5} ${face*1.5} 0 0 0 ${x-face*0.86} ${y-face*0.5}Z" fill="${lit}" opacity=".75"/>`   // 위쪽 빛
+   +`<circle cx="${x}" cy="${y}" r="${r*0.76}" fill="none" stroke="#fff6e0" stroke-opacity=".5" stroke-width="${Math.max(0.8,r*0.035)}"/>`;
+  g+=`<g transform="translate(${x-icS/2},${icY-icS/2}) scale(${icS/48})">${ICON2[t]('#fff8e6',base)}</g>`;
+  if(label) g+=`<text x="${x}" y="${y+r*0.6}" text-anchor="middle" font-size="${r*(label.length>2?0.3:0.36)}" font-weight="800" fill="#fff8e6">${label}</text>`;
   return g;
 }
 const coinSVG=(t,px,oc,label)=>`<svg viewBox="0 0 100 100" width="${px}" height="${px}" style="display:block">${coinG(t,50,50,label?47:46,oc,label)}</svg>`;
@@ -1233,11 +1235,17 @@ const SZ=34, SQ3=Math.sqrt(3);
 const COMPACT_MQ=matchMedia('(max-width:560px), (max-height:520px)');
 let CMP=COMPACT_MQ.matches;
 const VIEWBOX={wide:'-300 -240 600 480',compact:'-196 -214 392 428'};
+const BAND=32;   // 1대1: 판 위(상대)·아래(나)에 공급처를 보여 주는 띠의 높이
 // 2대2(4인)는 양옆 날개 칸까지 쓰므로 좁은 화면에서도 넓은 판으로 그림
 let BOOTED=false;   // 아래쪽 변수(S 등)가 만들어지기 전(페이지를 읽는 중)에는 false
 const is4=()=>BOOTED&&!!S&&S.p.length===4;
 const cmpView=()=>CMP&&!is4();
-function applyViewBox(){ const v=cmpView()?VIEWBOX.compact:VIEWBOX.wide; for(const id of ['board','fx']){ const el=document.getElementById(id); if(el.getAttribute('viewBox')!==v) el.setAttribute('viewBox',v); } }
+// 2대2: 띠 하나에 두 사람씩. 넓은 판이라 휴대폰에서는 더 크게 그리고, 이름 줄을 코인 위에 둠
+const BAND4_NAME=17, band4K=()=>CMP?1.5:1.1, bandFull=()=>is4()?BAND4_NAME+BAND*band4K():BAND;
+const BAND_PAD=8, bandH=()=>bandFull()-(cmpView()?0:BAND_PAD);   // 넓은 판은 나무 테두리(12)와 띠를 겹쳐 높이를 아낌
+function viewBoxNow(){ const [x,y,w,h]=(cmpView()?VIEWBOX.compact:VIEWBOX.wide).split(' ').map(Number), b=bandH(); return [x,y-b,w,h+2*b]; }
+function applyViewBox(){ const a=viewBoxNow(), v=a.join(' '); for(const id of ['board','fx']){ const el=document.getElementById(id); if(el.getAttribute('viewBox')!==v) el.setAttribute('viewBox',v); }
+  const bw=document.querySelector('.bwrap'); if(bw) bw.style.setProperty('--bratio',(a[2]/a[3]).toFixed(3)); }
 COMPACT_MQ.addEventListener('change',e=>{ CMP=e.matches; applyViewBox(); render(); });
 applyViewBox();
 // 세로가 짧은 휴대폰에서는 머리글이 한 줄이라 상태 문구를 줄여 씀
@@ -1866,8 +1874,9 @@ function renderBoard(){
   const tg=targets(), sel=new Set(tg.keys());
   const chosen=new Set(ui.prefix), last=new Set(lastPath);
   const CMP=cmpView();
-  let g=CMP?`<rect x="-196" y="-214" width="392" height="428" rx="14" fill="#a8743f"/>`
-    :`<rect x="-292" y="-232" width="584" height="464" rx="18" fill="#8a5a32"/><rect x="-280" y="-220" width="560" height="440" rx="12" fill="#a8743f"/>`;
+  const B=bandH();
+  let g=CMP?`<rect x="-196" y="${-214-B}" width="392" height="${428+2*B}" rx="14" fill="#8a5a32"/><rect x="-196" y="-214" width="392" height="428" fill="#a8743f"/>`
+    :`<rect x="-292" y="${-232-B}" width="584" height="${464+2*B}" rx="18" fill="#8a5a32"/><rect x="-280" y="-220" width="560" height="440" rx="12" fill="#a8743f"/>`;
   if(!CMP&&!is4()) for(const h of OUTER){const [x,y]=px(h); g+=`<polygon points="${hexPts(x,y,SZ-1)}" fill="#d98a6c" stroke="#c4775a" opacity=".55"/>`;}
   for(const h of HEXES){
     const [x,y]=px(h); let fill='#f7f1e3';
@@ -1898,13 +1907,52 @@ function renderBoard(){
     g+=`<circle cx="${x}" cy="${y}" r="${SZ*0.82}" fill="none" stroke="#f2b705" stroke-width="4" pointer-events="none"/>`;
     if(c.length){ const lab=[...new Set(c.map(a=>a.kind==='control'?'점령':a.kind==='bolster'?'증원':hexTag(a,c[0].path.length-1)||'확정'))].join('·')+' (한 번 더)'; const w=lab.length*10+8;
       g+=`<g pointer-events="none"><rect x="${x-w/2}" y="${y+SZ*0.66}" width="${w}" height="15" rx="7" fill="#2e7d4f"/><text x="${x}" y="${y+SZ*0.66+11.5}" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">${lab}</text></g>`; } }
-  svg.innerHTML=g+lastG()+(is4()?bagG(1)+bagG(3)+bagG(2)+bagG(0):pileG(1)+bagG(1)+bagG(0)+pileG(0));
+  svg.innerHTML=g+lastG()+(is4()?supG4(1)+supG4(3)+supG4(0)+supG4(2)+[1,3,2,0].map(pl=>bagG(pl)+discG4(pl)).join(''):supG(1)+supG(0)+pileG(1)+bagG(1)+bagG(0)+pileG(0));
+}
+// 제거된 코인 수 표(공개 정보): 코인 오른쪽 아래의 작은 정사각형에 숫자, 위쪽 변에 해골이 걸침. 0이면 흐리게, 1 이상이면 붉게
+const DEAD_SZ=11.5, DEAD_SKULL=0.76;   // 네모 한 변, 해골 배율(원본 8×8.6)
+function deadTagG(x,y,n){
+  const bg=n?'#9a2618':'#3a2c20', fg=n?'#fff':'#e8dcc8', k=DEAD_SKULL;
+  return `<g opacity="${n?1:.5}"><rect x="${x}" y="${y}" width="${DEAD_SZ}" height="${DEAD_SZ}" rx="3" fill="${bg}" stroke="${n?'#fff':'#cdbfa8'}" stroke-width="${n?1.1:0.8}"/>`
+    +`<g transform="translate(${x+DEAD_SZ/2-4*k},${y-4.9*k}) scale(${k})"><path d="M4 0A3.8 3.8 0 0 1 6.1 6.8V8.6H1.9V6.8A3.8 3.8 0 0 1 4 0Z" fill="${fg}" stroke="${bg}" stroke-width="1.8" paint-order="stroke" stroke-linejoin="round"/><circle cx="2.6" cy="4" r="1.05" fill="${bg}"/><circle cx="5.4" cy="4" r="1.05" fill="${bg}"/><path d="M4 6.8V8.6" stroke="${bg}" stroke-width=".7"/></g>`
+    +`<text x="${x+DEAD_SZ/2}" y="${y+DEAD_SZ-1.3}" text-anchor="middle" font-size="8.8" font-weight="800" fill="${fg}">${n}</text></g>`;
+}
+// 공급처 띠: 군사마다 코인 + 남은 공급 수(0이면 흐리게) + 이름, 오른쪽에 제거된 코인 수. 위 = 상대, 아래 = 나
+const SUP_R=13, SUP_STEP=52;
+const deadSum=pl=>S.p[pl].types.reduce((a,t)=>a+((S.dead[pl]||{})[t]||0),0);
+// 군사 코인 줄(가운데 x=0): 코인 + 공급 수 + 제거 수(이름은 사용자 요청으로 뺌)
+function supCoinsG(pl,y){
+  const P=S.p[pl], oc=ownCol(pl), cap=CAPCOL(pl), ts=P.types, x0=-(ts.length-1)*SUP_STEP/2;
+  return ts.map((t,i)=>{ const x=x0+i*SUP_STEP, n=P.supply[t]||0, cy=y-1, dd=(S.dead[pl]||{})[t]||0, bx=x+SUP_R*0.9, by=cy-SUP_R*0.5;
+    return `<g opacity="${n?1:.38}">${coinG(t,x,cy,SUP_R,null,null)}</g>`
+      +`<circle cx="${bx}" cy="${by}" r="7" fill="${n?'#fff':'#d8cdbd'}" stroke="${oc}" stroke-width="1.6"/><text x="${bx}" y="${by+3.6}" text-anchor="middle" font-size="10" font-weight="800" fill="${oc}">${n}</text>`
+      +deadTagG(x+SUP_R*0.62,cy+SUP_R*0.3,dd); }).join('');
+}
+// 2대2 공급처 띠: 주머니 자리와 같은 쪽(왼아래 나, 오른아래 동료, 위 상대 둘)의 반쪽에 이름 줄 + 코인 줄
+const BAND4_HALF=292;
+function supG4(pl){
+  const [sx,sy]=SEAT4[pl], B=bandFull(), top=sy<0?-232+BAND_PAD-B:232-BAND_PAD, xc=sx*BAND4_HALF/2, cap=CAPCOL(pl), dead=deadSum(pl);
+  const k=Math.min(band4K(),(BAND4_HALF-12)/(S.p[pl].types.length*SUP_STEP)), fs=CMP?15:12, nm=dname(pl), name=nm.length>11?nm.slice(0,10)+'…':nm;
+  let g=`<g pointer-events="none"><text x="${xc-BAND4_HALF/2+14}" y="${top+15}" font-size="${fs}" font-weight="800" fill="${cap}">${esc(name)}</text>`
+    +`<text x="${xc+BAND4_HALF/2-14}" y="${top+15}" text-anchor="end" font-size="${fs}" font-weight="800" fill="${cap}">제거 ${dead}${dead?' ▾':''}</text>`
+    +`<g transform="translate(${xc},${top+BAND4_NAME+(B-BAND4_NAME)/2}) scale(${k})">${supCoinsG(pl,0)}</g>`;
+  if(sx>0) g+=`<path d="M0 ${top+8}V${top+B-8}" stroke="#fff6e0" stroke-opacity=".25" stroke-width="1.2"/>`;
+  return g+`</g><rect class="pilehit" data-pl="${pl}" data-kind="dead" x="${xc-BAND4_HALF/2+2}" y="${top+2}" width="${BAND4_HALF-4}" height="${B-4}" fill="transparent" style="cursor:pointer"/>`;
+}
+function supG(pl){
+  const cmp=cmpView(), half=cmp?214:232-BAND_PAD, y=(pl===0?1:-1)*(half+BAND/2), cap=CAPCOL(pl);
+  const xl=(cmp?-196:-292)+10, xr=-xl, dead=deadSum(pl);
+  let g=`<g pointer-events="none"><text x="${xl}" y="${y-3}" font-size="10.5" font-weight="800" fill="${cap}">${pl===0?'내':'상대'}</text><text x="${xl}" y="${y+10}" font-size="10.5" font-weight="800" fill="${cap}">공급처</text>`;
+  g+=supCoinsG(pl,y);
+  g+=`<text x="${xr}" y="${y-3}" text-anchor="end" font-size="10.5" font-weight="800" fill="${cap}">제거</text><text x="${xr}" y="${y+11}" text-anchor="end" font-size="13" font-weight="800" fill="${cap}">${dead}${dead?' ▾':''}</text></g>`;
+  g+=`<rect class="pilehit" data-pl="${pl}" data-kind="dead" x="${xl-6}" y="${y-BAND/2+2}" width="${xr-xl+12}" height="${BAND-4}" fill="transparent" style="cursor:pointer"/>`;   // 띠를 누르면 제거된 코인 목록
+  return g;
 }
 // 판 귀퉁이 표시. 좌상 = 상대 버림, 우상 = 상대 주머니, 좌하 = 내 주머니, 우하 = 내 버림
 const cornerXY=(sx,sy)=>cmpView()?[sx*165,sy*168]:[sx*236,sy*174];
 // 주머니 자리: 1대1은 좌하(나)·우상(상대). 2대2는 좌하(나)·우하(동료)·좌상(적 A)·우상(적 B)
 const SEAT4=[[-1,1],[-1,-1],[1,1],[1,-1]];
-const bagXY=pl=>is4()?cornerXY(SEAT4[pl][0],SEAT4[pl][1]):cornerXY(pl===0?-1:1,pl===0?1:-1);
+const bagXY=pl=>is4()?[SEAT4[pl][0]*250,SEAT4[pl][1]*176]:cornerXY(pl===0?-1:1,pl===0?1:-1);
 const pname=pl=>is4()?dname(pl):pl===0?'내':OPPN();
 const CAPCOL=pl=>team(pl)===0?'#e3eefb':'#fde8e4';
 const PILE_R=9, PILE_SHOW=6, PILE_STEP=17, PILE_ROW_DY=12, PILE_POP_COLS=6, PILE_POP_STEP=23;   // 버림 더미 코인 크기, 앞면으로 보여 줄 최근 코인 수·간격, 전체 보기 한 줄 개수·간격
@@ -1927,7 +1975,30 @@ function pileG(pl){
   if(more>0) g+=`<rect class="pilehit" data-pl="${pl}" x="${x0-PILE_R}" y="${y+2}" width="${rowW}" height="40" fill="transparent" style="cursor:help"/>`;
   return g;
 }
+// 2대2 버린 코인: 판 모서리 빗변을 따라 대각선으로 [뒷면, 군사 3종(앞면)]. 자리는 고정, 없는 것은 점선 동그라미
+const DISC4_R=18, DISC4_X0=234, DISC4_DX=45, DISC4_Y0=105, DISC4_SLOPE=0.577;
+function discG4(pl){
+  const P=S.p[pl], [sx,sy]=SEAT4[pl], oc=ownCol(pl), cap=CAPCOL(pl), r=DISC4_R, up={}; let dn=0;
+  for(const d of P.disc) if(d.up) up[d.t]=(up[d.t]||0)+1; else dn++;
+  const types=[...new Set([...P.types,...Object.keys(up)])];   // 국왕 코인이 앞면으로 나오는 경우도 빠뜨리지 않게
+  let g=`<text x="${sx*190}" y="${sy*182+5}" text-anchor="middle" font-size="13" font-weight="800" fill="${cap}" pointer-events="none">버림 ${P.disc.length}</text>`;
+  [null,...types].forEach((t,i)=>{ const x=sx*(DISC4_X0-i*DISC4_DX), y=sy*(DISC4_Y0+i*DISC4_DX*DISC4_SLOPE), n=t?up[t]||0:dn, bx=x+r*0.8, by=y-r*0.72;
+    g+=`<g pointer-events="none">`+(n?(t?coinG(t,x,y,r,null,null):backCoinG(x,y,r,oc,null)+`<text x="${x}" y="${y+4}" text-anchor="middle" font-size="10.5" font-weight="800" fill="#fff6e0">뒷면</text>`)
+        +`<circle cx="${bx}" cy="${by}" r="8.5" fill="#fff" stroke="${oc}" stroke-width="1.6"/><text x="${bx}" y="${by+4.4}" text-anchor="middle" font-size="12" font-weight="800" fill="${oc}">${n}</text>`
+      :`<circle cx="${x}" cy="${y}" r="${r-2}" fill="none" stroke="${cap}" stroke-width="1.2" stroke-dasharray="3 3" opacity=".45"/>`)+`</g>`
+      +`<circle class="pilehit" data-pl="${pl}" cx="${x}" cy="${y}" r="${r+4}" fill="transparent" style="cursor:pointer"/>`; });
+  return g;
+}
+// 2대2 버림 목록: 앞면 코인을 버린 순서대로
+function pilePop4G(pl){
+  const D=S.p[pl].disc, up=D.filter(d=>d.up), [sx,sy]=SEAT4[pl], cols=Math.max(1,Math.min(PILE_POP_COLS,up.length)), rows=Math.max(1,Math.ceil(up.length/cols));
+  const w=Math.max(170,cols*PILE_POP_STEP+14), h=rows*PILE_POP_STEP+26, py=sy>0?-h-4:4, x0=-(cols-1)*PILE_POP_STEP/2;
+  return `<g id="pilePop" pointer-events="none" transform="translate(${sx*BAND4_HALF/2},${sy*232}) scale(${band4K()})"><rect x="${-w/2}" y="${py}" width="${w}" height="${h}" rx="8" fill="#2c2015" fill-opacity=".95" stroke="${CAPCOL(pl)}" stroke-width="1.2"/>
+    <text x="0" y="${py+14}" text-anchor="middle" font-size="10" font-weight="700" fill="#fff6e0">${esc(dname(pl))} 버림: 앞면 ${up.length} · 뒷면 ${D.length-up.length}</text>`
+    +(up.length?up.map((d,i)=>coinG(d.t,x0+(i%cols)*PILE_POP_STEP,py+20+PILE_POP_STEP/2+Math.floor(i/cols)*PILE_POP_STEP,PILE_R,null,null)).join(''):`<text x="0" y="${py+h-10}" text-anchor="middle" font-size="10" fill="#d8cdbd">앞면 없음</text>`)+'</g>';
+}
 function pilePopG(pl){
+  if(is4()) return pilePop4G(pl);
   const up=S.p[pl].disc.filter(d=>d.up), s=pl===0?1:-1, [x,y]=cornerXY(s,s), cols=Math.min(PILE_POP_COLS,up.length), rows=Math.ceil(up.length/cols);
   const w=cols*PILE_POP_STEP+14, h=rows*PILE_POP_STEP+26, vb=document.getElementById('board').viewBox.baseVal;
   const px=Math.max(vb.x+4,Math.min(vb.x+vb.width-w-4,x-w/2)), py=pl===0?y-4-h:y+44;
@@ -1936,17 +2007,28 @@ function pilePopG(pl){
   up.forEach((d,i)=>{ g+=coinG(d.t,px+7+PILE_POP_STEP/2+(i%cols)*PILE_POP_STEP,py+20+PILE_POP_STEP/2+Math.floor(i/cols)*PILE_POP_STEP,PILE_R,null,null); });
   return g+'</g>';
 }
+// 제거된 코인 목록: 군사별 코인을 개수만큼 늘어놓음
+function deadPopG(pl){
+  const P=S.p[pl], cmp=cmpView(), half=cmp?214:232, n4=is4(), down=n4?SEAT4[pl][1]>0:pl===0, xc=n4?SEAT4[pl][0]*BAND4_HALF/2:0, k=n4?band4K():1, yb=(down?1:-1)*half, D=S.dead[pl]||{}, list=[]; for(const t of P.types) for(let i=0;i<(D[t]||0);i++) list.push(t);
+  const cols=Math.max(1,Math.min(8,list.length)), rows=Math.max(1,Math.ceil(list.length/cols)), w=Math.max(150,cols*PILE_POP_STEP+14), h=rows*PILE_POP_STEP+26, px0=-w/2, py=down?-h-4:4;
+  let g=`<g id="pilePop" pointer-events="none" transform="translate(${xc},${yb}) scale(${k})"><rect x="${px0}" y="${py}" width="${w}" height="${h}" rx="8" fill="#2c2015" fill-opacity=".95" stroke="${CAPCOL(pl)}" stroke-width="1.2"/>
+    <text x="0" y="${py+14}" text-anchor="middle" font-size="10" font-weight="700" fill="#fff6e0">${n4?esc(dname(pl)):pl===0?'내':'상대'} 제거된 코인 ${list.length}개</text>`;
+  if(!list.length) g+=`<text x="0" y="${py+h-10}" text-anchor="middle" font-size="10" fill="#d8cdbd">아직 없음</text>`;
+  const rowX=-(cols-1)*PILE_POP_STEP/2;
+  list.forEach((t,i)=>{ g+=coinG(t,rowX+(i%cols)*PILE_POP_STEP,py+20+PILE_POP_STEP/2+Math.floor(i/cols)*PILE_POP_STEP,PILE_R,null,null); });
+  return g+'</g>';
+}
 function pilePopHide(){ const o=document.getElementById('pilePop'); if(o) o.remove(); }
-function pilePopShow(pl){ pilePopHide(); if(S) document.getElementById('board').insertAdjacentHTML('beforeend',pilePopG(pl)); }
+function pilePopShow(pl,kind){ pilePopHide(); if(S) document.getElementById('board').insertAdjacentHTML('beforeend',kind==='dead'?deadPopG(pl):pilePopG(pl)); }
 (function(){ const b=document.getElementById('board'); const hit=e=>e.target&&e.target.classList&&e.target.classList.contains('pilehit')?e.target:null;
-  b.addEventListener('mouseover',e=>{ const t=hit(e); if(t) pilePopShow(+t.dataset.pl); });
+  b.addEventListener('mouseover',e=>{ const t=hit(e); if(t) pilePopShow(+t.dataset.pl,t.dataset.kind); });
   b.addEventListener('mouseout',e=>{ if(hit(e)) pilePopHide(); });
-  b.addEventListener('click',e=>{ const t=hit(e); if(!t){ pilePopHide(); return; } if(document.getElementById('pilePop')) pilePopHide(); else pilePopShow(+t.dataset.pl); });   // 터치 화면: 눌러서 열고 닫기
+  b.addEventListener('click',e=>{ const t=hit(e); if(!t){ pilePopHide(); return; } if(document.getElementById('pilePop')&&!matchMedia('(hover:hover)').matches) pilePopHide(); else pilePopShow(+t.dataset.pl,t.dataset.kind); });   // 터치 화면: 눌러서 열고 닫기
 })();
 const HAND_R=6.5, HAND_STEP=10.5, HAND_FILL='#f6e7c3';   // 주머니 옆 손패 코인 크기·간격
 function bagG(pl){
   const P=S.p[pl], n=P.bag.length, h=P.hand.length, [x,y]=bagXY(pl), oc=ownCol(pl);
-  let g=`<g pointer-events="none"><text x="${x}" y="${y-27}" text-anchor="middle" font-size="10.5" font-weight="700" fill="${CAPCOL(pl)}">${pname(pl)} 주머니</text>
+  let g=`<g pointer-events="none"><text x="${x}" y="${y-27}" text-anchor="middle" font-size="10.5" font-weight="700" fill="${CAPCOL(pl)}">${is4()?'':esc(pname(pl))+' '}주머니</text>
     <g transform="translate(${x-10},${y-3}) scale(.82)"><path d="M-10 -9L-14 -20L-5 -17L0 -21L5 -17L14 -20L10 -9Z" fill="#5e3d22" stroke="#2c2015" stroke-width="1"/>
      <path d="M-10 -9C-24 2 -22 22 0 22C22 22 24 2 10 -9Z" fill="#5e3d22" stroke="${oc}" stroke-width="2.6"/>
      <path d="M-11 -9H11" stroke="#f3dcc6" stroke-width="2.4" stroke-linecap="round"/>
