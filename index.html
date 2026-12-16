@@ -1917,7 +1917,7 @@ function deadTagG(x,y,n){
     +`<g transform="translate(${x+DEAD_SZ/2-4*k},${y-4.9*k}) scale(${k})"><path d="M4 0A3.8 3.8 0 0 1 6.1 6.8V8.6H1.9V6.8A3.8 3.8 0 0 1 4 0Z" fill="${fg}" stroke="${bg}" stroke-width="1.8" paint-order="stroke" stroke-linejoin="round"/><circle cx="2.6" cy="4" r="1.05" fill="${bg}"/><circle cx="5.4" cy="4" r="1.05" fill="${bg}"/><path d="M4 6.8V8.6" stroke="${bg}" stroke-width=".7"/></g>`
     +`<text x="${x+DEAD_SZ/2}" y="${y+DEAD_SZ-1.3}" text-anchor="middle" font-size="8.8" font-weight="800" fill="${fg}">${n}</text></g>`;
 }
-// 공급처 띠: 군사마다 코인 + 남은 공급 수(0이면 흐리게) + 이름, 오른쪽에 제거된 코인 수. 위 = 상대, 아래 = 나
+// 공급처 띠: 군사마다 코인 + 남은 공급 수(0이면 흐리게) , 오른쪽에 제거된 코인 수. 위 = 상대, 아래 = 나
 const SUP_R=13, SUP_STEP=52;
 const deadSum=pl=>S.p[pl].types.reduce((a,t)=>a+((S.dead[pl]||{})[t]||0),0);
 // 군사 코인 줄(가운데 x=0): 코인 + 공급 수 + 제거 수(이름은 사용자 요청으로 뺌)
@@ -1962,7 +1962,27 @@ function backCoinG(x,y,r,oc,n,fill){
     +(r>6?`<circle cx="${x}" cy="${y}" r="${r*0.68}" fill="none" stroke="${fill?'#a8895a':'#c9b79a'}" stroke-width="1" stroke-dasharray="2.5 2"/>`:'')
     +(n!=null?`<text x="${x}" y="${y+r*0.4}" text-anchor="middle" font-size="${r*1.15}" font-weight="800" fill="#fff6e0">${n}</text>`:'');
 }
+// 내가 뒷면으로 버린 코인: 무엇인지는 나(0번 자리)만 앎. 다른 자리에는 절대 쓰지 않음(상대·동료는 개수만)
+const myDown=pl=>pl===0?S.p[0].disc.filter(d=>!d.up).map(d=>d.t):[];
+const downCoinG=(t,x,y,r)=>`<g opacity=".82">${coinG(t,x,y,r,null,null)}</g><circle cx="${x}" cy="${y}" r="${r+0.6}" fill="none" stroke="#f3e6cc" stroke-width="1.3" stroke-dasharray="3 2.2"/>`;
+// 1대1 내 버림: 앞면 줄과 뒷면 줄을 따로 보여 줌
+const MYPILE_W=118;
+function myPileG(){
+  const D=S.p[0].disc, up=D.filter(d=>d.up), dn=myDown(0), [x,y]=cornerXY(1,1), cap=CAPCOL(0), vb=document.getElementById('board').viewBox.baseVal, right=vb.x+vb.width-(cmpView()?5:22);
+  const show=up.slice(-PILE_SHOW), more=up.length-show.length;
+  const row=(n,step)=>Math.max(vb.x+4,Math.min(right-((n-1)*step+2*PILE_R),x-((n-1)*step+2*PILE_R)/2))+PILE_R;
+  const empty=cy=>`<circle cx="${x}" cy="${cy}" r="${PILE_R-1}" fill="none" stroke="${cap}" stroke-width="1" stroke-dasharray="3 3" opacity=".5"/>`;
+  const txt=(dy,t,fs,w)=>`<text x="${x}" y="${y+dy}" text-anchor="middle" font-size="${fs}" font-weight="${w}" fill="${cap}">${t}</text>`;
+  let g=`<g pointer-events="none">`+txt(-28,'내 버림',10.5,700)+txt(-15.5,`앞면 ${up.length}${more>0?` (+${more}) ▾`:''}`,9.5,400)+txt(17,`뒷면 ${dn.length}`,9.5,400);
+  const xu=row(show.length||1,PILE_STEP), sd=Math.min(PILE_STEP+3,MYPILE_W/Math.max(1,dn.length-1)), xd=row(dn.length||1,sd);
+  g+=show.length?show.map((d,i)=>coinG(d.t,xu+i*PILE_STEP,y,PILE_R,null,null)).join(''):empty(y);
+  g+=dn.length?dn.map((t,i)=>downCoinG(t,xd+i*sd,y+29,PILE_R)).join(''):empty(y+29);
+  g+='</g>';
+  if(more>0) g+=`<rect class="pilehit" data-pl="0" x="${xu-PILE_R}" y="${y-25}" width="${(show.length-1)*PILE_STEP+2*PILE_R}" height="35" fill="transparent" style="cursor:help"/>`;
+  return g;
+}
 function pileG(pl){
+  if(pl===0) return myPileG();
   const P=S.p[pl], up=P.disc.filter(d=>d.up), dn=P.disc.length-up.length, s=pl===0?1:-1, [x,y]=cornerXY(s,s), oc=ownCol(pl);
   const show=up.slice(-PILE_SHOW), more=up.length-show.length, step=PILE_STEP;
   let g=`<g pointer-events="none"><text x="${x}" y="${y-27}" text-anchor="middle" font-size="10.5" font-weight="700" fill="${CAPCOL(pl)}">${pl===0?'내':OPPN()} 버림</text>
@@ -1981,8 +2001,14 @@ function discG4(pl){
   const P=S.p[pl], [sx,sy]=SEAT4[pl], oc=ownCol(pl), cap=CAPCOL(pl), r=DISC4_R, up={}; let dn=0;
   for(const d of P.disc) if(d.up) up[d.t]=(up[d.t]||0)+1; else dn++;
   const types=[...new Set([...P.types,...Object.keys(up)])];   // 국왕 코인이 앞면으로 나오는 경우도 빠뜨리지 않게
-  let g=`<text x="${sx*190}" y="${sy*182+5}" text-anchor="middle" font-size="13" font-weight="800" fill="${cap}" pointer-events="none">버림 ${P.disc.length}</text>`;
-  [null,...types].forEach((t,i)=>{ const x=sx*(DISC4_X0-i*DISC4_DX), y=sy*(DISC4_Y0+i*DISC4_DX*DISC4_SLOPE), n=t?up[t]||0:dn, bx=x+r*0.8, by=y-r*0.72;
+  const mine=myDown(pl);
+  let g=pl===0?`<text x="${sx*184}" y="179" text-anchor="middle" font-size="12" font-weight="800" fill="${cap}" pointer-events="none">내 뒷면 ${mine.length}</text>`
+    :`<text x="${sx*190}" y="${sy*182+5}" text-anchor="middle" font-size="13" font-weight="800" fill="${cap}" pointer-events="none">버림 ${P.disc.length}</text>`;
+  // 내 뒷면 코인은 종류별 개수까지 (나에게만)
+  [...new Set(mine)].forEach((t,i)=>{ const x=sx*(205-i*31), y=197, n=mine.filter(v=>v===t).length;
+    g+=`<g pointer-events="none">${downCoinG(t,x,y,13)}`+(n>1?`<circle cx="${x+11}" cy="${y-8}" r="7.5" fill="#fff" stroke="${oc}" stroke-width="1.3"/><text x="${x+11}" y="${y-4.2}" text-anchor="middle" font-size="11" font-weight="800" fill="${oc}">${n}</text>`:'')+'</g>'; });
+  if(pl===0&&!mine.length) g+=`<circle cx="${sx*205}" cy="197" r="11" fill="none" stroke="${cap}" stroke-width="1.2" stroke-dasharray="3 3" opacity=".45" pointer-events="none"/>`;
+  (pl===0?types:[null,...types]).forEach((t,i)=>{ const x=sx*(DISC4_X0-i*DISC4_DX), y=sy*(DISC4_Y0+i*DISC4_DX*DISC4_SLOPE), n=t?up[t]||0:dn, bx=x+r*0.8, by=y-r*0.72;
     g+=`<g pointer-events="none">`+(n?(t?coinG(t,x,y,r,null,null):backCoinG(x,y,r,oc,null)+`<text x="${x}" y="${y+4}" text-anchor="middle" font-size="10.5" font-weight="800" fill="#fff6e0">뒷면</text>`)
         +`<circle cx="${bx}" cy="${by}" r="8.5" fill="#fff" stroke="${oc}" stroke-width="1.6"/><text x="${bx}" y="${by+4.4}" text-anchor="middle" font-size="12" font-weight="800" fill="${oc}">${n}</text>`
       :`<circle cx="${x}" cy="${y}" r="${r-2}" fill="none" stroke="${cap}" stroke-width="1.2" stroke-dasharray="3 3" opacity=".45"/>`)+`</g>`
@@ -1991,11 +2017,11 @@ function discG4(pl){
 }
 // 2대2 버림 목록: 앞면 코인을 버린 순서대로
 function pilePop4G(pl){
-  const D=S.p[pl].disc, up=D.filter(d=>d.up), [sx,sy]=SEAT4[pl], cols=Math.max(1,Math.min(PILE_POP_COLS,up.length)), rows=Math.max(1,Math.ceil(up.length/cols));
+  const D=S.p[pl].disc, up=D.filter(d=>d.up), list=[...up.map(d=>({t:d.t})),...myDown(pl).map(t=>({t,dn:true}))], [sx,sy]=SEAT4[pl], cols=Math.max(1,Math.min(PILE_POP_COLS,list.length)), rows=Math.max(1,Math.ceil(list.length/cols));
   const w=Math.max(170,cols*PILE_POP_STEP+14), h=rows*PILE_POP_STEP+26, py=sy>0?-h-4:4, x0=-(cols-1)*PILE_POP_STEP/2;
   return `<g id="pilePop" pointer-events="none" transform="translate(${sx*BAND4_HALF/2},${sy*232}) scale(${band4K()})"><rect x="${-w/2}" y="${py}" width="${w}" height="${h}" rx="8" fill="#2c2015" fill-opacity=".95" stroke="${CAPCOL(pl)}" stroke-width="1.2"/>
     <text x="0" y="${py+14}" text-anchor="middle" font-size="10" font-weight="700" fill="#fff6e0">${esc(dname(pl))} 버림: 앞면 ${up.length} · 뒷면 ${D.length-up.length}</text>`
-    +(up.length?up.map((d,i)=>coinG(d.t,x0+(i%cols)*PILE_POP_STEP,py+20+PILE_POP_STEP/2+Math.floor(i/cols)*PILE_POP_STEP,PILE_R,null,null)).join(''):`<text x="0" y="${py+h-10}" text-anchor="middle" font-size="10" fill="#d8cdbd">앞면 없음</text>`)+'</g>';
+    +(list.length?list.map((d,i)=>(d.dn?downCoinG:coinG)(d.t,x0+(i%cols)*PILE_POP_STEP,py+20+PILE_POP_STEP/2+Math.floor(i/cols)*PILE_POP_STEP,PILE_R,null,null)).join(''):`<text x="0" y="${py+h-10}" text-anchor="middle" font-size="10" fill="#d8cdbd">앞면 없음</text>`)+'</g>';
 }
 function pilePopG(pl){
   if(is4()) return pilePop4G(pl);
@@ -2059,7 +2085,7 @@ function unitCards(pl){
 }
 function discView(pl){
   const P=S.p[pl], up=P.disc.filter(d=>d.up), dn=P.disc.length-up.length;
-  return `<span class="chips">${up.map(d=>`<span class="chip2" title="${nm(d.t)}">${coinSVG(d.t,22)}</span>`).join('')}${dn?`<span class="chip down">뒷면 ${dn}</span>`:''}${!P.disc.length?'없음':''}</span>`;
+  return `<span class="chips">${up.map(d=>`<span class="chip2" title="${nm(d.t)}">${coinSVG(d.t,22)}</span>`).join('')}${dn?`<span class="chip down">뒷면 ${dn}</span>`:''}${myDown(pl).map(t=>`<span class="chip2" style="opacity:.7" title="뒷면: ${nm(t)}">${coinSVG(t,22)}</span>`).join('')}${!P.disc.length?'없음':''}</span>`;
 }
 function renderPanels(){
   const ap=document.getElementById('aiPanel'), mp=document.getElementById('mePanel');
