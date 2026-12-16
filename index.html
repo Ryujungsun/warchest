@@ -40,7 +40,7 @@ main{display:flex;gap:16px;padding:14px;flex-wrap:wrap;align-items:flex-start}
 @keyframes fxFloat{0%{transform:translateY(4px);opacity:0}15%{opacity:1}100%{transform:translateY(-20px);opacity:0}}
 @keyframes fxTrail{from{opacity:.75}to{opacity:0}}
 @keyframes fxPop{0%{transform:scale(.4);opacity:.9}70%{transform:scale(1.1);opacity:.6}100%{transform:scale(1.2);opacity:0}}
-#toasts{position:absolute;left:0;right:0;top:10px;display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none}
+#toasts{position:absolute;left:0;right:0;top:calc(var(--btop,0%) + 5px);display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none}
 .toast{background:rgba(43,38,32,.82);color:#fff;font-size:13px;font-weight:700;padding:5px 12px;border-radius:999px;animation:fxToast 1.6s ease forwards;white-space:nowrap}
 .toast.me{background:rgba(47,111,179,.9)} .toast.ai{background:rgba(184,55,47,.9)}
 @keyframes fxToast{0%{opacity:0;transform:translateY(-4px)}12%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}
@@ -97,7 +97,7 @@ button.ghost{border-style:dashed;color:var(--muted)}
 .coin.sel{background:#ffe9a8;box-shadow:0 0 0 3px var(--hl)}
 .coin.locked{cursor:default}
 #acts{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
-#acts:empty{display:none}
+#acts:empty,#hint:empty{display:none}
 #acts button{padding:4px 8px;font-size:13px}
 #hint{font-size:13px;color:#5b4f3f;margin-top:2px;line-height:1.45}
 #log{max-height:220px;overflow:auto;font-size:12.5px;line-height:1.55;margin:0;padding-left:0;list-style:none}
@@ -217,8 +217,8 @@ details{font-size:13px;line-height:1.6}
 .clock.low{background:#b8372f;border-color:#b8372f;color:#fff}
 button.resign{font-size:14px;font-weight:600;white-space:nowrap;min-height:var(--tap);padding:6px 14px;color:var(--muted)}
 button.resign.arm{background:#b8372f;border-color:#b8372f;color:#fff}
-@keyframes timeWarn{0%,100%{opacity:1;transform:none}25%,75%{opacity:.25;transform:scale(1.06)}50%{opacity:1;transform:scale(1.06)}}
-@keyframes timeWarnEdge{0%,100%{box-shadow:inset 0 0 0 0 rgba(184,55,47,0)}25%,75%{box-shadow:inset 0 0 0 7px rgba(184,55,47,.85)}50%{box-shadow:inset 0 0 0 2px rgba(184,55,47,.3)}}
+@keyframes timeWarn{0%,100%{opacity:1;transform:none}50%{opacity:.25;transform:scale(1.06)}}
+@keyframes timeWarnEdge{0%,100%{box-shadow:inset 0 0 0 0 rgba(184,55,47,0)}50%{box-shadow:inset 0 0 0 7px rgba(184,55,47,.85)}}
 body.timewarn .clock{animation:timeWarn 1.3s ease-in-out}
 body.timewarn::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:60;animation:timeWarnEdge 1.3s ease-in-out}
 @media (prefers-reduced-motion:reduce){body.timewarn .clock,body.timewarn::after{animation:none}}
@@ -303,7 +303,7 @@ button.startc.pri:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0
 .modepanel .codein{width:100%}
 .dhead{position:sticky;top:calc(-1*var(--by));z-index:2;background:var(--card);margin:calc(-1*var(--by)) calc(-1*var(--bx)) 10px;padding:calc(var(--by) + 2px) var(--bx) 10px;border-bottom:1px solid var(--line)}
 .dhead h2{margin:0 0 6px}
-.dturn{display:block;padding:8px 12px;border-radius:10px;background:#f1e9d8;font-size:14px;line-height:1.4}
+.dturn{display:block;clear:both;padding:8px 12px;border-radius:10px;background:#f1e9d8;font-size:14px;line-height:1.4}
 .dturn.mine{background:#e3edf9;box-shadow:inset 3px 0 0 var(--me)}
 .dsum{font-size:12.5px;line-height:1.5;margin:8px 0 0;color:var(--muted)}
 .dprog{display:flex;gap:3px;margin:9px 0 0}
@@ -319,20 +319,31 @@ button.startc.pri:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0
 .drost:not(.two) .who,.dbans .who{flex:0 0 3.2em}
 .dslot{flex:none;width:30px;height:30px;border-radius:50%;border:1.5px dashed #c9bda6;display:grid;place-items:center}
 .dslot.fill{border:0}
-.dslot.dbanned{width:26px;height:26px;filter:grayscale(1);opacity:.6}
+.dslot.dbanned{width:26px;height:26px}
+.dslot.dbanned svg{filter:grayscale(1);opacity:.6}
+.dturn.on{background:color-mix(in srgb,var(--c) 86%,#000);color:#fff;font-size:15px;box-shadow:none}
+.dturn.on b{color:#fff!important}
+.drow.now{background:color-mix(in srgb,var(--c) 14%,#fff);box-shadow:inset 0 0 0 2.5px var(--c)}
+.dbans{gap:8px;margin-top:4px}
+.dban{display:grid;justify-items:center;gap:1px;min-width:0;max-width:72px;padding:3px 5px 2px;border-radius:9px;border:2px solid var(--c)}
+.dban em{font-style:normal;font-size:10.5px;font-weight:800;line-height:1.25;color:var(--c);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dban.wait{border-style:dashed;opacity:.5}
+.dban.now{opacity:1;background:color-mix(in srgb,var(--c) 14%,#fff)}
+.dban .dslot{width:26px;height:26px}
+.dtile.just{box-shadow:0 0 0 3px var(--c)}
 .dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:7px;margin:12px 0}
 button.dtile{position:relative;display:grid;justify-items:center;align-content:start;gap:2px;padding:10px 3px 7px;border:2px solid var(--line);border-radius:12px;background:#fff;min-width:0;line-height:1.2;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .dtile b{font-size:13px;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .dtile small{font-size:11px;color:var(--muted);text-align:center;word-break:keep-all;min-height:2.4em}
 .dtile.mine{border-color:var(--me);background:#e8f0fa}
 .dtile.mate{border-color:#178a84;background:#e3f3f1}
-.dtile.ais{border-color:var(--ai);background:#fbe9e7}
+.dtile.ais{border-color:var(--c);background:color-mix(in srgb,var(--c) 11%,#fff)}
 .dtile.mine,.dtile.mate,.dtile.ais,.dtile.ban,.dtile.off{cursor:default}
-.dtile.ban{background:#eee;border-style:dashed}
+.dtile.ban{background:#eee;border-style:dashed;border-color:var(--c)}
 .dtile.ban svg,.dtile.ban b,.dtile.ban small{opacity:.38;filter:grayscale(1)}
 .dtile.ban b{text-decoration:line-through}
 .dtile.off:not(.ban){opacity:.82}
-.dtile .tagown{position:absolute;top:-8px;left:50%;transform:translateX(-50%);z-index:1;font-size:10.5px;font-weight:800;color:#fff;background:var(--c);border-radius:999px;padding:1px 7px;white-space:nowrap}
+.dtile .tagown{position:absolute;top:-8px;left:50%;transform:translateX(-50%);z-index:1;font-size:10.5px;font-weight:800;color:#fff;background:var(--c);border-radius:999px;padding:1px 7px;white-space:nowrap;max-width:104%;overflow:hidden;text-overflow:ellipsis}
 .dnote{margin-top:2px}
 .pick[data-u]{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #uinfo{display:none;position:fixed;inset:0;z-index:8;background:rgba(43,38,32,.55);align-items:center;justify-content:center;padding:16px}
@@ -1263,7 +1274,7 @@ const BAND4_NAME=17, band4K=()=>CMP?1.5:1.1, bandFull=()=>is4()?BAND4_NAME+BAND*
 const BAND_PAD=8, bandH=()=>bandFull()-(cmpView()?0:BAND_PAD);   // 넓은 판은 나무 테두리(12)와 띠를 겹쳐 높이를 아낌
 function viewBoxNow(){ const [x,y,w,h]=(cmpView()?VIEWBOX.compact:VIEWBOX.wide).split(' ').map(Number), b=bandH(); return [x,y-b,w,h+2*b]; }
 function applyViewBox(){ const a=viewBoxNow(), v=a.join(' '); for(const id of ['board','fx']){ const el=document.getElementById(id); if(el.getAttribute('viewBox')!==v) el.setAttribute('viewBox',v); }
-  const bw=document.querySelector('.bwrap'); if(bw) bw.style.setProperty('--bratio',(a[2]/a[3]).toFixed(3)); }
+  const bw=document.querySelector('.bwrap'); if(bw) { bw.style.setProperty('--bratio',(a[2]/a[3]).toFixed(3)); bw.style.setProperty('--btop',(((cmpView()?-214:-232+BAND_PAD)-a[1])/a[3]*100).toFixed(1)+'%'); } }
 COMPACT_MQ.addEventListener('change',e=>{ CMP=e.matches; applyViewBox(); render(); });
 applyViewBox();
 // 세로가 짧은 휴대폰에서는 머리글이 한 줄이라 상태 문구를 줄여 씀
@@ -1420,17 +1431,20 @@ function draftBody(title,msg,mineTurn,rows,need,nameOf,tileCls){
   const st=draft.steps[draft.i], cur=st?st[1]:-1, N=draft.steps.length;
   const prog=draft.steps.map(([ph,pl],i)=>`<i class="dstep ${ph}${i<draft.i?' done':i===draft.i?' now':''}" style="--c:${dcol(pl)}"></i>`).join('');
   const row=pl=>`<div class="drow${cur===pl?' now':''}" style="--c:${dcol(pl)}"><span class="who">${esc(nameOf(pl))}</span>${Array.from({length:need},(_,k)=>{ const t=draft.picks[pl][k]; return t?`<span class="dslot fill" data-u="${t}">${coinSVG(t,28)}</span>`:'<span class="dslot"></span>'; }).join('')}</div>`;
-  const bans=draft.bans.length?draft.bans.map(b=>`<span class="dslot fill dbanned" data-u="${b.t}">${coinSVG(b.t,24)}</span>`).join(''):'<span class="meta" style="margin:0">아직 없음</span>';
-  const tiles=draft.pool.map(t=>{ const own=draft.picks.findIndex(p=>p.includes(t)), bn=draft.bans.some(b=>b.t===t);
-    return `<button class="dtile ${tileCls(t,own,bn)}" data-u="${t}" onclick="draftPick('${t}')">${own>=0?`<span class="tagown" style="--c:${dcol(own)}">${esc(nameOf(own,true))}</span>`:bn?'<span class="tagown" style="--c:#8a8175">밴</span>':''}${coinSVG(t,44)}<b>${U[t].n}</b><small>${UTAG[t]||''}</small></button>`; }).join('');
+  // 밴: 순서대로 자리 하나씩. 밴한(할) 사람의 색 테두리와 이름을 붙임
+  const bans=draft.steps.filter(([ph])=>ph==='ban').map(([,pl],k)=>{ const b=draft.bans[k], now=!b&&k===draft.i;
+    return `<span class="dban${b?'':' wait'}${now?' now':''}" style="--c:${dcol(b?b.pl:pl)}"${b?` data-u="${b.t}"`:''}><span class="dslot${b?' fill dbanned':''}">${b?coinSVG(b.t,24):''}</span><em>${esc(nameOf(b?b.pl:pl,true))}</em></span>`; }).join('');
+  const ls=draft.steps[draft.i-1], just=ls?(ls[0]==='ban'?(draft.bans[draft.bans.length-1]||{}).t:draft.picks[ls[1]][draft.picks[ls[1]].length-1]):null;   // 방금 밴·선택된 군사
+  const tiles=draft.pool.map(t=>{ const own=draft.picks.findIndex(p=>p.includes(t)), ban=draft.bans.find(b=>b.t===t), bn=!!ban;
+    return `<button class="dtile ${tileCls(t,own,bn)}${t===just?' just':''}" style="--c:${bn?dcol(ban.pl):own>=0?dcol(own):'var(--line)'}" data-u="${t}" onclick="draftPick('${t}')">${own>=0?`<span class="tagown" style="--c:${dcol(own)}">${esc(nameOf(own,true))}</span>`:bn?`<span class="tagown">${esc(nameOf(ban.pl,true))} 밴</span>`:''}${coinSVG(t,44)}<b>${U[t].n}</b><small>${UTAG[t]||''}</small></button>`; }).join('');
   if(!NET.role) SCREEN='draft';
   return `<div class="box dbox"><div class="dhead">${NET.role?'':backBtn()}<h2>${title} <span class="meta">${Math.min(draft.i+1,N)}/${N}</span></h2>
-   <span class="dturn${mineTurn?' mine':''}" role="status">${msg}</span>
+   <span class="dturn${mineTurn?' mine':''}${cur>=0?' on':''}" style="--c:${dcol(cur)}" role="status">${msg}</span>
    <div class="dprog" role="img" aria-label="진행 ${Math.min(draft.i,N)}/${N}">${prog}</div>
    <div class="drost${rows.length>2?' two':''}">${rows.map(row).join('')}</div>
    <div class="drow dbans"><span class="who">밴</span>${bans}</div></div>
    <div class="dgrid">${tiles}</div>
-   <div class="bar dnote"><span class="meta" style="margin:0;flex:1 1 160px">자세한 능력은 군사 설명에서 볼 수 있어요. 진행 막대의 빗금은 밴, 색은 고르는 사람입니다.</span><button onclick="unitInfo()">ⓘ 군사 설명</button></div></div>`;
+   <div class="bar dnote"><span class="meta" style="margin:0;flex:1 1 160px">자세한 능력은 군사 설명에서 볼 수 있어요. 색은 사람마다 다르고, 진행 막대의 빗금은 밴입니다.</span><button onclick="unitInfo()">ⓘ 군사 설명</button></div></div>`;
 }
 // ---------- 군사 상세 설명: "군사 설명" 버튼으로 모아 보기 ----------
 function unitInfo(){
@@ -1466,8 +1480,8 @@ function advanceDraft(){
     const d=draft; setTimeout(()=>{ if(draft!==d||d.i!==d.steps.length-1) return; const left=d.pool.filter(t=>!draftTaken(t)); if(left.length) draftDo(left[0]); },DRAFT_AUTO_MS); return;
   }
   if(draft.n4){ if(NET.role==='guest') return; if(pl!==0&&!(n4On()&&n4Human(pl))){ const d=draft, i=d.i; setTimeout(()=>{ if(draft!==d||d.i!==i) return; const avail=d.pool.filter(t=>!draftTaken(t)), tm=team(pl);   // 2대2: 팀 전체를 내 군사·상대 군사로 보고 1대1 평가표를 그대로 씀
-      draftDo(aiDraftPick(avail,{phase:ph,aiFirst:false,mine:d.picks[pl],mate:d.picks[(pl+2)%4],theirs:[...d.picks[1-tm],...d.picks[3-tm]]})); },600); } return; }
-  if(pl===1&&!NET.on){ const d=draft, i=d.i; setTimeout(()=>{ if(draft!==d||d.i!==i) return; const avail=draft.pool.filter(t=>!draftTaken(t)); draftDo(aiDraftPick(avail,{phase:ph,aiFirst:FIRST===1,mine:draft.picks[1],theirs:draft.picks[0]})); },600); }
+      draftDo(aiDraftPick(avail,{phase:ph,aiFirst:false,mine:d.picks[pl],mate:d.picks[(pl+2)%4],theirs:[...d.picks[1-tm],...d.picks[3-tm]]})); },DRAFT_AI4_MS); } return; }
+  if(pl===1&&!NET.on){ const d=draft, i=d.i; setTimeout(()=>{ if(draft!==d||d.i!==i) return; const avail=draft.pool.filter(t=>!draftTaken(t)); draftDo(aiDraftPick(avail,{phase:ph,aiFirst:FIRST===1,mine:draft.picks[1],theirs:draft.picks[0]})); },DRAFT_AI_MS); }
 }
 // 이름 표지: 1대1은 나/AI, 2대2 솔로는 나·적 A·동료·적 B (앉은 순서 0·1·2·3, 0·2가 한 팀)
 const NAMES2=['나','AI'], NAMES4=['나','적 A','동료','적 B'];
@@ -1501,6 +1515,7 @@ function showIntro(){
 function hideIntro(id){ const ov=document.getElementById('overlay'); if(id!==INTRO_ID) return; INTRO_ID++; ov.onclick=null; ov.style.display='none'; }
 
 // ---------------- turn loop ----------------
+const TURN_GAP4_MS=1100, DRAFT_AI_MS=600, DRAFT_AI4_MS=950;   // 2대2에서 AI가 두거나 고르기 전에, 누구 차례인지 볼 틈
 function loop(){
   if(!S||S.winner!=null){ render(); return; }
   if(NET.role==='guest'){ render(); return; }
@@ -1522,7 +1537,7 @@ function loop(){
       if(g!==GID||S0!==S) return;   // 그사이 새 게임이 시작됐으면 버림
       LOG.push(describe(S,a)); lastPath=a.path||[]; lastSegs=a.path&&a.path.length?[a.path]:[];
       recAct(a); const fb=fxSnap(S), actor=S.cur, bers=a.fu&&S.pq[0]&&S.pq[0].cost==='bers'&&a.kind!=='skip'?S.pq[0].uid:null; apply(S,a); busy=false; render(); playFx(fb,fxSnap(S),a,actor,bers); netSync({a}); loop();
-    }); }, deep?150:(S.pq.length?450:750));
+    }); }, S.pq.length?450:is4()?TURN_GAP4_MS:deep?150:750);
   } else {
     const acts=legal(S);
     if(acts.length===1&&acts[0].kind==='skip'){ recAct(acts[0]); apply(S,acts[0]); netSync(null); return loop(); }
@@ -1726,7 +1741,7 @@ function copyRec(){
 const FX_WIN_COL='#e0a81c', FX_WIN_MS=1800, END_DELAY_MS=1600;   // 마지막 점령 효과 색·길이, 그 효과를 보여 준 뒤 종료 화면을 띄우기까지의 시간
 function fxSnap(S){ return {units:new Map(S.units.map(u=>[u.id,{h:u.h,coins:u.coins,owner:u.owner,type:u.type}])),control:Object.assign({},S.control),init:S.init,rg:S.p.map(P=>P.supply.royalguard)}; }
 function fxAdd(html,ms=1100){ const g=document.getElementById('fx'); if(!g) return; const w=document.createElementNS('http://www.w3.org/2000/svg','g'); w.innerHTML=html; g.appendChild(w); setTimeout(()=>w.remove(),ms); }
-function toast(msg,who){ const t=document.getElementById('toasts'); if(!t||!msg) return; const d=document.createElement('div'); d.className='toast '+(who===0?'me':who===1?'ai':''); d.textContent=msg; t.appendChild(d); while(t.children.length>3) t.firstChild.remove(); setTimeout(()=>d.remove(),1700); }
+function toast(msg,who){ const t=document.getElementById('toasts'); if(!t||!msg) return; const d=document.createElement('div'); d.className='toast '+(who===0?'me':who===1?'ai':''); if(who===2||who===3) d.style.background=ownCol(who); d.textContent=msg; t.appendChild(d); while(t.children.length>3) t.firstChild.remove(); setTimeout(()=>d.remove(),1700); }
 const PCOL=['#2f6fb3','#b8372f','#178a84','#c2701c'];   // 나 · 적(A) · 동료 · 적 B
 const ownCol=o=>PCOL[o]||PCOL[1];
 function fxText(h,txt,col,dy=0){ const [x,y]=px(h); fxAdd(`<text class="fx-float" x="${x}" y="${y-8+dy}" text-anchor="middle" font-size="15" font-weight="900" fill="${col}" stroke="#fff" stroke-width="3" style="paint-order:stroke">${txt}</text>`); }
@@ -1935,6 +1950,14 @@ function deadTagG(x,y,n){
     +`<g transform="translate(${x+DEAD_SZ/2-4*k},${y-4.9*k}) scale(${k})"><path d="M4 0A3.8 3.8 0 0 1 6.1 6.8V8.6H1.9V6.8A3.8 3.8 0 0 1 4 0Z" fill="${fg}" stroke="${bg}" stroke-width="1.8" paint-order="stroke" stroke-linejoin="round"/><circle cx="2.6" cy="4" r="1.05" fill="${bg}"/><circle cx="5.4" cy="4" r="1.05" fill="${bg}"/><path d="M4 6.8V8.6" stroke="${bg}" stroke-width=".7"/></g>`
     +`<text x="${x+DEAD_SZ/2}" y="${y+DEAD_SZ-1.3}" text-anchor="middle" font-size="8.8" font-weight="800" fill="${fg}">${n}</text></g>`;
 }
+// 지금 차례인 자리(-1 = 없음). 리플레이에서는 방금 둔 사람, 내 착수 대기 중에는 나
+const turnSeat=()=>{ if(!S) return -1; if(REPLAY){ const f=REPLAY.frames[REPLAY.i]; return f&&f.actor!=null?f.actor:S.winner!=null?-1:S.cur; } return S.winner!=null?-1:netAwait()?0:S.cur; };
+// 차례인 자리의 띠를 그 사람 색으로 칠하고 흰 테두리. 번쩍임 없이 차례가 바뀔 때 색만 한 번 바뀜(1대1·2대2·방장·손님 공통)
+function turnFrameG(pl,x,y,w,h){
+  if(turnSeat()!==pl) return '';
+  const r=(i,at)=>`<rect x="${x+i}" y="${y+i}" width="${w-2*i}" height="${h-2*i}" rx="${9-i}" ${at}/>`;
+  return `<g class="turnframe" data-pl="${pl}" pointer-events="none">${r(0,`fill="${ownCol(pl)}" fill-opacity=".92"`)}${r(1.5,'fill="none" stroke="#fff" stroke-width="3"')}</g>`;
+}
 // 공급처 띠: 군사마다 코인 + 남은 공급 수(0이면 흐리게) , 오른쪽에 제거된 코인 수. 위 = 상대, 아래 = 나
 const SUP_R=13, SUP_STEP=52;
 const deadSum=pl=>S.p[pl].types.reduce((a,t)=>a+((S.dead[pl]||{})[t]||0),0);
@@ -1951,7 +1974,8 @@ const BAND4_HALF=292;
 function supG4(pl){
   const [sx,sy]=SEAT4[pl], B=bandFull(), top=sy<0?-232+BAND_PAD-B:232-BAND_PAD, xc=sx*BAND4_HALF/2, cap=CAPCOL(pl), dead=deadSum(pl);
   const k=Math.min(band4K(),(BAND4_HALF-12)/(S.p[pl].types.length*SUP_STEP)), fs=CMP?15:12, nm=dname(pl), name=nm.length>11?nm.slice(0,10)+'…':nm;
-  let g=`<g pointer-events="none"><text x="${xc-BAND4_HALF/2+14}" y="${top+15}" font-size="${fs}" font-weight="800" fill="${cap}">${esc(name)}</text>`
+  const on=turnSeat()===pl;
+  let g=turnFrameG(pl,xc-BAND4_HALF/2+3,top+1.5,BAND4_HALF-6,B-3)+`<g pointer-events="none"><text x="${xc-BAND4_HALF/2+14}" y="${top+15}" font-size="${fs}" font-weight="800" fill="${on?'#fff':cap}">${on?'▶ ':''}${on&&pl===0?'내':esc(name)}${on?' 차례':''}</text>`
     +`<text x="${xc+BAND4_HALF/2-14}" y="${top+15}" text-anchor="end" font-size="${fs}" font-weight="800" fill="${cap}">제거 ${dead}${dead?' ▾':''}</text>`
     +`<g transform="translate(${xc},${top+BAND4_NAME+(B-BAND4_NAME)/2}) scale(${k})">${supCoinsG(pl,0)}</g>`;
   if(sx>0) g+=`<path d="M0 ${top+8}V${top+B-8}" stroke="#fff6e0" stroke-opacity=".25" stroke-width="1.2"/>`;
@@ -1960,7 +1984,8 @@ function supG4(pl){
 function supG(pl){
   const cmp=cmpView(), half=cmp?214:232-BAND_PAD, y=(pl===0?1:-1)*(half+BAND/2), cap=CAPCOL(pl);
   const xl=(cmp?-196:-292)+10, xr=-xl, dead=deadSum(pl);
-  let g=`<g pointer-events="none"><text x="${xl}" y="${y-3}" font-size="10.5" font-weight="800" fill="${cap}">${pl===0?'내':'상대'}</text><text x="${xl}" y="${y+10}" font-size="10.5" font-weight="800" fill="${cap}">공급처</text>`;
+  const on=turnSeat()===pl;
+  let g=turnFrameG(pl,xl-7,y-BAND/2+1,xr-xl+14,BAND-2)+`<g pointer-events="none"><text x="${xl}" y="${y-3}" font-size="10.5" font-weight="800" fill="${on?'#fff':cap}">${on?'▶ ':''}${pl===0?'내':'상대'}</text><text x="${xl}" y="${y+10}" font-size="10.5" font-weight="800" fill="${on?'#fff':cap}">${on?'차례':'공급처'}</text>`;
   g+=supCoinsG(pl,y);
   g+=`<text x="${xr}" y="${y-3}" text-anchor="end" font-size="10.5" font-weight="800" fill="${cap}">제거</text><text x="${xr}" y="${y+11}" text-anchor="end" font-size="13" font-weight="800" fill="${cap}">${dead}${dead?' ▾':''}</text></g>`;
   g+=`<rect class="pilehit" data-pl="${pl}" data-kind="dead" x="${xl-6}" y="${y-BAND/2+2}" width="${xr-xl+12}" height="${BAND-4}" fill="transparent" style="cursor:pointer"/>`;   // 띠를 누르면 제거된 코인 목록
@@ -2129,12 +2154,7 @@ function renderPanels(){
     if(pd&&pd.type==='man'){ const u=getU(S,pd.uid); hint=`<b>추가 작전</b> · ${pd.why}${u?' — '+U[u.type].n:''}. `; }
     else if(pd&&pd.type==='forced') hint=`<b>전투 사제</b> · 방금 뽑은 ${nm(pd.coin)}을(를) 바로 써야 해요. `;
     if(ui.choice){ hint+='이 유닛으로 무엇을 할까요?'; btns+=`<button class="pri" onclick="doKind('control')">점령</button><button class="pri" onclick="doKind('bolster')">증원</button>`; }
-    else if(!ui.coin) hint+='코인을 고르거나, 맵에서 <b>내 유닛을 바로 클릭</b>하세요.';
-    else {
-      const tg=targets(), c=ui.prefix.length?completes():[];
-      if(ui.prefix.length&&unitAt(S,ui.prefix[0])) hint+=`표시된 칸을 클릭하면 바로 실행돼요.${c.length?' 선택한 유닛을 <b>한 번 더 클릭</b>하면 '+[...new Set(c.map(a=>a.kind==='control'?'점령':a.kind==='bolster'?'증원':'확정'))].join('·')+'.':''}`;
-      else if(tg.size) hint+='맵에서 표시된 칸(유닛·거점)을 클릭하세요.';
-      
+    else if(ui.coin){
       // 버튼 묶음: (추가 작전 생략) / 뒷면으로 쓰기(패스·선공) / 모집(군사 아이콘) — 휴대폰에서는 묶음마다 한 줄
       let rowA='', rowR='';
       btnActs().forEach((a,i)=>{
@@ -2145,8 +2165,8 @@ function renderPanels(){
       if(rowA) btns+=`<div class="actrow">${rowA}</div>`;
       if(rowR) btns+=`<div class="actrow rec"><span class="albl">모집</span>${rowR}</div>`;
     }
-  } else if(waitCommit){ hint=busy?'보내는 중…':'<b>착수</b>를 누르면 이 수가 확정돼요. 바꾸려면 <b>다시 두기</b>(실행취소).'; btns=`<div class="actrow commitrow"><button class="redo" onclick="undo()" ${netCanUndo()&&!busy?'':'disabled'}>↶ 다시 두기</button><button class="pri commit" onclick="netCommit()" ${busy?'disabled':''}>✔ 착수<span id="commitClk"></span></button></div>`; }
-  else if(S.winner==null) hint=NET.on&&!n4On()?(NET.linked?(busy?'보내는 중…':'상대가 두는 중…'):'상대와 연결이 끊겼어요. 1분 안에 돌아오지 않으면 승리로 처리돼요.'):N4?`${dname(S.cur)} — 두는 중…${n4On()&&!NET.linked?' (방장과 연결이 끊겼어요)':''}`:LEVEL==='master'?'AI가 깊게 수를 읽는 중…':SEARCH_PLAN[LEVEL]?'AI가 수를 읽는 중…':'AI가 생각 중…';
+  } else if(waitCommit){ hint=busy?'보내는 중…':''; btns=`<div class="actrow commitrow"><button class="redo" onclick="undo()" ${netCanUndo()&&!busy?'':'disabled'}>↶ 다시 두기</button><button class="pri commit" onclick="netCommit()" ${busy?'disabled':''}>✔ 착수<span id="commitClk"></span></button></div>`; }
+  else if(S.winner==null) hint=NET.on&&!n4On()?(NET.linked?(busy?'보내는 중…':'상대가 두는 중…'):'상대와 연결이 끊겼어요. 1분 안에 돌아오지 않으면 승리로 처리돼요.'):N4?`<b style="color:${ownCol(S.cur)}">${esc(dname(S.cur))} 차례</b> — 두는 중…${n4On()&&!NET.linked?' (방장과 연결이 끊겼어요)':''}`:LEVEL==='master'?'AI가 깊게 수를 읽는 중…':SEARCH_PLAN[LEVEL]?'AI가 수를 읽는 중…':'AI가 생각 중…';
   document.getElementById('handBar').classList.toggle('committing',!!waitCommit);
   document.getElementById('handBar').classList.toggle('replay',!!REPLAY);
   document.getElementById('handBar').innerHTML=`<div id="hand">${handHtml}</div>
