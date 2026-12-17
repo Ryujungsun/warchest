@@ -682,9 +682,9 @@ function trig(S,u,what,newP,noTrig){
 }
 
 // 지시받은 군사 f의 이동(o.to) 또는 공격(o.tid)
-function runOrder(S,tk,f,o,newP){
-  if(tk==='ensign'){ f.h=o.to; trig(S,f,'move',newP); return; }
-  hit(S,f,getU(S,o.tid),newP); trig(S,f,'attack',newP);
+function runOrder(S,tk,f,o,newP,noTrig){
+  if(tk==='ensign'){ f.h=o.to; trig(S,f,'move',newP,noTrig); return; }
+  hit(S,f,getU(S,o.tid),newP); trig(S,f,'attack',newP,noTrig);
 }
 function doManeuver(S,a,newP,noTrig){
   const u=a.uid!=null?getU(S,a.uid):null;
@@ -700,8 +700,8 @@ function doManeuver(S,a,newP,noTrig){
         case 'ensign': case 'marshall': {
           const f=getU(S,a.mid!=null?a.mid:a.aid);
           if(!a.ally){ runOrder(S,a.tk,f,a,newP); break; }
-          const opts=orderTargets(S,u,f,a.tk);
-          if(opts.length===1){ runOrder(S,a.tk,f,opts[0],newP); break; }   // 고를 것이 없으면 바로 실행
+          if(a.old){ runOrder(S,a.tk,f,orderTargets(S,u,f,a.tk).find(x=>x.h===a.old),newP,true); break; }   // 예전 기보 재생
+          // 갈 곳이나 칠 적이 하나뿐이어도 군사의 주인이 직접 둠
           newP.push({type:'order',pl:f.owner,uid:f.id,sid:u.id,tk:a.tk,why:a.tk==='ensign'?'동료 신호수의 이동 지시':'동료 사령관의 공격 지시'}); break; }
         case 'footman': for(const f of myUnits(S,S.cur,'footman')) newP.push({type:'man',uid:f.id,allowed:ALL,noTrig:true,why:'보병 전술: 보병마다 작전 1회'}); break;
       }
@@ -794,10 +794,20 @@ function describe(S,a){
 
 // ===================== 기보 =====================
 const actKey=a=>[a.kind,a.coin||'',a.rt||'',a.tk||'',a.fu?1:0,(a.path||[]).join('|')].join('/');
-function findAct(S,k){ return legal(S).find(a=>actKey(a)===k); }
+// v: 기보 버전. v5까지는 동료에게 내린 지시가 목적지까지 한 수였고 추가 효과가 없었음 → old에 목적지를 넣어 그대로 재생
+function findAct(S,k,v){
+  const acts=legal(S), a=acts.find(x=>actKey(x)===k); if(a||!(v<GUARD_V)) return a;
+  const [kind,,,tk,,from,...rest]=k.split('/'), [h,to]=(from||'').split('|');
+  if(kind!=='tac'||!to||rest.length) return undefined;
+  const o=acts.find(x=>x.ally&&x.tk===tk&&x.path[0]===h);
+  return o&&orderTargets(S,getU(S,o.uid),getU(S,o.mid),tk).some(x=>x.h===to)?Object.assign({},o,{old:to}):undefined;
+}
 // 기보 v5까지는 왕실 근위대가 맞으면 늘 공급처 코인을 제거했음 → 예전 기보를 재생할 때는 그 선택을 대신 넣어 줌
-const REC_V=6;
-function settleOldGuard(S,v){ while((v||0)<REC_V&&S.pq.length&&S.pq[0].type==='guard') apply(S,legal(S)[0]); }
+const REC_V=7, GUARD_V=6;   // v6: 근위대 코인 선택 / v7: 동료의 지시는 대상이 하나여도 주인이 둠
+// 예전 기보 재생: 그때는 자동이던 선택(근위대 = 공급처, 대상이 하나뿐인 지시)을 대신 넣음
+function settleOld(S,v){ v=v||0;
+  while(S.pq.length){ const t=S.pq[0].type;
+    if(t==='guard'&&v<GUARD_V||t==='order'&&v<REC_V&&legal(S).length===1) apply(S,legal(S)[0]); else return; } }
 
 // ===================== AI =====================
 // ---- 손패 짐작(카드 세기): 앞면 버림·모집·판 위 코인은 공개이므로, 남는 것이 주머니+손+뒷면 버림 ----
@@ -1292,7 +1302,7 @@ function aiDraftPick(avail,ctx){
   }));
 }
 
-if(typeof module!=='undefined') module.exports={_ai:{actPen,simApply,holdOdds,foesReply,hiddenCoins,determinize,nextOdds,drawOdds},aiDraftPick,draftValue,AI_PICK,_rollout:rollout,WT,MCTS_CFG,mctsIter,getMctsLast:()=>MCTS_LAST,SEARCH_PLAN,SEARCH_HZ,W0,setEW:(a,b)=>{EW=[a,b];},getEW:()=>EW,nextTurn,actKey,findAct,settleOldGuard,REC_V,aiChooseSync,searchIter,U,UNIT_KEYS,newGame,newGameN,team,setBoard,BOARDS,evaluate,legal,apply,aiChoose,describe,LOCS,LOG:()=>LOG,shuffle,aiDraftPick};
+if(typeof module!=='undefined') module.exports={_ai:{actPen,simApply,holdOdds,foesReply,hiddenCoins,determinize,nextOdds,drawOdds},aiDraftPick,draftValue,AI_PICK,_rollout:rollout,WT,MCTS_CFG,mctsIter,getMctsLast:()=>MCTS_LAST,SEARCH_PLAN,SEARCH_HZ,W0,setEW:(a,b)=>{EW=[a,b];},getEW:()=>EW,nextTurn,actKey,findAct,settleOld,REC_V,aiChooseSync,searchIter,U,UNIT_KEYS,newGame,newGameN,team,setBoard,BOARDS,evaluate,legal,apply,aiChoose,describe,LOCS,LOG:()=>LOG,shuffle,aiDraftPick};
 
 </script>
 <script>
@@ -1765,9 +1775,9 @@ function replayOpen(code){
   const frames=[{S:structuredClone(T),log:LOG.length,segs:[],actor:null}];
   let segs=[], actor=null, bad=false;
   for(const k of r.a){
-    let a=null; try{ a=findAct(T,k); }catch(e){} if(!a){ bad=true; break; }   // 엔진 버전이 달라 더는 재생할 수 없음
+    let a=null; try{ a=findAct(T,k,r.v); }catch(e){} if(!a){ bad=true; break; }   // 엔진 버전이 달라 더는 재생할 수 없음
     actor=T.ret!=null?T.ret:T.cur; LOG.push(describe(T,a)); if(a.path&&a.path.length) segs.push(a.path);   // 남의 선택이 끼어도 차례의 주인은 그대로
-    apply(T,a); settleOldGuard(T,r.v);
+    apply(T,a); settleOld(T,r.v);
     if(!T.pq.length||T.winner!=null){ frames.push({S:structuredClone(T),log:LOG.length,segs,actor}); segs=[]; }
   }
   if(segs.length) frames.push({S:structuredClone(T),log:LOG.length,segs,actor});
